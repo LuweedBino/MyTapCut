@@ -14,6 +14,7 @@ export function AppNav() {
   };
   return (
     <nav className="flex items-center gap-1 text-sm font-semibold">
+      <button type="button" onClick={() => go("start")} title="Back to the start page" className="mr-2 text-lg font-black tracking-tight">MyTapCut</button>
       <button type="button" onClick={() => go("start")} className="rounded-lg px-3 py-1.5 hover:bg-neutral-100">⌂ Start</button>
       <button type="button" onClick={() => go("vault")} className="rounded-lg px-3 py-1.5 hover:bg-neutral-100">🗄️ Media Vault</button>
     </nav>
