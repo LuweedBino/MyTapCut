@@ -29,6 +29,8 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
   const [justSaved, setJustSaved] = useState<VaultItemView[]>([]);
   const items = useMemo(() => [...justSaved.filter((s) => !vault.some((v) => v.id === s.id)), ...vault], [justSaved, vault]);
   const [height, setHeight] = useState<number | null>(null);
+  // Name of the editor pop-up that "⌂ Start" would close, while we ask first.
+  const [leaving, setLeaving] = useState<{ name: string; kept: boolean } | null>(null);
   // The editor says tapshop:studio-ready once its scripts have run; a file picked before that waits here.
   const ready = useRef(false);
   const pending = useRef<unknown>(null);
@@ -61,17 +63,47 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
       if (to === "vault") openVault();
       else if (to === "studio") setView("studio");
       else if (to === "start") {
-        setView("studio");
-        // Same-origin iframe: call the editor's own "⌂ Start". Before it has loaded, it opens on the start screen anyway.
-        try {
-          (frame.current?.contentWindow as (Window & { veShowStart?: () => void }) | null)?.veShowStart?.();
-        } catch {}
+        // A maker or other pop-up open in the editor (like Build My Video With AI) asks before it closes.
+        const open = openDialogs();
+        // Build My Video keeps its answers and clips while the page is open, so reopening carries on.
+        if (open.length) setLeaving({ name: dialogName(open[0]), kept: open[0].id === "agDialog" });
+        else goStart();
       }
     }
     window.addEventListener("mytapcut:view", onSwitch);
     return () => window.removeEventListener("mytapcut:view", onSwitch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function editorDoc() {
+    try {
+      return frame.current?.contentDocument ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function openDialogs() {
+    return [...(editorDoc()?.querySelectorAll<HTMLDialogElement>("dialog[open]") ?? [])];
+  }
+
+  // The pop-up's own heading, without its leading emoji, for "Leave Build My Video With AI?".
+  function dialogName(d: HTMLDialogElement) {
+    const label = d.getAttribute("aria-labelledby");
+    const head = (label && d.ownerDocument.getElementById(label)) || d.querySelector("h1, h2, h3");
+    const text = (head?.textContent ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
+    return text.slice(0, 60) || "this window";
+  }
+
+  // Same-origin iframe: call the editor's own "⌂ Start". Before it has loaded, it opens on the start screen anyway.
+  function goStart(closeDialogs = false) {
+    setLeaving(null);
+    setView("studio");
+    if (closeDialogs) openDialogs().forEach((d) => d.close());
+    try {
+      (frame.current?.contentWindow as (Window & { veShowStart?: () => void }) | null)?.veShowStart?.();
+    } catch {}
+  }
 
   function openVault() {
     setView("vault");
@@ -144,6 +176,20 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         className={`h-[calc(100dvh-64px)] min-h-[420px] w-full rounded-xl border border-neutral-200 bg-white ${view === "studio" ? "block" : "hidden"}`}
       />
       {view === "vault" && <MediaVault items={items} folders={folders} onBack={() => setView("studio")} onUse={useInEditor} />}
+      {leaving && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setLeaving(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <h2 id="leave-title" className="text-lg font-bold">Leave {leaving.name}?</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              It will close and you&apos;ll go to the start page.{leaving.kept && " What you've done so far is kept, so you can open it again and carry on."}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" autoFocus className="btn-secondary" onClick={() => setLeaving(null)}>Stay</button>
+              <button type="button" className="btn" onClick={() => goStart(true)}>Leave</button>
+            </div>
+          </div>
+        </div>
+      )}
       {saving && (
         <div role="status" className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${saving.error ? "bg-red-600 text-white" : "bg-neutral-900 text-white"}`}>
           <span className="flex-1">{saving.text}</span>
