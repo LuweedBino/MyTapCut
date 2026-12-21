@@ -15,6 +15,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <AppNav />
         <div className="ml-auto flex items-center gap-3">
           <ThemeToggle initialDark={dark} />
+          <Link href="/dashboard/account" className="text-xs font-semibold text-neutral-600 hover:text-neutral-900">👤 Account</Link>
           <form action={logout}>
             <button className="text-xs text-neutral-500">Sign out</button>
           </form>
