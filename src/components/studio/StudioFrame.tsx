@@ -54,12 +54,19 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
   // Once the page data has a file, stop holding it here, or deleting it later would bring it back.
   useEffect(() => setJustSaved((old) => old.filter((s) => !vault.some((v) => v.id === s.id))), [vault]);
 
-  // The header's Editor / Media Vault links switch views without reloading the editor.
+  // The header's Start / Media Vault buttons switch views without reloading the editor.
   useEffect(() => {
     function onSwitch(e: Event) {
       const to = (e as CustomEvent<string>).detail;
       if (to === "vault") openVault();
       else if (to === "studio") setView("studio");
+      else if (to === "start") {
+        setView("studio");
+        // Same-origin iframe: call the editor's own "⌂ Start". Before it has loaded, it opens on the start screen anyway.
+        try {
+          (frame.current?.contentWindow as (Window & { veShowStart?: () => void }) | null)?.veShowStart?.();
+        } catch {}
+      }
     }
     window.addEventListener("mytapcut:view", onSwitch);
     return () => window.removeEventListener("mytapcut:view", onSwitch);
