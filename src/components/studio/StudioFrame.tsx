@@ -1,0 +1,151 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MediaVault, saveToVault, type VaultFolderView, type VaultItemView } from "./MediaVault";
+import { formatBytes, VAULT_MAX_BYTES } from "@/lib/vault";
+
+type VaultFile = { file: File; source: "design" | "video" };
+const EDITOR = "/dashboard/studio/assets/video.html";
+
+// Reads one item of a `tapshop:vault-save` message; anything malformed is dropped.
+function vaultFile(x: unknown): VaultFile | null {
+  if (!x || typeof x !== "object") return null;
+  const { blob, name } = x as { blob?: unknown; name?: unknown };
+  if (!(blob instanceof Blob) || blob.size === 0 || blob.size > VAULT_MAX_BYTES) return null;
+  if (typeof name !== "string" || !name.trim()) return null;
+  return { file: new File([blob], name.trim().slice(0, 200), { type: blob.type || "application/octet-stream" }), source: "video" };
+}
+
+// The static video editor runs in an iframe so its CSS and global scripts stay out of the app.
+// Keep src stable: remounting the iframe drops unsaved in-memory edits, so the Media Vault is
+// shown beside it (with the iframe hidden) rather than replacing it.
+export function StudioFrame({ vault, folders, startInVault = false }: { vault: VaultItemView[]; folders: VaultFolderView[]; startInVault?: boolean }) {
+  const router = useRouter();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [view, setView] = useState<"studio" | "vault">(startInVault ? "vault" : "studio");
+  const [saving, setSaving] = useState<{ text: string; done?: boolean; error?: boolean } | null>(null);
+  // Files just saved show in the Vault straight away, without waiting for the page data to refresh.
+  const [justSaved, setJustSaved] = useState<VaultItemView[]>([]);
+  const items = useMemo(() => [...justSaved.filter((s) => !vault.some((v) => v.id === s.id)), ...vault], [justSaved, vault]);
+  const [height, setHeight] = useState<number | null>(null);
+  // The editor says tapshop:studio-ready once its scripts have run; a file picked before that waits here.
+  const ready = useRef(false);
+  const pending = useRef<unknown>(null);
+
+  // Size the editor to the space left under the header so it never runs past the bottom of the screen.
+  useEffect(() => {
+    if (view !== "studio") return;
+    function fit() {
+      const el = frame.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setHeight(Math.max(420, Math.floor(window.innerHeight - top - 8)));
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("resize", fit);
+    };
+  }, [view]);
+
+  // Once the page data has a file, stop holding it here, or deleting it later would bring it back.
+  useEffect(() => setJustSaved((old) => old.filter((s) => !vault.some((v) => v.id === s.id))), [vault]);
+
+  // The header's Editor / Media Vault links switch views without reloading the editor.
+  useEffect(() => {
+    function onSwitch(e: Event) {
+      const to = (e as CustomEvent<string>).detail;
+      if (to === "vault") openVault();
+      else if (to === "studio") setView("studio");
+    }
+    window.addEventListener("mytapcut:view", onSwitch);
+    return () => window.removeEventListener("mytapcut:view", onSwitch);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function openVault() {
+    setView("vault");
+    router.refresh();
+  }
+
+  async function store(files: VaultFile[]) {
+    if (!files.length) return;
+    try {
+      const progress = (done: number, percent?: number) => setSaving({ text: files.length > 1 ? `Saving ${done} of ${files.length} to your Media Vault…` : `Saving to your Media Vault…${percent === undefined ? "" : ` ${percent}%`}` });
+      progress(0);
+      const saved = await saveToVault(files, progress, null, vault.reduce((n, i) => n + i.size, 0));
+      const now = new Date().toISOString();
+      setJustSaved((old) => [
+        ...saved.flatMap((s) => {
+          const f = files.find((x) => x.file.name === s.name);
+          return f ? [{ ...s, size: f.file.size, contentType: f.file.type || "application/octet-stream", source: f.source, folderId: null, createdAt: now }] : [];
+        }),
+        ...old,
+      ]);
+      setSaving({ text: `Saved ${files.length} ${files.length === 1 ? "file" : "files"} to your Media Vault`, done: true });
+      router.refresh();
+    } catch (e) {
+      setSaving({ text: e instanceof Error ? e.message : "Couldn't save to the Media Vault", done: true, error: true });
+    }
+  }
+
+  useEffect(() => {
+    // Only trust messages from our own editor iframe, in the shapes version 1 defines.
+    function onMessage(e: MessageEvent) {
+      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
+      const d = e.data;
+      if (!d || d.version !== 1) return;
+      if (d.type === "tapshop:studio-ready") {
+        ready.current = true;
+        if (pending.current) frame.current?.contentWindow?.postMessage(pending.current, window.location.origin);
+        pending.current = null;
+        return;
+      }
+      if (d.type === "tapshop:open-vault") return openVault();
+      if (d.type === "tapshop:vault-changed") return router.refresh();
+      if (d.type === "tapshop:vault-save" && Array.isArray(d.items)) {
+        const files = d.items.slice(0, 200).map(vaultFile).filter((f: VaultFile | null): f is VaultFile => !!f);
+        if (!files.length && d.items.length) setSaving({ text: `That file is over the ${formatBytes(VAULT_MAX_BYTES)} limit`, done: true, error: true });
+        store(files);
+      }
+    }
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // "Use in editor": the editor fetches the file by id, so the server still checks it belongs to this account.
+  function useInEditor(item: VaultItemView) {
+    setView("studio");
+    const message = { type: "tapshop:vault-import", version: 1, item: { id: item.id, name: item.name, kind: item.kind, contentType: item.contentType } };
+    if (ready.current) frame.current?.contentWindow?.postMessage(message, window.location.origin);
+    else pending.current = message;
+  }
+
+  return (
+    <>
+      <iframe
+        ref={frame}
+        title="MyTapCut video editor"
+        src={EDITOR}
+        sandbox="allow-scripts allow-same-origin allow-downloads allow-forms allow-modals"
+        allow="camera; microphone"
+        style={height ? { height } : undefined}
+        className={`h-[calc(100dvh-64px)] min-h-[420px] w-full rounded-xl border border-neutral-200 bg-white ${view === "studio" ? "block" : "hidden"}`}
+      />
+      {view === "vault" && <MediaVault items={items} folders={folders} onBack={() => setView("studio")} onUse={useInEditor} />}
+      {saving && (
+        <div role="status" className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${saving.error ? "bg-red-600 text-white" : "bg-neutral-900 text-white"}`}>
+          <span className="flex-1">{saving.text}</span>
+          {saving.done && !saving.error && view !== "vault" && (
+            <button type="button" className="rounded-lg bg-white/20 px-2.5 py-1" onClick={() => { setSaving(null); openVault(); }}>Open</button>
+          )}
+          {saving.done && <button type="button" aria-label="Dismiss" className="text-lg leading-none opacity-80" onClick={() => setSaving(null)}>×</button>}
+        </div>
+      )}
+    </>
+  );
+}

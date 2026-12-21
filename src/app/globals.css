@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  background: #fafafa;
+  color: #171717;
+}
+
+/* Dashboard dark mode. The dashboard root gets .tapshop-dark (from the tapshop_theme cookie),
+   which swaps Tailwind's white/neutral palette (and the few tinted notice colors) for dark
+   values, so every existing utility class follows. Storefront previews are wrapped in
+   .theme-light so they keep showing what visitors will see. */
+:root{--ts-white:var(--color-white);--ts-neutral-50:var(--color-neutral-50);--ts-neutral-100:var(--color-neutral-100);--ts-neutral-200:var(--color-neutral-200);--ts-neutral-300:var(--color-neutral-300);--ts-neutral-400:var(--color-neutral-400);--ts-neutral-500:var(--color-neutral-500);--ts-neutral-600:var(--color-neutral-600);--ts-neutral-700:var(--color-neutral-700);--ts-neutral-800:var(--color-neutral-800);--ts-neutral-900:var(--color-neutral-900);--ts-neutral-950:var(--color-neutral-950);--ts-red-50:var(--color-red-50);--ts-red-200:var(--color-red-200);--ts-red-600:var(--color-red-600);--ts-red-700:var(--color-red-700);--ts-green-50:var(--color-green-50);--ts-green-100:var(--color-green-100);--ts-green-300:var(--color-green-300);--ts-green-700:var(--color-green-700);--ts-green-800:var(--color-green-800);--ts-amber-50:var(--color-amber-50);--ts-amber-100:var(--color-amber-100);--ts-amber-700:var(--color-amber-700);--ts-amber-800:var(--color-amber-800);--ts-amber-900:var(--color-amber-900);--ts-emerald-50:var(--color-emerald-50);--ts-emerald-900:var(--color-emerald-900);--ts-violet-700:var(--color-violet-700);--ts-violet-900:var(--color-violet-900);}
+.tapshop-dark{color-scheme:dark;color:var(--color-neutral-900);--color-white:#17171c;--color-neutral-50:#1e1e24;--color-neutral-100:#25252c;--color-neutral-200:#2f2f37;--color-neutral-300:#3e3e47;--color-neutral-400:#6c6c78;--color-neutral-500:#a1a1ad;--color-neutral-600:#b9b9c3;--color-neutral-700:#cdcdd5;--color-neutral-800:#dedee4;--color-neutral-900:#eeeef2;--color-neutral-950:#f8f8fa;--color-red-50:#3a1519;--color-red-200:#6e2c33;--color-red-600:#ff8b8b;--color-red-700:#ffa3a3;--color-green-50:#0f2a1b;--color-green-100:#143822;--color-green-300:#2f6b47;--color-green-700:#74e39d;--color-green-800:#90edb2;--color-amber-50:#33270d;--color-amber-100:#4a3810;--color-amber-700:#f5c167;--color-amber-800:#f8cf80;--color-amber-900:#fbe1ab;--color-emerald-50:#0e2b22;--color-emerald-900:#a7f3d0;--color-violet-700:#c4a8ff;--color-violet-900:#ddcaff;--tw-ring-offset-color:#17171c}
+.tapshop-dark .theme-light{color-scheme:light;color:#171717;--color-white:var(--ts-white);--color-neutral-50:var(--ts-neutral-50);--color-neutral-100:var(--ts-neutral-100);--color-neutral-200:var(--ts-neutral-200);--color-neutral-300:var(--ts-neutral-300);--color-neutral-400:var(--ts-neutral-400);--color-neutral-500:var(--ts-neutral-500);--color-neutral-600:var(--ts-neutral-600);--color-neutral-700:var(--ts-neutral-700);--color-neutral-800:var(--ts-neutral-800);--color-neutral-900:var(--ts-neutral-900);--color-neutral-950:var(--ts-neutral-950);--color-red-50:var(--ts-red-50);--color-red-200:var(--ts-red-200);--color-red-600:var(--ts-red-600);--color-red-700:var(--ts-red-700);--color-green-50:var(--ts-green-50);--color-green-100:var(--ts-green-100);--color-green-300:var(--ts-green-300);--color-green-700:var(--ts-green-700);--color-green-800:var(--ts-green-800);--color-amber-50:var(--ts-amber-50);--color-amber-100:var(--ts-amber-100);--color-amber-700:var(--ts-amber-700);--color-amber-800:var(--ts-amber-800);--color-amber-900:var(--ts-amber-900);--color-emerald-50:var(--ts-emerald-50);--color-emerald-900:var(--ts-emerald-900);--color-violet-700:var(--ts-violet-700);--color-violet-900:var(--ts-violet-900);--tw-ring-offset-color:#fff}
+.tapshop-dark *{--tw-ring-offset-color:#17171c}
+.tapshop-dark .theme-light *{--tw-ring-offset-color:#fff}
+body:has(.tapshop-dark){background:#0f0f13;color:#eeeef2}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-[16px] text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-neutral-700;
+  }
+  .card {
+    @apply rounded-2xl border border-neutral-200 bg-white p-5;
+  }
+}
+

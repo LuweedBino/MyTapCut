@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// A MyTapCut account. (Called Creator in the code because the editor code came from TapShopUGC.)
+model Creator {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  vaultItems   VaultItem[]
+  vaultFolders VaultFolder[]
+  phoneShoots  PhoneShoot[]
+}
+
+model VaultItem {
+  id          String   @id @default(cuid())
+  creatorId   String
+  creator     Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  key         String   @unique
+  name        String
+  contentType String   @default("application/octet-stream")
+  size        Int      @default(0)
+  // video | image | audio | document | project | other (see lib/vault.ts)
+  kind        String   @default("other")
+  // upload | design | video
+  source      String   @default("upload")
+  // null = not in a folder. Deleting a folder keeps its files (they move back out).
+  folderId    String?
+  folder      VaultFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  phoneTakes  PhoneTake[]
+
+  @@index([creatorId, createdAt])
+  @@index([folderId])
+}
+
+model VaultFolder {
+  id        String      @id @default(cuid())
+  creatorId String
+  creator   Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  name      String
+  items     VaultItem[]
+  createdAt DateTime    @default(now())
+
+  @@index([creatorId])
+}
+
+// "Film on my phone" in Build My Video: the QR code's link. The id is a long random string and is
+// the only key the phone needs, so it expires (see lib/phoneShoot.ts).
+model PhoneShoot {
+  id        String      @id
+  creatorId String
+  creator   Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  // [{ label, line, say, shot, secs, talk }] per scene, shown on the phone
+  scenes    Json        @default("[]")
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  takes     PhoneTake[]
+
+  @@index([creatorId])
+}
+
+// A clip filmed on the phone for one scene; the file itself is a Vault item.
+model PhoneTake {
+  id          String     @id @default(cuid())
+  shootId     String
+  shoot       PhoneShoot @relation(fields: [shootId], references: [id], onDelete: Cascade)
+  scene       Int
+  // "clip" (a scene's video) or "voice" (the voiceover, scene -1)
+  kind        String     @default("clip")
+  // voice: { marks: [seconds each scene starts], dur, lens: { sceneIndex: seconds } }
+  meta        Json?
+  vaultItemId String
+  vaultItem   VaultItem  @relation(fields: [vaultItemId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@index([shootId])
+}
