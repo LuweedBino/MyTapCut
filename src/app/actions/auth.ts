@@ -4,7 +4,9 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { createSession, destroySession } from "@/lib/auth";
+import { emailOn } from "@/lib/env";
+import { createSession, destroySession, getSessionCreator, needsConfirming } from "@/lib/auth";
+import { RESEND_SECONDS, sendVerifyEmail } from "@/lib/verify";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -26,9 +28,15 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const { displayName, email, password } = parsed.data;
   if (await db.creator.findUnique({ where: { email } })) return { error: "An account with that email exists" };
   const creator = await db.creator.create({
-    data: { displayName, email, passwordHash: await bcrypt.hash(password, 10) },
+    // Before Gmail is set up there's no confirmation step, so these accounts count as confirmed.
+    data: { displayName, email, passwordHash: await bcrypt.hash(password, 10), emailVerifiedAt: emailOn() ? null : new Date() },
   });
   await createSession(creator.id);
+  if (needsConfirming(creator)) {
+    // A failed send still leaves the account; the check-email page has "Send it again".
+    await sendVerifyEmail(creator).catch((e) => console.error("Confirmation email failed", e));
+    redirect("/check-email");
+  }
   redirect(nextPath(form));
 }
 
@@ -44,4 +52,20 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
 export async function logout() {
   await destroySession();
   redirect("/login");
+}
+
+/** "Send it again" on the check-email page. */
+export async function resendConfirmation(): Promise<FormState> {
+  const creator = await getSessionCreator();
+  if (!creator) redirect("/login");
+  if (!needsConfirming(creator)) redirect("/dashboard/studio");
+  const wait = creator.verifySentAt ? RESEND_SECONDS - Math.floor((Date.now() - creator.verifySentAt.getTime()) / 1000) : 0;
+  if (wait > 0) return { error: `Please wait ${wait} seconds before sending another email.` };
+  try {
+    await sendVerifyEmail(creator);
+  } catch (e) {
+    console.error("Confirmation email failed", e);
+    return { error: "We couldn't send the email just now. Please try again in a minute." };
+  }
+  return { ok: `Sent! Check ${creator.email} (and your spam folder).` };
 }
