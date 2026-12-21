@@ -28,7 +28,10 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
           <input className="input" id="email" name="email" type="email" required autoComplete="email" />
         </div>
         <div>
-          <label className="label" htmlFor="password">Password</label>
+          <div className="flex items-baseline justify-between">
+            <label className="label" htmlFor="password">Password</label>
+            {mode === "login" && <Link href="/forgot-password" className="text-sm font-medium text-neutral-500 hover:text-neutral-900">Forgot password?</Link>}
+          </div>
           <input className="input" id="password" name="password" type="password" required minLength={mode === "signup" ? 8 : undefined} autoComplete={mode === "login" ? "current-password" : "new-password"} />
         </div>
         {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
