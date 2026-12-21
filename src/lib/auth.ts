@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { db } from "./db";
-import { env } from "./env";
+import { emailOn, env } from "./env";
 
 const COOKIE = "mytapcut_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -41,15 +41,27 @@ export async function verifySessionToken(token: string | undefined) {
   }
 }
 
-export async function getCreator() {
+/** The signed-in account, confirmed or not. Only the confirm-your-email pages should use this. */
+export async function getSessionCreator() {
   const id = await verifySessionToken((await cookies()).get(COOKIE)?.value);
   if (!id) return null;
   return db.creator.findUnique({ where: { id } });
 }
 
+export function needsConfirming(creator: { emailVerifiedAt: Date | null }) {
+  return emailOn() && !creator.emailVerifiedAt;
+}
+
+/** The signed-in account, or null when there's none or its email isn't confirmed yet. */
+export async function getCreator() {
+  const creator = await getSessionCreator();
+  return creator && !needsConfirming(creator) ? creator : null;
+}
+
 export async function requireCreator() {
-  const creator = await getCreator();
+  const creator = await getSessionCreator();
   if (!creator) redirect("/login");
+  if (needsConfirming(creator)) redirect("/check-email");
   return creator;
 }
 

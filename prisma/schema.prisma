@@ -13,6 +13,10 @@ model Creator {
   email        String        @unique
   passwordHash String
   displayName  String
+  // Set when the person clicks the link in their confirmation email (see lib/verify.ts).
+  emailVerifiedAt DateTime?
+  // Last time a confirmation email was sent, so "Send it again" can't be spammed.
+  verifySentAt    DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   vaultItems   VaultItem[]

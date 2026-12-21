@@ -9,6 +9,10 @@ export const env = {
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   // Optional: a Gemini model id to try before the built-in list.
   geminiModel: process.env.GEMINI_MODEL ?? "",
+  // Gmail account that sends "confirm your email" messages, and its 16-character App Password.
+  // While either is missing, sign-ups skip email confirmation.
+  gmailUser: process.env.GMAIL_USER ?? "",
+  gmailAppPassword: (process.env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, ""),
   s3: {
     bucket: process.env.S3_BUCKET ?? "",
     region: process.env.S3_REGION ?? "auto",
@@ -17,3 +21,6 @@ export const env = {
     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "",
   },
 };
+
+/** True once Gmail is set up, so new accounts must confirm their email. */
+export const emailOn = () => !!(env.gmailUser && env.gmailAppPassword);
