@@ -17,6 +17,8 @@ model Creator {
   emailVerifiedAt DateTime?
   // Last time a confirmation email was sent, so "Send it again" can't be spammed.
   verifySentAt    DateTime?
+  // Last time a "reset your password" email was sent, so the form can't be used to flood an inbox.
+  resetSentAt     DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   vaultItems   VaultItem[]

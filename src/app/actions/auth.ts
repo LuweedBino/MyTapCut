@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { emailOn } from "@/lib/env";
 import { createSession, destroySession, getSessionCreator, needsConfirming } from "@/lib/auth";
 import { RESEND_SECONDS, sendVerifyEmail } from "@/lib/verify";
+import { readResetToken, RESET_EVERY_SECONDS, sendResetEmail } from "@/lib/reset";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -68,4 +69,47 @@ export async function resendConfirmation(): Promise<FormState> {
     return { error: "We couldn't send the email just now. Please try again in a minute." };
   }
   return { ok: `Sent! Check ${creator.email} (and your spam folder).` };
+}
+
+const ForgotEmail = z.string().trim().toLowerCase().email("Enter a valid email");
+
+/** "Forgot password?": emails a reset link. Says the same thing whether or not the account exists. */
+export async function forgotPassword(_: FormState, form: FormData): Promise<FormState> {
+  const parsed = ForgotEmail.safeParse(form.get("email"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const email = parsed.data;
+  const creator = await db.creator.findUnique({ where: { email } });
+  const recent = creator?.resetSentAt && Date.now() - creator.resetSentAt.getTime() < RESET_EVERY_SECONDS * 1000;
+  if (creator && !recent) {
+    try {
+      await sendResetEmail(creator);
+    } catch (e) {
+      console.error("Reset email failed", e);
+      return { error: "We couldn't send the email just now. Please try again in a minute." };
+    }
+  }
+  return { ok: `If ${email} has a MyTapCut account, we've sent it a link to choose a new password. Check your inbox (and spam folder).` };
+}
+
+const NewPassword = z.object({
+  token: z.string().min(1),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirm: z.string(),
+});
+
+/** The form behind the reset link: sets the new password and signs in. */
+export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
+  const parsed = NewPassword.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { token, password, confirm } = parsed.data;
+  if (password !== confirm) return { error: "The two passwords don't match" };
+  const creator = await readResetToken(token);
+  if (!creator) return { error: "This link has expired or was already used. Ask for a new one." };
+  // Opening the emailed link proves the email works, so it counts as confirmed too.
+  await db.creator.update({
+    where: { id: creator.id },
+    data: { passwordHash: await bcrypt.hash(password, 10), emailVerifiedAt: creator.emailVerifiedAt ?? new Date() },
+  });
+  await createSession(creator.id);
+  redirect("/dashboard/studio");
 }
