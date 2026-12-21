@@ -260,6 +260,9 @@ const TIPS=[
   ['🔒','Private by default','Your clips are edited on your own device. They only leave it when you save them to your Vault.']];
 const PHOTO_SECONDS=3;
 let platform='tiktok',template=null,pending=[];
+// The "Start editing" bar at the bottom shows only once the 1-2-3 steps are in use (a shape, a template,
+// files, or the "Follow the 1-2-3 steps" path); until then its summary ("TikTok · no files yet") just confuses.
+let stepsUsed=false;
 try{let p=localStorage.getItem('tapshop-video-platform');if(PLATFORMS.some(x=>x.id===p))platform=p}catch{}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isVideo=f=>f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name);
@@ -344,6 +347,7 @@ html body #veStart .vs-plat[aria-pressed="true"]{position:relative;background:va
 #veStart .vs-tip>span{font-size:22px;line-height:1}#veStart .vs-tip b{display:block;font-size:14px;margin:6px 0 4px}
 #veStart .vs-tip p{margin:0;font-size:13px;line-height:1.45;color:var(--ts-muted,#737373)}
 #veStart .vs-go{position:fixed;left:0;right:0;bottom:0;z-index:41;background:color-mix(in srgb,var(--ts-surface,#fff) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--ts-border,#e5e5e5);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#veStart .vs-go[hidden]{display:none}
 #veStart .vs-go .in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px}
 #veStart .vs-go .sum{flex:1;min-width:0;font-size:13px;color:var(--ts-muted,#737373);line-height:1.35}
 #veStart .vs-go .sum b{color:var(--ts-text,#171717)}
@@ -392,11 +396,11 @@ function build(){
   // Light/dark switch at the top right, kept in step with the editor's own switch.
   {let t=$$('vsTheme'),sync=()=>{let dark=!document.body.classList.contains('light');t.setAttribute('aria-checked',String(dark));t.querySelector('.theme-label').textContent=dark?'Dark mode':'Light mode';t.querySelector('.theme-symbol').textContent=dark?'☀':'☾';t.title=dark?'Switch to light mode':'Switch to dark mode'};t.onclick=()=>theme();sync();new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']})}
   $$('vsPlats').innerHTML=PLATFORMS.map(p=>`<button type="button" class="vs-plat" data-id="${p.id}" aria-pressed="false">${shapeBox(p.aspect)}<span><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></span></button>`).join('');
-  $$('vsPlats').onclick=e=>{let b=e.target.closest('.vs-plat');if(!b)return;platform=b.dataset.id;try{localStorage.setItem('tapshop-video-platform',platform)}catch{}sync()};
+  $$('vsPlats').onclick=e=>{let b=e.target.closest('.vs-plat');if(!b)return;platform=b.dataset.id;stepsUsed=true;try{localStorage.setItem('tapshop-video-platform',platform)}catch{}sync()};
   $$('vsCats').innerHTML=CATS.map(([id,label])=>`<button type="button" data-cat="${id}">${label} <span>${id==='all'?TEMPLATES.length:TEMPLATES.filter(t=>t.cat===id).length}</span></button>`).join('');
-  $$('vsCats').onclick=e=>{let b=e.target.closest('[data-cat]');if(!b)return;tplCat=b.dataset.cat;sync()};
+  $$('vsCats').onclick=e=>{let b=e.target.closest('[data-cat]');if(!b)return;tplCat=b.dataset.cat;stepsUsed=true;sync()};
   $$('vsTpls').innerHTML=TEMPLATES.map(t=>`<div class="vs-tpl" role="button" tabindex="0" aria-pressed="false" data-id="${t.id}" data-cat="${t.cat}"><div class="vs-ph" style="background:${t.bg}">${previewFor(t)}<span class="ck" aria-hidden="true">✓</span></div><b>${esc(t.name)}</b><small>${esc(t.tag)}</small></div>`).join('');
-  const pickTpl=c=>{if(!c)return;template=template===c.dataset.id?null:c.dataset.id;sync()};
+  const pickTpl=c=>{if(!c)return;stepsUsed=true;template=template===c.dataset.id?null:c.dataset.id;sync()};
   $$('vsTpls').onclick=e=>pickTpl(e.target.closest('.vs-tpl'));
   $$('vsTpls').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickTpl(e.target.closest('.vs-tpl'))}};
   $$('vsPick').onclick=()=>$$('vsInput').click();
@@ -415,6 +419,7 @@ function build(){
    link.onclick=()=>{let to=document.getElementById('vsRecentSec');to?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});if(to){to.classList.remove('vs-flash');void to.offsetWidth;to.classList.add('vs-flash')}}}
   el.querySelector('.vs-paths').onclick=e=>{let b=e.target.closest('[data-path]');if(!b)return;let p=b.dataset.path;
     if(p==='blank'){$$('vsBlank').click();return}
+    if(p==='steps'){stepsUsed=true;sync()}
     let to=p==='quick'?document.getElementById('vsQuick'):$$('vsSteps');
     to?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
     if(to){to.classList.remove('vs-flash');void to.offsetWidth;to.classList.add('vs-flash')}};
@@ -452,13 +457,15 @@ function sync(){
   let shots=unsavedShots().length,camSave=$$('vsCamSave');camSave.hidden=!shots||!inTapShop();camSave.textContent=`⛁ Save ${shots===1?'camera shot':shots+' camera shots'} to Vault`;
   files.innerHTML=list.map(p=>{let i=pending.indexOf(p);return `<div class="vs-file"><div class="th">${p.kind==='video'?`<video src="${p.url}#t=0.5" muted playsinline preload="metadata"></video>`:`<img src="${p.url}" alt="">`}</div><span class="n">${list.indexOf(p)+1}</span><span class="k">${p.kind==='video'?'VIDEO':'PHOTO'}</span><button type="button" class="x" data-i="${i}" aria-label="Remove ${esc(p.file.name)}">×</button><small>${esc(p.file.name)}</small></div>`}).join('');
   let pl=PLATFORMS.find(p=>p.id===platform),tp=TEMPLATES.find(t=>t.id===template),v=pending.filter(p=>p.kind==='video').length,ph=pending.length-v;
+  if(pending.length||template)stepsUsed=true;
+  $$('vsGo').closest('.vs-go').hidden=!stepsUsed;
   let what=[v&&(v+' video'+(v>1?'s':'')),ph&&(ph+' photo'+(ph>1?'s':''))].filter(Boolean).join(' + ')||'no files yet';
   $$('vsSum').innerHTML=`<b>${esc(pl.name)}</b> · ${esc(what)}${tp?` · <b>${esc(tp.name)}</b> template`:''}`;
 }
 
 function applyAspect(){let pl=PLATFORMS.find(p=>p.id===platform);$('aspect').value=pl.aspect;setAspect();let name=$('projectName');if(name&&/^Untitled video$/.test(name.value))name.value=pl.name+' video'}
 function close(){let el=document.getElementById('veStart');if(el)el.hidden=true;try{render();draw()}catch{}}
-function open(){let el=document.getElementById('veStart');if(el){el.hidden=false;sync()}}
+function open(){let el=document.getElementById('veStart');if(el){el.hidden=false;stepsUsed=false;sync()}}
 
 function photoData(file){return new Promise((res,rej)=>{let url=URL.createObjectURL(file),im=new Image();im.onload=()=>{let s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);let png=/png|gif|webp/i.test(file.type);res({src:c.toDataURL(png?'image/png':'image/jpeg',.88),ar:c.width/c.height})};im.onerror=()=>{URL.revokeObjectURL(url);rej(Error('Could not open '+file.name))};im.src=url})}
 // Size a picture track so it covers the whole frame (shapeSize: height = size*W/1280*2).
