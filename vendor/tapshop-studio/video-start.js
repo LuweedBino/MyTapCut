@@ -255,6 +255,11 @@ const TIPS=[
   ['🧪','Test your hooks','Post the same video with two different openings. Keep the one that wins.'],
   ['🌙','Light or dark','Switch the look any time with the toggle at the top right.'],
   ['🏷️','Mark your ads','Paid or gifted? Add #ad or use the app’s paid-partnership label.'],
+  ['🔀','Transitions','Tap the + where two clips meet to pick from over 30 ways to go from one to the next.'],
+  ['💠','Make things move','Keyframes let a video, text or sticker move, grow or turn by itself. Try a ready-made move first.'],
+  ['⏩','Speed tricks','Rush in, slow down, freeze a moment or play it backwards.'],
+  ['🧍','Cut yourself out','No green screen needed. Put yourself in front of any colour, picture or video.'],
+  ['🎭','Shapes and words','Show your video inside a heart, a star or even a word.'],
   ['📅','Post often','A steady posting schedule beats one perfect video.'],
     ['🎧','Trending sounds','Add a trending sound in TikTok or Instagram on top of your video before you post.'],
   ['🔒','Private by default','Your clips are edited on your own device. They only leave it when you save them to your Vault.']];

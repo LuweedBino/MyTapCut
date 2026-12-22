@@ -1,4 +1,4 @@
-// Timeline toolbar: one scrollable row of buttons in labelled sections (Add, Create, Edit, View),
+// Timeline toolbar: one scrollable row of buttons in labelled sections (Add, Magic, Create, Edit, View),
 // and the "Timeline" title moved into the empty corner to the left of the ruler. Runs after every
 // other script has put its buttons in the bar; buttons added later are sorted in the same way.
 (()=>{
@@ -28,6 +28,7 @@ html .timebar button.tb-btn:disabled{opacity:.4;cursor:default}html .timebar but
 
 const SECTIONS=[
  ['add','Add',b=>/^(📹|🎵|🔊|🔤|🔶|🌈)/.test(label(b))||/openVideoDialog|addTrack\(|addGraphicTrack\(/.test(act(b))],
+ ['magic','Magic',b=>!!b.dataset.pro],
  ['create','Create',b=>/Graphics|Review|Captions|Brand|Smart tools/.test(label(b))],
  ['edit','Edit',b=>/Undo|Redo|Split|Duplicate|Delete/.test(label(b))||/moveClip|undo\(|redo\(|splitClip|duplicateClip|removeClip/.test(act(b))],
 ];
@@ -41,7 +42,7 @@ function sort(){
     if(el.tagName!=='BUTTON'){secs.view.appendChild(el);continue}
     let s=SECTIONS.find(([,,test])=>test(el));secs[s?s[0]:'create'].appendChild(el)}
   {let c=[...secs.create.children],rv=c.find(b=>/Review/.test(label(b))),cap=c.find(b=>/Captions/.test(label(b)));if(rv&&cap&&rv.nextElementSibling!==cap)rv.after(cap)}
-  for(const k of ['add','create','edit','view'])if(secs[k].parentElement.parentElement!==bar)bar.appendChild(secs[k].parentElement);
+  for(const k of ['add','magic','create','edit','view'])if(secs[k].parentElement.parentElement!==bar)bar.appendChild(secs[k].parentElement);
   let z=secs.view.querySelector('.timeline-zoom');if(z&&!z.previousElementSibling?.classList.contains('tb-zoomlab')){let l=document.createElement('span');l.className='tb-zoomlab';l.textContent='🔍 Zoom';l.setAttribute('aria-hidden','true');z.before(l);z.setAttribute('aria-label','Zoom the timeline')}
 }
 // Quick-settings look: a round icon with the name under it. Names too long for the space scroll
