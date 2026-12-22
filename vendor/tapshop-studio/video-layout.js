@@ -79,28 +79,31 @@ const css=document.createElement('style');css.textContent=`
 #veStart .vl-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}#veStart .vl-tabs button{padding:9px 4px!important;font-size:13px}
 #veStart #vsSteps>.vs-qh{display:none}#veStart #vsSteps .vl-step>h2{margin:10px 0 2px!important;font-size:16px}#veStart #vsSteps .vl-step>.vs-help{margin-bottom:8px;font-size:12.5px}
 #veStart #vsSteps[data-step="1"] .vl-step:not([data-n="1"]),#veStart #vsSteps[data-step="2"] .vl-step:not([data-n="2"]),#veStart #vsSteps[data-step="3"] .vl-step:not([data-n="3"]){display:none}
-#veStart .vs-plat{min-height:50px!important;padding:7px 9px!important}#veStart .vs-plat small{font-size:10.5px}#veStart .vs-plats{gap:7px}@media(max-height:560px){#veStart .vs-plat small{display:none}#veStart #vsQuick .vs-reviews{padding:7px 12px!important}#veStart #vsQuick .vs-reviews>span:not(.ag-star){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#veStart .vs-plat{min-height:44px!important}}
+#veStart .vs-plat{min-height:50px!important;padding:7px 9px!important}#veStart .vs-plat small{font-size:10.5px}#veStart .vs-plats{gap:7px}@media(max-height:560px){#veStart .vs-tpls{grid-auto-columns:78px!important}#veStart .vs-file,#veStart .vs-file .th{width:66px}#veStart .vs-file .th{height:88px}#veStart .vs-files{padding-top:8px}#veStart .vs-plat small{display:none}#veStart #vsQuick .vs-reviews{padding:7px 12px!important}#veStart #vsQuick .vs-reviews>span:not(.ag-star){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#veStart .vs-plat{min-height:44px!important}}
 #veStart .vs-tpls{grid-auto-columns:clamp(84px,17vh,130px)!important}#veStart .vs-tpl small{display:none}#veStart .vs-tpl b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#veStart .vs-go{padding:8px 14px calc(8px + env(safe-area-inset-bottom))}#veStart .vs-go .primary{padding:11px 18px}
-#veStart[data-page=steps] .vs-wrap{padding-bottom:72px}
+#veStart:not([data-page=steps]) .vs-go{display:none}
+#veStart .vs-go{padding:6px 14px calc(9px + env(safe-area-inset-bottom))}#veStart .vs-go .in{flex-wrap:wrap;gap:4px 10px}#veStart .vs-go .sum{min-height:30px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}#veStart .vs-go .primary{flex:1 0 100%;max-width:none;min-height:46px;padding:10px 14px}html body #veStart #vsSkip{padding:4px 0!important}
+html body #veStart .vl-tabs button[aria-pressed=true]{background:#ff3ea522!important;border-color:#ff3ea5!important;color:inherit!important;box-shadow:0 0 0 1px #ff3ea5!important}
+html body #veStart .vl-tabs button.ok:not([aria-pressed=true]){color:#16a34a!important;border-color:#16a34a!important}
+#veStart[data-page=steps] .vs-wrap{padding-bottom:104px}
 }
 @media ${FLAT}{#veStart .vs-wrap{padding-top:6px}#veStart .vs-top{margin-bottom:4px}#veStart .vs-paths{display:grid;grid-template-columns:repeat(3,1fr)}#veStart .vs-paths .vs-or,#veStart .vs-pa{display:none}#veStart h1{font-size:19px;margin-bottom:4px}
 #veStart #vsQuick{grid-template-columns:repeat(3,1fr)!important}#veStart #vsQuick .vs-qh{display:none}#veStart #vsQuick .vs-reviews{align-items:flex-start}#veStart #vsRecentSec>h2{display:none}
-#veStart .vl-tabs{margin:0 0 4px}#veStart .vl-tabs button{padding:6px 4px!important}#veStart #vsSteps .vl-step>h2,#veStart #vsSteps .vl-step>.vs-help{display:none}#veStart .vs-drop .big,#veStart .vs-drop p{display:none}
-#veStart .vs-cats{padding-bottom:6px}#veStart .vs-cats button{padding:5px 11px!important}#veStart .vs-tpls{grid-auto-columns:clamp(52px,20vh,90px)!important}#veStart .vs-tpl b{display:none}#veStart .vs-go{padding-top:5px;padding-bottom:5px}#veStart .vs-go .primary{padding:8px 16px}#veStart[data-page=steps] .vs-wrap{padding-bottom:50px}}
+#veStart .vl-tabs{margin:0 0 4px}#veStart .vl-tabs button{padding:6px 4px!important}#veStart #vsSteps .vl-step>h2,#veStart #vsSteps .vl-step>.vs-help{display:none}#veStart .vs-drop .big,#veStart .vs-drop p{display:none}#veStart .vs-drop{padding:7px!important}#veStart .vs-files{padding:5px 2px 0}#veStart .vs-file,#veStart .vs-file .th{width:52px!important}#veStart .vs-file .th{height:58px!important}#veStart .vs-file small,#veStart .vs-file .k{display:none}
+#veStart .vs-cats{padding-bottom:6px}#veStart .vs-cats button{padding:5px 11px!important}#veStart .vs-tpls{grid-auto-columns:clamp(52px,20vh,90px)!important}#veStart .vs-tpl b{display:none}#veStart .vs-go{padding-top:5px;padding-bottom:5px}#veStart .vs-go .in{flex-wrap:nowrap}#veStart .vs-go .primary{flex:none;max-width:60%;min-height:38px;padding:7px 16px}#veStart[data-page=steps] .vs-wrap{padding-bottom:50px}}
 `;document.head.appendChild(css);
 const steps=document.getElementById('vsSteps');
 if(steps){ // Wrap each numbered step so one can show at a time.
   let box=null;for(const el of [...steps.children]){if(el.tagName==='H2'){box=document.createElement('div');box.className='vl-step';box.dataset.n=String(steps.querySelectorAll('.vl-step').length+1);el.before(box)}if(box)box.appendChild(el)}
   const tabs=document.createElement('div');tabs.className='vl-tabs';tabs.innerHTML='<button type="button" data-n="1">1 · Shape</button><button type="button" data-n="2">2 · Clips</button><button type="button" data-n="3">3 · Template</button>';steps.prepend(tabs);
-  const show=n=>{steps.dataset.step=n;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.n===n)))};show('1');
-  tabs.onclick=e=>{const b=e.target.closest('button');if(b){show(b.dataset.n);start.scrollTop=0}};
-  // Picking a shape moves on to adding clips.
-  document.getElementById('vsPlats')?.addEventListener('click',e=>{if(compact()&&e.target.closest('.vs-plat'))setTimeout(()=>show('2'),260)})}
+  // video-start.js keeps track of the step and calls this whenever it, or what's finished, changes.
+  const names=['Shape','Clips','Template'];
+  window.veStepShown=(n,done)=>{steps.dataset.step=n;tabs.querySelectorAll('button').forEach((b,i)=>{b.setAttribute('aria-pressed',String(i+1===n));b.classList.toggle('ok',!!done[i+1]);b.textContent=(done[i+1]?'✓ ':(i+1)+' · ')+names[i]})};
+  window.veStepShown(1,{});tabs.onclick=e=>{const b=e.target.closest('button');if(b)veGoStep(+b.dataset.n)}}
 const top=start.querySelector('.vs-top');
 const go=page=>{start.dataset.page=page;start.scrollTop=0};go('home');
 if(top){const back=document.createElement('button');back.type='button';back.className='vl-back';back.textContent='← Back';back.onclick=()=>go('home');top.prepend(back);
   const tips=document.createElement('button');tips.type='button';tips.className='vl-tipbtn';tips.textContent='💡 Tips';tips.onclick=()=>go('tips');top.prepend(tips)}
-start.querySelector('.vs-paths')?.addEventListener('click',e=>{const p=e.target.closest('[data-path]')?.dataset.path;if(compact()&&(p==='quick'||p==='steps')){go(p);e.stopImmediatePropagation();if(p==='steps')document.getElementById('vsSteps').dataset.step='1'}},true);
+start.querySelector('.vs-paths')?.addEventListener('click',e=>{const p=e.target.closest('[data-path]')?.dataset.path;if(compact()&&(p==='quick'||p==='steps')){go(p);e.stopImmediatePropagation();if(p==='steps')veGoStep(+steps.dataset.step||1)}},true);
 new MutationObserver(()=>{if(!start.hidden)go('home')}).observe(start,{attributes:true,attributeFilter:['hidden']});
 })();
