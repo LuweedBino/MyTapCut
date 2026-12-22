@@ -211,7 +211,7 @@ async function listenAll(lang,q,say){let files={},all=[],list=clips.map((c,i)=>(
       for(let pi=0;pi<parts.length;pi++){let part=parts[pi],dur=part.audio.length/16000,where=`clip ${k+1} of ${list.length}`+(parts.length>1?`, part ${pi+1} of ${parts.length}`:'');if(dur<.1)continue;
       let r=await ask({key:q,models:MODELS[q],gpu:'gpu' in navigator,language:lang,audio:part.audio},m=>{if(m.type==='dl'){files[m.file]=[m.loaded,m.total];let l=0,t=0;for(let [a,b] of Object.values(files)){l+=a;t+=b}say(`Downloading the speech engine (first time only)… ${Math.round(l/t*100)}%`,l/t)}else say(`Listening to ${where}… (this can take a minute)`)});
       if(cancelled)return;say(`Listening to ${where}… (this can take a minute)`);
-      for(let w of toWords(r,dur)){let s=start+(part.at+Math.min(w.s,dur))/c.speed,e=start+(part.at+Math.min(w.e,dur))/c.speed;const len=c.track?(c.out-c.in)/c.speed:duration(c);if(s<start+len-.02)all.push({w:w.w,s:Math.round(s*100)/100,e:Math.round(Math.min(e,start+len)*100)/100})}}}
+      for(let w of toWords(r,dur)){let s=start+(c.ramp?VePro.localOf(c,c.in+part.at+Math.min(w.s,dur)):(part.at+Math.min(w.s,dur))/c.speed),e=start+(c.ramp?VePro.localOf(c,c.in+part.at+Math.min(w.e,dur)):(part.at+Math.min(w.e,dur))/c.speed);const len=c.track?(c.out-c.in)/c.speed:duration(c);if(s<start+len-.02)all.push({w:w.w,s:Math.round(s*100)/100,e:Math.round(Math.min(e,start+len)*100)/100})}}}
   return cancelled?null:all.sort((a,b)=>a.s-b.s)}
 // Puts the words on the timeline as the one Captions track, replacing an old one (its style is kept when the preset matches).
 function placeCaptions(all,preset){snapshot();let old=graphicTracks.find(isCap),keepStyle=old&&old.style?.preset===preset?old.style:null;graphicTracks=graphicTracks.filter(t=>!isCap(t));
@@ -288,7 +288,7 @@ window.capRedo=async function(id){if(busy||exporting||(!clips.length&&!voiceTrac
   try{let cloudOk=veCloudOn();try{cloudOk=cloudOk&&localStorage.getItem('tapshop-broll-cloud')!=='off'}catch{}
     if(cloudOk){try{busy=false;const r=await veCloudWords(clips.map(c=>({assetId:c.assetId,in:c.in,out:c.out})),say);busy=true;all=[];
         clips.forEach((c,i)=>{const st=startOf(i),sp=c.speed||1;for(const w of r.words[i]||[]){if(FILL.test(String(w.w).replace(/[^a-z]/gi,''))||w.e<=c.in||w.s>=c.out)continue;
-          all.push({w:w.w,s:Math.round((st+(Math.max(c.in,w.s)-c.in)/sp)*100)/100,e:Math.round((st+(Math.min(c.out,w.e)-c.in)/sp)*100)/100})}});
+          all.push({w:w.w,s:Math.round((st+VePro.localOf(c,Math.max(c.in,w.s)))*100)/100,e:Math.round((st+VePro.localOf(c,Math.min(c.out,w.e)))*100)/100})}});
         all.sort((a,b)=>a.s-b.s);how=r.left!=null?` Cloud AI videos left today: ${r.left}.`:''}
       catch(e){busy=true;console.warn('Cloud AI skipped:',e);all=null;if(e.code==='limit')how=' '+e.message}}
     if(!all){const {lang,q}=lastSettings();all=await listenAll(lang,q,say);if(all)all=all.filter(w=>!FILL.test(String(w.w).replace(/[^a-z]/gi,'')))}

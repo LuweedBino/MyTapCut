@@ -40,6 +40,8 @@ const FILES = new Set([
   "video-autosave.js",
   "video-export.js",
   "video-frame.js",
+  "video-pro.js",
+  "video-pro-ui.js",
   "video-cleansound.js",
   "video-smartfix.js",
   "video-sfx.js",
@@ -54,6 +56,7 @@ const FILES = new Set([
   "video-layout.js",
   "mediabunny.js",
   "demo.webm",
+  "selfie.tflite",
 ]);
 
 function allowed(path: string[]) {

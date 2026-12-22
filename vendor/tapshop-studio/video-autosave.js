@@ -12,14 +12,14 @@ const req=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=
 async function store(name,mode='readonly'){return (await db()).transaction(name,mode).objectStore(name)}
 
 let projId=null,lastSig='',saving=false,warned=false;
-const plain=t=>{let o={};for(let [k,v] of Object.entries(t))if(!['media','node','gain','url','file'].includes(k)&&(v==null||typeof v!=='object'||Array.isArray(v)))o[k]=v;o.hasFile=!!t.file;return o};
+const plain=t=>{let o={};for(let [k,v] of Object.entries(t))if(!['media','node','gain','url','file'].includes(k)&&k!=='revOf'&&(v==null||typeof v!=='object'||Array.isArray(v)||['key','cut','mask'].includes(k)))o[k]=v;o.hasFile=!!t.file;return o};
 const capture=()=>({clips,selected,graphic:graphicTracks,extra:extraTracks.map(plain),aspect:$('aspect').value,name:$('projectName').value,audioFx:window.veAudioFx?{...veAudioFx,bypass:false}:undefined});
 const empty=()=>!clips.length&&!graphicTracks.length&&!extraTracks.length;
 function thumb(){try{let h=180,w=Math.round(h*canvas.width/canvas.height),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(canvas,0,0,w,h);return c.toDataURL('image/jpeg',.6)}catch{return null}}
 
 async function save(force){if(saving||exporting||empty())return;let state=capture(),sig=JSON.stringify(state);if(!force&&sig===lastSig)return;saving=true;
   try{projId=projId||uid();let id=projId,keys=[],media=await store('media','readwrite');
-    let used=new Set(clips.map(c=>c.assetId));
+    let used=new Set(clips.flatMap(c=>[c.assetId,c.revOf?.assetId]));
     for(let a of assets)if(used.has(a.id)&&a.file){let key=id+':a:'+a.id;keys.push(key);if(!(await req(media.getKey(key)))){media=await store('media','readwrite');await req(media.put({key,project:id,blob:a.file,name:a.name,type:a.file.type}))}media=await store('media','readwrite')}
     for(let t of extraTracks)if(t.file){let key=id+':x:'+t.id+':'+t.file.size;keys.push(key);if(!(await req(media.getKey(key)))){media=await store('media','readwrite');await req(media.put({key,project:id,blob:t.file,name:t.file.name,type:t.file.type}))}media=await store('media','readwrite')}
     let rec={id,name:state.name||'Untitled video',aspect:state.aspect,updated:Date.now(),thumb:thumb(),state:JSON.parse(sig),keys};
@@ -45,7 +45,7 @@ async function open(id){let rec=await req((await store('projects')).get(id));if(
 async function fill(rec,files){let st=rec.state,id=rec.id;
   $('aspect').value=st.aspect||'16:9';setAspect();$('projectName').value=st.name||rec.name;
   // Re-load each video under its saved id so the saved clips point at it unchanged.
-  for(let aid of new Set(st.clips.map(c=>c.assetId))){let f=files[id+':a:'+aid];if(!f)continue;try{let a=await loadAsset(f);a.id=aid}catch(e){toast(e.message)}}
+  for(let aid of new Set(st.clips.flatMap(c=>[c.assetId,c.revOf?.assetId].filter(Boolean)))){let f=files[id+':a:'+aid];if(!f)continue;try{let a=await loadAsset(f);a.id=aid}catch(e){toast(e.message)}}
   clips=st.clips.filter(c=>assets.some(a=>a.id===c.assetId));selected=Math.min(st.selected??0,clips.length-1);graphicTracks=st.graphic||[];if(window.veAudioFx)Object.assign(veAudioFx,{main:'none',master:'none',bypass:false},st.audioFx||{});
   for(let s of st.extra||[]){addTrack(s.type);let t=extraTracks.at(-1),f=s.hasFile&&Object.entries(files).find(([k])=>k.startsWith(id+':x:'+s.id+':'))?.[1];
     if(f){targetTrack=t.id;await loadTrackMedia(f)}let {hasFile,...keep}=s;Object.assign(t,keep);
@@ -60,7 +60,7 @@ async function fill(rec,files){let st=rec.state,id=rec.id;
 // JSON projects from before this still open through the old restoreProject. origin ties it to its
 // Recent videos entry, so reopening the file updates that entry instead of adding a copy.
 const MAGIC='TAPSHOP1',enc=new TextEncoder();
-function packProject(){if(empty())return null;projId=projId||uid();let state=JSON.parse(JSON.stringify(capture())),id=uid(),list=[],used=new Set(clips.map(c=>c.assetId));
+function packProject(){if(empty())return null;projId=projId||uid();let state=JSON.parse(JSON.stringify(capture())),id=uid(),list=[],used=new Set(clips.flatMap(c=>[c.assetId,c.revOf?.assetId]));
   for(let a of assets)if(used.has(a.id)&&a.file)list.push({key:id+':a:'+a.id,file:a.file});
   for(let t of extraTracks)if(t.file)list.push({key:id+':x:'+t.id+':'+t.file.size,file:t.file});
   let head=enc.encode(JSON.stringify({id,origin:projId,name:state.name||'Untitled video',state,files:list.map(({key,file})=>({key,name:file.name,type:file.type,size:file.size}))})),len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,head.length);
