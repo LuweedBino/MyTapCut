@@ -4,6 +4,7 @@ import { requireCreator } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import { AppNav } from "@/components/AppNav";
 import { HeaderMenu } from "@/components/HeaderMenu";
+import { InstallApp } from "@/components/InstallApp";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <header className="sticky top-0 z-20 flex h-[var(--hdr)] items-center gap-3 border-b border-neutral-200 bg-white/90 px-2 backdrop-blur md:px-5">
         <AppNav />
         <HeaderMenu>
+          <InstallApp className="rounded-lg px-2 py-2 text-left hover:bg-neutral-100" />
           <ThemeToggle initialDark={dark} />
           <Link href="/dashboard/account" className="rounded-lg px-2 py-2 hover:bg-neutral-100">👤 Account</Link>
           <form action={logout}>
@@ -22,6 +24,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </HeaderMenu>
         <div className="ml-auto hidden items-center gap-3 md:flex">
+          <InstallApp className="text-xs font-semibold text-neutral-600 hover:text-neutral-900" />
           <ThemeToggle initialDark={dark} />
           <Link href="/dashboard/account" className="text-xs font-semibold text-neutral-600 hover:text-neutral-900">👤 Account</Link>
           <form action={logout}>
