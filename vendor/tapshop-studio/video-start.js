@@ -514,6 +514,8 @@ const restoreFromFile=restoreProject;restoreProject=function(...a){close();retur
 
 build();
 window.veShowStart=open;
+// Videos shared to the installed app from the phone's gallery go straight onto the timeline (StudioFrame.tsx).
+window.veAddShared=async files=>{applyAspect();close();const n=clips.length;await importFiles(files);if($('aspect').value!=='16:9')for(const c of clips.slice(n))c.fit='cover';render();draw();toast(files.length===1?'Your shared video is on the timeline.':files.length+' shared videos are on the timeline.')};
 // A way back to this screen from the editor.
 let back=document.createElement('button');back.type='button';back.textContent='⌂ Start';back.title='Back to the start screen';back.onclick=open;
 document.querySelector('.top .brand')?.after(back);

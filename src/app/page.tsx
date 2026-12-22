@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { getCreator } from "@/lib/auth";
+import { InstallApp } from "@/components/InstallApp";
 
 const FEATURES = [
   { icon: "✨", title: "AI editing helper", text: "Tell it what you want and it builds your video with you: script, scenes, voiceover and one-tap fixes." },
   { icon: "🎞️", title: "B-roll builder", text: "Drop in your clips. AI sorts them into a story — hook, problem, solution, call to action — and cuts them to the beat." },
   { icon: "💬", title: "Auto captions", text: "Word-by-word captions made right in your browser, with styles, highlights and auto emoji." },
+  { icon: "🪄", title: "Magic tools", text: "Transitions, keyframes, speed curves, green screen, masks, and cutting people out with no green screen." },
   { icon: "🎵", title: "Free music & sound effects", text: "Beats and sound effects you can use free, no licence worries." },
   { icon: "🗄️", title: "Media Vault", text: "Keep your clips, music and finished videos in one private place and pick up any project later." },
-  { icon: "📱", title: "Works everywhere", text: "Phone, tablet, laptop or desktop — Mac, PC, Android or iPhone. Nothing to install." },
+  { icon: "📱", title: "Works everywhere", text: "Phone, tablet, laptop or desktop — Mac, PC, Android or iPhone. Use it in your browser or install it like an app." },
 ];
 
 export default async function Home() {
@@ -39,6 +41,7 @@ export default async function Home() {
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href={start} className="btn px-6 py-3 text-base">{signedIn ? "Open the editor" : "Start editing free"}</Link>
+          <InstallApp className="btn-secondary px-6 py-3 text-base" />
         </div>
       </section>
 

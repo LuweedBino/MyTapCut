@@ -33,6 +33,7 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
   // The editor says tapshop:studio-ready once its scripts have run; a file picked before that waits here.
   const ready = useRef(false);
   const pending = useRef<unknown>(null);
+  const shared = useRef<File[]>([]);
 
   // Once the page data has a file, stop holding it here, or deleting it later would bring it back.
   useEffect(() => setJustSaved((old) => old.filter((s) => !vault.some((v) => v.id === s.id))), [vault]);
@@ -86,6 +87,31 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
     } catch {}
   }
 
+  // Videos shared from the phone's gallery (installed app, public/sw.js): taken once, then put on the timeline.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("shared") || !("caches" in window)) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    (async () => {
+      const box = await caches.open("mytapcut-shared");
+      const files: File[] = [];
+      for (const key of await box.keys()) {
+        const res = await box.match(key);
+        if (res) files.push(new File([await res.blob()], decodeURIComponent(res.headers.get("x-name") ?? "Shared video"), { type: res.headers.get("content-type") ?? "video/mp4" }));
+      }
+      await caches.delete("mytapcut-shared");
+      shared.current = files;
+      if (ready.current) addShared();
+    })().catch(() => {});
+  }, []);
+
+  function addShared() {
+    if (!shared.current.length) return;
+    const files = shared.current;
+    shared.current = [];
+    setView("studio");
+    (frame.current?.contentWindow as (Window & { veAddShared?: (f: File[]) => void }) | null)?.veAddShared?.(files);
+  }
+
   function openVault() {
     setView("vault");
     router.refresh();
@@ -122,6 +148,7 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         ready.current = true;
         if (pending.current) frame.current?.contentWindow?.postMessage(pending.current, window.location.origin);
         pending.current = null;
+        addShared();
         return;
       }
       if (d.type === "tapshop:open-vault") return openVault();

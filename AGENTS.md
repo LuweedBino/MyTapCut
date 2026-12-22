@@ -32,6 +32,8 @@ There is no test suite. Before calling a change done, `npm run lint` and `npx ts
 - `src/app/actions/` server actions, `src/app/api/` route handlers (Vault, uploads, AI: `generate-script`, `edit-script`, `story-parts`, and `phone-film` for "Film on my phone"), `src/app/film/[id]` the phone filming page.
 - `src/lib/` helpers: `db`, `auth`, `env`, `storage`, `upload`, `vault`, `gemini`, `phoneShoot`.
 
+- **Installing like an app**: `src/app/manifest.ts`, icons in `public/icons/`, `InstallApp.tsx` (the button: the browser's install box, or steps for iPhone and others) and `public/sw.js`, which only shows `public/offline.html` without internet and catches videos shared from the phone's gallery (`share_target` → `/share-video` → `?shared=` → `StudioFrame` → the editor's `veAddShared`). It must never store signed-in pages.
+
 ## Conventions
 
 - Server actions start with `requireCreator()`, validate with zod, return `FormState`.
