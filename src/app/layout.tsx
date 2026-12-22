@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   description: "Edit videos in your browser with an AI helper, B-roll builder, auto captions, free music and a private Media Vault.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+// Pinch zoom must keep working on every page: never lower maximumScale or set userScalable: false here.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, minimumScale: 1, maximumScale: 5, userScalable: true, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

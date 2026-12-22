@@ -28,7 +28,7 @@ css.textContent=`#voDialog{width:min(640px,94vw);padding:14px 16px}
 .vo-recpill{position:absolute;bottom:10px;right:12px;z-index:2;padding:7px 14px;border-radius:999px;background:#dc2626;color:#fff;font:700 16px system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px #0007;pointer-events:none}.vo-recpill[hidden]{display:none}
 .vo-recpill::before{content:'';display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:50%;background:#fff;animation:vo-blink 1s steps(2) infinite;vertical-align:1px}@keyframes vo-blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.vo-dot,.vo-dot.go,.vo-recpill::before{animation:none}}
-.vo-prompter{height:min(46vh,380px);min-height:120px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px;border-radius:12px;background:#0b0b10;color:#fff;line-height:1.3}
+.vo-prompter{height:min(46vh,380px);min-height:120px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:10px;border-radius:12px;background:#0b0b10;color:#fff;line-height:1.3}
 .vo-line{padding:8px 12px;border-radius:10px;opacity:.45;transition:opacity .2s,background .2s;cursor:pointer}
 .vo-line small{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
 /* − 6s + on every line: how long the line gets. Hidden while recording (but still taking its space, so nothing jumps), so taps on the script only pause. */
@@ -350,7 +350,7 @@ function room(){
       return {kb:pw.innerHeight-pv.height>100,top,h:Math.max(160,bot-top)}}}catch{}
   return vv?{kb:innerHeight-vv.height>100,top:vv.offsetTop,h:vv.height}:{kb:false}}
 function fitKb(){const a=document.activeElement,typing=a&&dlg.contains(a)&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&a.type!=='range'&&a.type!=='checkbox';
-  const v=room(),kb=!!(dlg.open&&typing&&v.kb);
+  const v=room(),kb=!!(dlg.open&&typing&&v.kb&&!window.veZoomed?.());
   dlg.classList.toggle('vo-kb',kb&&q('voSet').contains(a));
   // !important so no other stylesheet's dialog sizes win while the keyboard is up.
   const set=(k,val)=>val?dlg.style.setProperty(k,val,'important'):dlg.style.removeProperty(k);

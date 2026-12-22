@@ -51,6 +51,7 @@ const FILES = new Set([
   "video-agent.js",
   "video-toolbar.js",
   "video-topbar.js",
+  "video-layout.js",
   "mediabunny.js",
   "demo.webm",
 ]);

@@ -112,7 +112,7 @@ css.textContent=`#agDialog{width:min(720px,96vw);padding:14px 16px}
 /* Only the middle scrolls; the header, steps and buttons never shrink. contain + pan-y keep a finger swipe inside the window
    instead of scrolling the page behind it (big touch screens like a folded-open phone). */
 .ag-head,.ag-steps,.ag-status,.ag-bar{flex:none}
-.ag-body{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 2px 8px;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.ag-body{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 2px 8px;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .ag-body h3{margin:6px 0 4px;font-size:17px}.ag-help{margin:0 0 10px;font-size:13px;opacity:.75}.ag-help.ag-tip{opacity:1;color:#ec4899;font-weight:600;margin:4px 0 6px}
 .ag-body label.ag-f{display:block;margin:10px 0;font-size:13px;font-weight:600}
 .ag-body label.ag-f input,.ag-body label.ag-f textarea,.ag-body label.ag-f select{display:block;width:100%;margin-top:4px;font-weight:400}
@@ -674,7 +674,7 @@ setInterval(()=>{if(dlg.open&&!document.hidden&&!S.built&&!busy){S.work=(S.work|
 // the iframe that is really on screen, read from the dashboard page's visual viewport (same origin).
 const fullMQ=matchMedia('(max-width:700px),(pointer:coarse)');
 function fitScreen(){const set=(k,v)=>v?dlg.style.setProperty(k,v,'important'):dlg.style.removeProperty(k);let top=0,h=0;
-  if(dlg.open&&fullMQ.matches)try{const pw=window.parent,pv=pw!==window&&pw.visualViewport,fe=window.frameElement;
+  if(dlg.open&&fullMQ.matches&&!window.veZoomed?.())try{const pw=window.parent,pv=pw!==window&&pw.visualViewport,fe=window.frameElement;
     if(pv&&fe){const r=fe.getBoundingClientRect();top=Math.max(0,pv.offsetTop-r.top);h=Math.min(innerHeight,pv.offsetTop+pv.height-r.top)-top}
     else if(window.visualViewport){top=visualViewport.offsetTop;h=visualViewport.height}}catch{}
   const fit=h>=200&&(top>1||h<innerHeight-1);

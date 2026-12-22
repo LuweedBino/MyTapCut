@@ -59,7 +59,7 @@
     // A swipe on the picker scrolls only the picker. When the list is short (or at its end) the browser
     // passed the swipe on and the editor behind it slid around, so those moves are stopped here.
     let tx=0,ty=0;d.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-    d.addEventListener('touchmove',e=>{if(dragging||e.touches.length>1)return;let t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=t.clientX;ty=t.clientY;
+    d.addEventListener('touchmove',e=>{if(dragging||e.touches.length>1||window.veZoomed?.())return;let t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=t.clientX;ty=t.clientY;
       if(Math.abs(dx)>Math.abs(dy)){if(!e.target.closest?.('.vp-folders'))e.preventDefault();return}
       if((dy>0&&d.scrollTop<=0)||(dy<0&&d.scrollTop+d.clientHeight>=d.scrollHeight-1))e.preventDefault()},{passive:false});
     d.querySelector('.vp-x').onclick=close;d.addEventListener('cancel',e=>{e.preventDefault();close()});

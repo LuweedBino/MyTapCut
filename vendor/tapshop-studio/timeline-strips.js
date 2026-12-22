@@ -370,7 +370,7 @@ html body .extra-track-fields label.duck-toggle{display:flex!important;flex-dire
 
 // Touch screens: a finger on a strip that isn't picked yet scrolls the timeline (sideways or up and down) instead of
 // dragging the strip; a tap picks it, and only then does a drag move it (its handles resize it). Mouse is unchanged.
-{const sheet=document.createElement('style');sheet.textContent=`@media (pointer:coarse){.duration-strip:not(.picked){touch-action:pan-x pan-y;cursor:pointer}}
+{const sheet=document.createElement('style');sheet.textContent=`@media (pointer:coarse){.duration-strip:not(.picked){touch-action:pan-x pan-y pinch-zoom;cursor:pointer}}
 @media (pointer:coarse){.timeline .tracks{scrollbar-width:auto}.timeline .tracks::-webkit-scrollbar{width:10px;height:10px}.timeline .tracks::-webkit-scrollbar-thumb{background:#ff3ea580;border-radius:8px}}`;document.head.appendChild(sheet);
   let pend=null;const isPicked=s=>pickedStrip&&pickedStrip.kind===s.dataset.model&&String(pickedStrip.id)===String(s.dataset.id);
   tracksHost.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||exporting)return;const s=e.target.closest('.duration-strip');if(!s||isPicked(s))return;
