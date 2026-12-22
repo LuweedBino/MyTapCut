@@ -77,7 +77,7 @@ html.ts:not(.ts-dark) #voPrompter .vo-len button,html.ts:not(.ts-dark) #voPrompt
 .vo-set[open]{max-height:50vh;max-height:50dvh;overflow:auto;overscroll-behavior:contain}
 /* ✨ AI script help: the writer fills the empty teleprompter; the 💬 chat sits under Edit script. */
 .vo-aiw{font-size:15px;line-height:1.35}.vo-aiw .vo-empty{margin-bottom:10px}
-.vo-lab{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;opacity:.85}
+.vo-lab{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;opacity:.85}.vo-prompter .vo-lab{color:#fff!important}
 .vo-aiw textarea,#voAsk{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid #8a7aa877;background:transparent;color:inherit;font:15px system-ui,sans-serif}
 .vo-chips{display:flex;flex-wrap:wrap;gap:6px}.vo-chips button{padding:6px 11px!important;border-radius:999px!important;font:600 13px system-ui,sans-serif!important;border:1px solid #8a7aa877!important;background:transparent!important;color:inherit!important;cursor:pointer}
 .vo-chips button.on{background:#ec4899!important;border-color:#ec4899!important;color:#fff!important}
