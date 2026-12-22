@@ -135,6 +135,6 @@ let g=[...document.querySelectorAll('.timebar button')].find(b=>/Graphics/.test(
 window.openReviews=()=>open(null);
 // Also offer it on the start screen, above the templates: it applies the chosen platform first.
 function startButton(){let cats=document.getElementById('vsCats');if(!cats||document.getElementById('vsReviews'))return;let b=document.createElement('button');b.type='button';b.id='vsReviews';b.className='vs-reviews';b.innerHTML='<b>⭐ Reviews Video Maker</b><span>Paste screenshots of other people’s reviews and they’re animated for you. Use it as a whole video, or add it over one of your clips as extra proof. Great for affiliate videos.</span>';
-  b.onclick=()=>{let go=document.getElementById('vsGo');if(go)go.click();let el=document.getElementById('veStart');if(el)el.hidden=true;setTimeout(()=>open(null),60)};cats.before(b)}
+  b.onclick=()=>{window.veStartNow?.();let el=document.getElementById('veStart');if(el)el.hidden=true;setTimeout(()=>open(null),60)};cats.before(b)}
 new MutationObserver(startButton).observe(document.body,{childList:true,subtree:true});startButton();
 })();

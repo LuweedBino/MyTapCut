@@ -268,6 +268,8 @@ let platform='tiktok',template=null,pending=[];
 // The "Start editing" bar at the bottom shows only once the 1-2-3 steps are in use (a shape, a template,
 // files, or the "Follow the 1-2-3 steps" path); until then its summary ("TikTok · no files yet") just confuses.
 let stepsUsed=false;
+// Which of the 1-2-3 steps the person is on. The bar's one button always says what comes next (guide()).
+let step=1,shapeTapped=false;
 try{let p=localStorage.getItem('tapshop-video-platform');if(PLATFORMS.some(x=>x.id===p))platform=p}catch{}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isVideo=f=>f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name);
@@ -356,7 +358,14 @@ html body #veStart .vs-plat[aria-pressed="true"]{position:relative;background:va
 #veStart .vs-go .in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px}
 #veStart .vs-go .sum{flex:1;min-width:0;font-size:13px;color:var(--ts-muted,#737373);line-height:1.35}
 #veStart .vs-go .sum b{color:var(--ts-text,#171717)}
-#veStart .vs-go .primary{padding:13px 22px;font-size:15px;white-space:nowrap}
+#veStart .vs-go .primary{padding:13px 22px;font-size:15px;white-space:nowrap;max-width:min(100%,460px)}#veStart #vsGo>span{display:block;overflow:hidden;text-overflow:ellipsis}
+#veStart .vs-go .sum b.ok{color:#15803d;font-size:14.5px}html.ts-dark #veStart .vs-go .sum b.ok{color:#4ade80}
+html body #veStart #vsGo.ready{background:#ff3ea5!important;border-color:#ff3ea5!important;color:#fff!important;font-weight:800}html body #veStart #vsGo:disabled{opacity:1;background:var(--ts-soft,#f5f5f5)!important;border-color:var(--ts-border-strong,#d4d4d4)!important;color:var(--ts-muted,#737373)!important;cursor:default}
+#veStart #vsGo.pop{animation:vs-pop .5s ease-out}@keyframes vs-pop{0%{transform:scale(.96)}45%{transform:scale(1.04);box-shadow:0 0 0 7px #ff3ea533}100%{transform:none;box-shadow:0 0 0 0 #ff3ea500}}@media(prefers-reduced-motion:reduce){#veStart #vsGo.pop{animation:none}}
+html body #veStart #vsSkip{flex:none;border:0!important;background:none!important;padding:8px 6px!important;font-size:13px;font-weight:600;color:var(--ts-muted,#737373)!important;text-decoration:underline;text-underline-offset:3px}#veStart #vsSkip[hidden]{display:none}
+#veStart .vs-ph .ck{left:auto;transform:none;max-width:none;padding:0;border-radius:50%}
+#veStart .vs-step.ok{background:#16a34a;color:#fff}#veStart .vl-step>h2,#veStart .vs-steps h2{scroll-margin-top:14px}
+#veStart .vs-drop.has{padding:10px}#veStart .vs-drop.has :is(.big,p){display:none}
 @media(max-width:520px){#veStart .vs-plats{grid-template-columns:1fr 1fr}#veStart .vs-tpls{grid-auto-columns:146px}#veStart .vs-plat{padding:10px;gap:8px}}`;
 
 function shapeBox(aspect){let [w,h]=aspect.split(':').map(Number),s=26/Math.max(w,h);return `<span class="vs-shape" aria-hidden="true"><i style="width:${Math.round(w*s)}px;height:${Math.round(h*s)}px"></i></span>`}
@@ -395,17 +404,17 @@ function build(){
   <section class="vs-tipsec" aria-label="Quick tips"><div class="vs-qh"><h2>Quick tips</h2><p class="vs-help">${TIPS.length} tips on every feature, plus ideas for better videos. Swipe through, or just watch them go by.</p></div>
   <div class="vs-tips" id="vsTips" tabindex="0" aria-label="Quick tips, scrolls sideways">${TIPS.map(([i,t,p])=>`<div class="vs-tip"><span aria-hidden="true">${i}</span><b>${esc(t)}</b><p>${esc(p)}</p></div>`).join('')}</div></section>
   </div>
-  <div class="vs-go"><div class="in"><div class="sum" id="vsSum" aria-live="polite"></div><button type="button" class="primary" id="vsGo">Start editing →</button></div></div>`;
+  <div class="vs-go"><div class="in"><div class="sum" id="vsSum" aria-live="polite"></div><button type="button" id="vsSkip"></button><button type="button" class="primary" id="vsGo"></button></div></div>`;
   document.body.appendChild(el);
   const $$=id=>document.getElementById(id);
   // Light/dark switch at the top right, kept in step with the editor's own switch.
   {let t=$$('vsTheme'),sync=()=>{let dark=!document.body.classList.contains('light');t.setAttribute('aria-checked',String(dark));t.querySelector('.theme-label').textContent=dark?'Dark mode':'Light mode';t.querySelector('.theme-symbol').textContent=dark?'☀':'☾';t.title=dark?'Switch to light mode':'Switch to dark mode'};t.onclick=()=>theme();sync();new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']})}
   $$('vsPlats').innerHTML=PLATFORMS.map(p=>`<button type="button" class="vs-plat" data-id="${p.id}" aria-pressed="false">${shapeBox(p.aspect)}<span><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></span></button>`).join('');
-  $$('vsPlats').onclick=e=>{let b=e.target.closest('.vs-plat');if(!b)return;platform=b.dataset.id;stepsUsed=true;try{localStorage.setItem('tapshop-video-platform',platform)}catch{}sync()};
+  $$('vsPlats').onclick=e=>{let b=e.target.closest('.vs-plat');if(!b)return;platform=b.dataset.id;stepsUsed=true;shapeTapped=true;step=1;try{localStorage.setItem('tapshop-video-platform',platform)}catch{}sync()};
   $$('vsCats').innerHTML=CATS.map(([id,label])=>`<button type="button" data-cat="${id}">${label} <span>${id==='all'?TEMPLATES.length:TEMPLATES.filter(t=>t.cat===id).length}</span></button>`).join('');
-  $$('vsCats').onclick=e=>{let b=e.target.closest('[data-cat]');if(!b)return;tplCat=b.dataset.cat;stepsUsed=true;sync()};
+  $$('vsCats').onclick=e=>{let b=e.target.closest('[data-cat]');if(!b)return;tplCat=b.dataset.cat;stepsUsed=true;step=3;sync()};
   $$('vsTpls').innerHTML=TEMPLATES.map(t=>`<div class="vs-tpl" role="button" tabindex="0" aria-pressed="false" data-id="${t.id}" data-cat="${t.cat}"><div class="vs-ph" style="background:${t.bg}">${previewFor(t)}<span class="ck" aria-hidden="true">✓</span></div><b>${esc(t.name)}</b><small>${esc(t.tag)}</small></div>`).join('');
-  const pickTpl=c=>{if(!c)return;stepsUsed=true;template=template===c.dataset.id?null:c.dataset.id;sync()};
+  const pickTpl=c=>{if(!c)return;stepsUsed=true;step=3;template=template===c.dataset.id?null:c.dataset.id;sync()};
   $$('vsTpls').onclick=e=>pickTpl(e.target.closest('.vs-tpl'));
   $$('vsTpls').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickTpl(e.target.closest('.vs-tpl'))}};
   $$('vsPick').onclick=()=>$$('vsInput').click();
@@ -424,7 +433,7 @@ function build(){
    link.onclick=()=>{let to=document.getElementById('vsRecentSec');to?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});if(to){to.classList.remove('vs-flash');void to.offsetWidth;to.classList.add('vs-flash')}}}
   el.querySelector('.vs-paths').onclick=e=>{let b=e.target.closest('[data-path]');if(!b)return;let p=b.dataset.path;
     if(p==='blank'){$$('vsBlank').click();return}
-    if(p==='steps'){stepsUsed=true;sync()}
+    if(p==='steps'){stepsUsed=true;if(!pending.length&&!template)step=1;sync()}
     let to=p==='quick'?document.getElementById('vsQuick'):$$('vsSteps');
     to?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
     if(to){to.classList.remove('vs-flash');void to.offsetWidth;to.classList.add('vs-flash')}};
@@ -439,13 +448,15 @@ function build(){
       if(on&&!hover&&t>=pauseUntil&&box.scrollWidth>box.clientWidth){pos+=dt*.024;const half=box.scrollWidth/2;if(pos>=half)pos-=half;box.scrollLeft=pos}requestAnimationFrame(step)};requestAnimationFrame(step)}}
   if($$('vsVaultProject'))$$('vsVaultProject').onclick=async()=>{await importPending();openVaultPicker(['project'])};
   if($$('vsFileProject'))$$('vsFileProject').onclick=async()=>{await importPending();$('restore').click()};
-  $$('vsGo').onclick=start;
+  $$('vsGo').onclick=()=>step<3?goStep(step+1):start();
+  $$('vsGo').addEventListener('animationend',()=>$$('vsGo').classList.remove('pop'));
+  $$('vsSkip').onclick=()=>step===2&&!pending.length?goStep(3):start();
   sync();
 }
 
 function addFiles(list,camera=false){let added=0,skipped=0;for(let f of [...(list||[])]){let kind=isVideo(f)?'video':isImage(f)?'image':null;if(!kind){skipped++;continue}pending.push({file:f,kind,url:URL.createObjectURL(f),camera});added++}
   if(skipped)toast(skipped===1?'That file isn’t a video or photo.':skipped+' files weren’t videos or photos.');sync();
-  if(added){let box=document.getElementById('vsFiles');requestAnimationFrame(()=>box.scrollTo({left:box.scrollWidth,behavior:'smooth'}))}}
+  if(added){step=2;stepsUsed=true;sync();let box=document.getElementById('vsFiles');requestAnimationFrame(()=>box.scrollTo({left:box.scrollWidth,behavior:'smooth'}))}}
 // Camera shots only exist on the device until they're saved, so they get a one-tap save to the Vault.
 const CAM_LIMIT=500*1024*1024; // VAULT_MAX_BYTES in lib/vault.ts
 const unsavedShots=()=>pending.filter(p=>p.camera&&!p.saved&&p.file.size<=CAM_LIMIT);
@@ -465,12 +476,28 @@ function sync(){
   if(pending.length||template)stepsUsed=true;
   $$('vsGo').closest('.vs-go').hidden=!stepsUsed;
   let what=[v&&(v+' video'+(v>1?'s':'')),ph&&(ph+' photo'+(ph>1?'s':''))].filter(Boolean).join(' + ')||'no files yet';
-  $$('vsSum').innerHTML=`<b>${esc(pl.name)}</b> · ${esc(what)}${tp?` · <b>${esc(tp.name)}</b> template`:''}`;
+  guide(pl,tp,what);
 }
+
+// The guide along the bottom: what's done (green ✓), and one button that says the next thing to do.
+function guide(pl,tp,what){const $$=id=>document.getElementById(id),go=$$('vsGo'),skip=$$('vsSkip'),n=pending.length,done={1:shapeTapped||step>1,2:n>0,3:!!tp};
+  const [note,next,ready,later]=step===1?[shapeTapped?`<b class="ok">✅ ${esc(pl.name)} picked!</b>`:`<b>${esc(pl.name)}</b> is picked. Tap another to change it.`,'Next: add your clips →',true,'']
+    :step===2?(n?[`<b class="ok">✅ ${esc(what)} added!</b>`,'Next: pick a template →',true,'Skip, start editing now']:['<b>Step 2 of 3</b> · Choose clips or film one','Add at least one clip to keep going',false,'Skip for now'])
+    :[tp?`<b class="ok">✅ “${esc(tp.name)}” picked!</b>`:n?'Templates are optional':'No clips yet. You can add them later too.',tp?`Start editing with “${esc(tp.name)}” →`:'Start editing without a template →',true,''];
+  $$('vsSum').innerHTML='<span>'+note+'</span>';const was=go.classList.contains('ready');go.innerHTML=`<span>${next}</span>`;go.disabled=!ready;go.classList.toggle('ready',ready);if(ready&&!was)go.classList.add('pop');
+  skip.textContent=later;skip.hidden=!later;
+  // Once there are clips, the big box shrinks to "add more".
+  $$('vsDrop').classList.toggle('has',n>0);$$('vsPick').textContent=n?'＋ Add more clips':'Choose from device';$$('vsPick').classList.toggle('primary',!n);$$('vsCamera').textContent=n?'📷 Film another':'📷 Use camera';
+  document.querySelectorAll('#veStart .vs-step').forEach((s,i)=>{const d=done[i+1];s.textContent=d?'✓':String(i+1);s.classList.toggle('ok',d)});
+  window.veStepShown?.(step,done)}
+// Move to a step: phones show it by itself (video-layout.js), bigger screens slide down to it.
+function goStep(n){step=n;stepsUsed=true;sync();if(window.veCompact?.()){document.getElementById('veStart').scrollTop=0;return}
+  const h=document.querySelectorAll('#veStart .vs-step')[n-1]?.closest('h2');h?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+window.veGoStep=goStep;
 
 function applyAspect(){let pl=PLATFORMS.find(p=>p.id===platform);$('aspect').value=pl.aspect;setAspect();let name=$('projectName');if(name&&/^Untitled video$/.test(name.value))name.value=pl.name+' video'}
 function close(){let el=document.getElementById('veStart');if(el)el.hidden=true;try{render();draw()}catch{}}
-function open(){let el=document.getElementById('veStart');if(el){el.hidden=false;stepsUsed=false;sync()}}
+function open(){let el=document.getElementById('veStart');if(el){el.hidden=false;stepsUsed=false;step=pending.length?2:template?3:1;shapeTapped=false;sync()}}
 
 function photoData(file){return new Promise((res,rej)=>{let url=URL.createObjectURL(file),im=new Image();im.onload=()=>{let s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);let png=/png|gif|webp/i.test(file.type);res({src:c.toDataURL(png?'image/png':'image/jpeg',.88),ar:c.width/c.height})};im.onerror=()=>{URL.revokeObjectURL(url);rej(Error('Could not open '+file.name))};im.src=url})}
 // Size a picture track so it covers the whole frame (shapeSize: height = size*W/1280*2).
@@ -514,6 +541,8 @@ const restoreFromFile=restoreProject;restoreProject=function(...a){close();retur
 
 build();
 window.veShowStart=open;
+// The quick makers bring along anything already chosen here, without walking through the steps.
+window.veStartNow=start;
 // Videos shared to the installed app from the phone's gallery go straight onto the timeline (StudioFrame.tsx).
 window.veAddShared=async files=>{applyAspect();close();const n=clips.length;await importFiles(files);if($('aspect').value!=='16:9')for(const c of clips.slice(n))c.fit='cover';render();draw();toast(files.length===1?'Your shared video is on the timeline.':files.length+' shared videos are on the timeline.')};
 // A way back to this screen from the editor.
