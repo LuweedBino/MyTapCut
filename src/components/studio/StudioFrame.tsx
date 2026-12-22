@@ -28,30 +28,11 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
   // Files just saved show in the Vault straight away, without waiting for the page data to refresh.
   const [justSaved, setJustSaved] = useState<VaultItemView[]>([]);
   const items = useMemo(() => [...justSaved.filter((s) => !vault.some((v) => v.id === s.id)), ...vault], [justSaved, vault]);
-  const [height, setHeight] = useState<number | null>(null);
   // Name of the editor pop-up that "⌂ Start" would close, while we ask first.
   const [leaving, setLeaving] = useState<{ name: string; kept: boolean } | null>(null);
   // The editor says tapshop:studio-ready once its scripts have run; a file picked before that waits here.
   const ready = useRef(false);
   const pending = useRef<unknown>(null);
-
-  // Size the editor to the space left under the header so it never runs past the bottom of the screen.
-  useEffect(() => {
-    if (view !== "studio") return;
-    function fit() {
-      const el = frame.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      setHeight(Math.max(420, Math.floor(window.innerHeight - top - 8)));
-    }
-    fit();
-    window.addEventListener("resize", fit);
-    window.visualViewport?.addEventListener("resize", fit);
-    return () => {
-      window.removeEventListener("resize", fit);
-      window.visualViewport?.removeEventListener("resize", fit);
-    };
-  }, [view]);
 
   // Once the page data has a file, stop holding it here, or deleting it later would bring it back.
   useEffect(() => setJustSaved((old) => old.filter((s) => !vault.some((v) => v.id === s.id))), [vault]);
@@ -172,8 +153,9 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         src={EDITOR}
         sandbox="allow-scripts allow-same-origin allow-downloads allow-forms allow-modals"
         allow="camera; microphone"
-        style={height ? { height } : undefined}
-        className={`h-[calc(100dvh-64px)] min-h-[420px] w-full rounded-xl border border-neutral-200 bg-white ${view === "studio" ? "block" : "hidden"}`}
+        data-editor-open={view === "studio" ? "" : undefined}
+        // Fills the screen under the header exactly (dvh follows the browser's own bars), so the page itself never scrolls.
+        className={`h-[calc(100dvh-var(--hdr))] w-full bg-white md:h-[calc(100dvh-var(--hdr)-1rem)] md:rounded-xl md:border md:border-neutral-200 [@media(max-height:520px)]:h-[calc(100dvh-var(--hdr))] [@media(max-height:520px)]:rounded-none [@media(max-height:520px)]:border-0 ${view === "studio" ? "block" : "hidden"}`}
       />
       {view === "vault" && <MediaVault items={items} folders={folders} onBack={() => setView("studio")} onUse={useInEditor} />}
       {leaving && (

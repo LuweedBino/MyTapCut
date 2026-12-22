@@ -58,7 +58,7 @@ function remember(hex){try{localStorage.setItem(RECENT_KEY,JSON.stringify([hex,.
 
 let box=null,cur=null;
 function css(){if(document.getElementById('cpk-css'))return;let st=document.createElement('style');st.id='cpk-css';st.textContent=`
-.cpk{position:fixed;z-index:10000;inset:auto;margin:0;width:176px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;padding:6px;border-radius:10px;border:2px solid #fff;background:#fff;color:#292135;box-shadow:0 0 0 1px #0004,0 12px 40px #0004;font:10px system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.cpk{position:fixed;z-index:10000;inset:auto;margin:0;width:176px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;padding:6px;border-radius:10px;border:2px solid #fff;background:#fff;color:#292135;box-shadow:0 0 0 1px #0004,0 12px 40px #0004;font:10px system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
 .cpk.dark{background:#211d2b;color:#f2eff8}
 .cpk.sheet{left:8px!important;right:8px;bottom:8px;top:auto!important;width:auto;max-width:none;max-height:55vh;overflow:auto}
 .cpk-sv{position:relative;height:54px;border-radius:8px;cursor:crosshair;background:linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent)}
@@ -78,7 +78,7 @@ function css(){if(document.getElementById('cpk-css'))return;let st=document.crea
 .cpk-sw .cpk-badd{border:1.5px dashed currentColor!important;background:transparent!important;font-size:13px;line-height:1;opacity:.7}.cpk-brand button{position:relative}.cpk-brand i{position:absolute;inset:0;display:grid;place-items:center;font:700 12px system-ui;font-style:normal;color:#fff;background:#0007;border-radius:4px}
 .cpk .cpk-sw .cpk-none{background:linear-gradient(to top right,transparent calc(50% - 1.5px),#ff3b30 calc(50% - 1px),#ff3b30 calc(50% + 1px),transparent calc(50% + 1.5px)),repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px!important}.cpk-note{font-size:10px;font-weight:600;line-height:1.3;color:#ff6b62;margin-top:-2px}
 .cpk-sub{font-size:8px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.6;margin-bottom:-3px}
-.cpk-grip{display:flex;align-items:center;justify-content:space-between;margin:-3px -3px -2px;padding:1px 4px;border-radius:5px;cursor:grab;font-size:9px;font-weight:700;opacity:.6;touch-action:none}.cpk-grip:active{cursor:grabbing}.cpk.sheet .cpk-grip{cursor:default}`;document.head.appendChild(st)}
+.cpk-grip{display:flex;align-items:center;justify-content:space-between;margin:-3px -3px -2px;padding:1px 4px;border-radius:5px;cursor:grab;font-size:9px;font-weight:700;opacity:.6;touch-action:pinch-zoom}.cpk-grip:active{cursor:grabbing}.cpk.sheet .cpk-grip{cursor:default}`;document.head.appendChild(st)}
 
 function open(input){close(true);css();let rgb=hexToRgb(input.value)||[0,0,0],[h,s,v]=rgbToHsv(...rgb),range=alphaFor(input);
  cur={input,range,h,s,v,orig:input.value,origA:range?range.value:null,changed:false};

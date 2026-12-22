@@ -4,7 +4,7 @@ import { PhoneFilm } from "./PhoneFilm";
 import { PhoneVoice } from "./PhoneVoice";
 
 export const metadata: Metadata = { title: "Film on my phone · MyTapCut", robots: { index: false } };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0e0e11" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 5, userScalable: true, themeColor: "#0e0e11" };
 export const dynamic = "force-dynamic";
 
 export default async function FilmPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ s?: string; vo?: string }> }) {

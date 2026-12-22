@@ -3,16 +3,25 @@ import { cookies } from "next/headers";
 import { requireCreator } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import { AppNav } from "@/components/AppNav";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   await requireCreator();
   const dark = (await cookies()).get("tapshop_theme")?.value === "dark";
   return (
-    <div data-dash-root className={`min-h-dvh ${dark ? "tapshop-dark" : ""}`}>
-      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-neutral-200 bg-white/90 px-3 py-2 backdrop-blur md:px-5">
+    <div data-dash-root className={`min-h-dvh [--hdr:40px] md:[--hdr:48px] [@media(max-height:520px)]:[--hdr:36px] ${dark ? "tapshop-dark" : ""}`}>
+      {/* One slim row. --hdr is its height; the editor fills exactly what's left (StudioFrame). */}
+      <header className="sticky top-0 z-20 flex h-[var(--hdr)] items-center gap-3 border-b border-neutral-200 bg-white/90 px-2 backdrop-blur md:px-5">
         <AppNav />
-        <div className="ml-auto flex items-center gap-3">
+        <HeaderMenu>
+          <ThemeToggle initialDark={dark} />
+          <Link href="/dashboard/account" className="rounded-lg px-2 py-2 hover:bg-neutral-100">👤 Account</Link>
+          <form action={logout}>
+            <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-neutral-100">Sign out</button>
+          </form>
+        </HeaderMenu>
+        <div className="ml-auto hidden items-center gap-3 md:flex">
           <ThemeToggle initialDark={dark} />
           <Link href="/dashboard/account" className="text-xs font-semibold text-neutral-600 hover:text-neutral-900">👤 Account</Link>
           <form action={logout}>
@@ -20,7 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </div>
       </header>
-      <main className="min-w-0 px-2 py-2 md:px-4">{children}</main>
+      <main className="min-w-0 px-2 py-2 has-[[data-editor-open]]:p-0 md:px-4 md:has-[[data-editor-open]]:p-2 [@media(max-height:520px)]:has-[[data-editor-open]]:p-0">{children}</main>
     </div>
   );
 }
