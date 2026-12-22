@@ -156,9 +156,9 @@ export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItem
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <button type="button" onClick={onBack} className="mb-2 text-sm font-semibold text-neutral-500 hover:text-neutral-900">← Back to editor</button>
+          <button type="button" onClick={onBack} className="-my-2 flex min-h-11 items-center text-sm font-semibold text-neutral-500 hover:text-neutral-900">← Back to editor</button>
           <h1 className="text-2xl font-bold tracking-tight">Media Vault</h1>
-          <p className="text-sm text-neutral-500">{items.length} files · only you can see these</p>
+          <p className="text-sm text-neutral-500">{items.length} {items.length === 1 ? "file" : "files"} · only you can see these</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={() => input.current?.click()} disabled={!!busy}>＋ Upload files</button>
@@ -187,8 +187,8 @@ export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItem
       {folder && !naming && (
         <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
           <h2 className="text-lg font-bold">📁 {folder.name}</h2>
-          <button type="button" className="text-sm font-semibold text-neutral-600 hover:text-neutral-900" onClick={() => { setNaming("rename"); setDraft(folder.name); }}>Rename</button>
-          <button type="button" className="text-sm font-semibold text-red-600 hover:text-red-700" onClick={removeFolder}>Delete folder</button>
+          <button type="button" className="min-h-11 text-sm font-semibold text-neutral-600 hover:text-neutral-900" onClick={() => { setNaming("rename"); setDraft(folder.name); }}>Rename</button>
+          <button type="button" className="min-h-11 text-sm font-semibold text-red-600 hover:text-red-700" onClick={removeFolder}>Delete folder</button>
           <span className="text-xs text-neutral-500">New uploads go into this folder.</span>
         </div>
       )}
@@ -269,24 +269,24 @@ export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItem
                       />
                       {splitFileName(item.name).ext && <span className="shrink-0 text-xs text-neutral-500">{splitFileName(item.name).ext}</span>}
                     </div>
-                    <div className="mt-1.5 flex gap-3 text-xs font-semibold">
-                      <button type="submit" disabled={!renaming.name.trim() || !!busy} className="text-violet-700 hover:text-violet-900 disabled:opacity-50">Save</button>
-                      <button type="button" onClick={() => setRenaming(null)} className="text-neutral-700 hover:text-neutral-900">Cancel</button>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-xs font-semibold">
+                      <button type="submit" disabled={!renaming.name.trim() || !!busy} className="flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-1 pointer-fine:min-h-8 text-violet-700 hover:text-violet-900 disabled:opacity-50">Save</button>
+                      <button type="button" onClick={() => setRenaming(null)} className="flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-1 pointer-fine:min-h-8 text-neutral-700 hover:text-neutral-900">Cancel</button>
                     </div>
                   </form>
                 ) : (
                   <p className="truncate text-sm font-semibold" title={item.name}>{item.name}</p>
                 )}
                 <p className="truncate text-xs text-neutral-500">{formatBytes(item.size)} · {words.length && place === ALL && item.folderId ? `📁 ${folders.find((f) => f.id === item.folderId)?.name ?? "Folder"}` : SOURCE_LABEL[item.source] ?? "Uploaded"}</p>
-                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
+                <div className="mt-2 grid grid-cols-[auto_1fr] gap-2 text-xs font-semibold sm:grid-cols-2">
                   {USABLE.has(item.kind) && (
-                    <button type="button" onClick={() => onUse(item)} className="text-violet-700 hover:text-violet-900" title={item.kind === "project" ? "Open this project in the editor" : "Add to your video"}>
+                    <button type="button" onClick={() => onUse(item)} className="col-span-2 flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-1 pointer-fine:min-h-8 text-violet-700 hover:text-violet-900" title={item.kind === "project" ? "Open this project in the editor" : "Add to your video"}>
                       Use in editor
                     </button>
                   )}
-                  <a href={`/api/vault/${item.id}?download=1`} className="text-neutral-700 hover:text-neutral-900">Download</a>
-                  <button type="button" onClick={() => setRenaming({ id: item.id, name: splitFileName(item.name).base })} className="text-neutral-700 hover:text-neutral-900">Rename</button>
-                  <button type="button" onClick={() => remove(item)} className="text-red-600 hover:text-red-700">Delete</button>
+                  <a href={`/api/vault/${item.id}?download=1`} className="flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-1 pointer-fine:min-h-8 text-neutral-700 hover:text-neutral-900">Download</a>
+                  <button type="button" onClick={() => setRenaming({ id: item.id, name: splitFileName(item.name).base })} className="flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-1 pointer-fine:min-h-8 text-neutral-700 hover:text-neutral-900">Rename</button>
+                  <button type="button" onClick={() => remove(item)} className="col-span-2 mt-1 flex min-h-11 items-center justify-center rounded-lg border border-neutral-300 bg-white px-1 pointer-fine:min-h-8 text-red-600 hover:text-red-700">Delete</button>
                 </div>
                 {folders.length > 0 && (
                   <select

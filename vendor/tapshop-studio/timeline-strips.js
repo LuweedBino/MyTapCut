@@ -194,9 +194,10 @@ let suppressClick=false;splitButton.addEventListener('click',e=>{if(suppressClic
 .lane-drop-line{position:fixed;height:3px;background:#ff3ea5;border-radius:3px;z-index:9998;pointer-events:none;box-shadow:0 0 0 2px #ff3ea533}
 .lane-drop-line::after{content:attr(data-label);position:absolute;left:8px;top:-22px;font:700 11px system-ui,sans-serif;color:#fff;background:#ff3ea5;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .duration-strip.lifting{opacity:.85;box-shadow:0 6px 18px #0006;z-index:5}
-.strip-tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;width:min(420px,calc(100vw - 20px));display:flex;gap:10px;align-items:flex-start;background:#ff3ea5;color:#fff;border-radius:16px;padding:12px 12px 12px 14px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 34px #0005;animation:stripTipIn .35s ease-out}
+.strip-tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 50px);z-index:9999;width:min(420px,calc(100vw - 20px));display:flex;gap:10px;align-items:flex-start;background:#ff3ea5;color:#fff;border-radius:16px;padding:12px 12px 12px 14px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 34px #0005;animation:stripTipIn .35s ease-out}
 .strip-tip b{display:block;margin-bottom:2px}.strip-tip ul{margin:0;padding-left:18px}
-html body .strip-tip button{flex:none;width:30px;height:30px;padding:0!important;border-radius:50%!important;border:0!important;background:#fff3!important;color:#fff!important;font-size:16px;cursor:pointer}
+@media (max-height:520px) and (orientation:landscape){.strip-tip{left:22%;width:calc(44vw - 16px);font-size:13px;line-height:1.3}}
+html body .strip-tip button{flex:none;width:44px;height:44px;margin:-4px -4px 0 0;padding:0!important;border-radius:50%!important;border:0!important;background:#fff3!important;color:#fff!important;font-size:16px;cursor:pointer}
 @keyframes stripTipIn{from{opacity:0;transform:translate(-50%,-12px)}}@media(prefers-reduced-motion:reduce){.strip-tip{animation:none}}`;document.head.appendChild(st)}
 
 // The "how strips work" note: pops up for 9 s the first 3 times the editor is used on this device (and on the

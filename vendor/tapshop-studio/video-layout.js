@@ -28,8 +28,8 @@ html body .layout .panel-divider,html body .layout .panel{display:none!important
 html body .layout>.preview{min-width:0!important;min-height:0!important;height:auto!important;padding:4px 8px 0!important}
 html body .canvaswrap{padding:2px!important}html body .canvaswrap canvas{max-width:calc(100% - 4px)!important;max-height:calc(100% - 4px)!important}
 html body .transport{padding:3px 0 5px!important;gap:8px!important;flex-wrap:nowrap!important}
-html body .transport button{width:42px;height:34px;padding:0!important;flex:none}
-html body .transport #aspect{margin-left:auto;height:34px;padding:0 6px!important;font-size:12px!important;max-width:104px}
+html body .transport button{width:46px;height:40px;padding:0!important;flex:none}
+html body .transport #aspect{margin-left:auto;height:40px;padding:0 6px!important;font-size:12px!important;max-width:104px}
 html body .transport #time{font-size:12px;white-space:nowrap}html body .transport #status{display:none}
 html body .scrubber{height:22px;flex:none}
 html body .layout>.timeline{min-height:0!important;overflow:hidden!important}
@@ -37,6 +37,9 @@ html body .timebar{padding:3px 6px 4px!important}html body .timebar .tb-lab{disp
 html body .timeline .tracks{padding-top:4px!important;padding-bottom:4px!important}
 `;
 const st=document.createElement('style');st.textContent=`
+@media (pointer:coarse){html body header.top.vt-bar :is(.vt-row1,.vt-end)>button{height:34px!important;position:relative;overflow:visible!important}html body header.top.vt-bar #vtMore{width:44px!important;align-items:center;line-height:1!important}
+html body header.top.vt-bar :is(.vt-row1,.vt-end)>button::after{content:'';position:absolute;inset:-4px -2px -7px}
+html body .transport button{position:relative;overflow:visible!important}html body .transport button::after{content:'';position:absolute;inset:-4px -2px}}
 html body .previewtop{display:none!important}html body .preview{padding-top:8px;padding-bottom:4px}html body .transport #aspect{height:34px;padding:0 8px!important}html body .canvaswrap{padding:6px}html body .canvaswrap canvas{max-width:calc(100% - 12px);max-height:calc(100% - 12px)}
 @media ${SMALL}{${both}
 html body .layout{display:flex!important;flex-direction:column!important}
@@ -47,6 +50,10 @@ html body .layout{display:flex!important;flex-direction:row!important}
 html body .layout>.preview{flex:0 0 44%!important;order:0}
 html body .layout>.timeline{flex:1 1 0!important;height:auto!important;order:1;border-top:0!important;border-left:1px solid var(--ts-border,#8883)}}
 `;document.head.appendChild(st);
+
+// At the very end no clip is under the playhead any more, so the preview would go black: keep showing the last picture.
+{const base=draw;draw=function(){const T=playhead,end=total();if(exporting||playing||!(end>0)||T<end-.001)return base.apply(this,arguments);
+  playhead=Math.max(0,end-1/30);try{return base.apply(this,arguments)}finally{playhead=T}}}
 
 // The frame-shape menu sits in the play row at every size, so the preview gets the space its title row used.
 {const aspect=document.getElementById('aspect'),play=document.querySelector('.transport');if(aspect&&play)play.appendChild(aspect)}
