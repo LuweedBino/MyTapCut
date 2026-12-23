@@ -179,7 +179,8 @@ function rippleGap(A,d,keep){if(d<=0)return;const B=A+d,E=.02;
 // Text, stickers, effects, captions, video layers and audio can also be dragged up or down: onto another row
 // of the same kind to join it (its `lane`), or between rows, above the top or below the bottom for a new layer
 // of their own. A row left empty simply goes away (rows exist only for the strips in them). Undo-able.
-const toggleStripMenu=selectStrip;let lastTap={id:null,t:0};
+// window.veStripMenu (video-editmenu.js) opens text, shapes, stickers and effects in the pop-up and returns true.
+const toggleStripMenu=(kind,id)=>window.veStripMenu?.(kind,id)||selectStripInline(kind,id),selectStripInline=selectStrip;let lastTap={id:null,t:0};
 function tapStrip(kind,id){const now=performance.now(),dbl=lastTap.id===id&&now-lastTap.t<400;lastTap={id,t:dbl?0:now};
   if(dbl){toggleStripMenu(kind,id);return}
   pickedStrip={kind,id};if(kind==='main'){const m=stripModel(kind,id);if(m){selected=m.i;inspector()}}
