@@ -47,7 +47,7 @@ function sort(){
 }
 // Quick-settings look: a round icon with the name under it. Names too long for the space scroll
 // sideways like a ticker. Buttons whose text is replaced later are rebuilt by the observer.
-const ICONS={Delete:'🗑',Duplicate:'⧉'},MOVE={'moveClip(-1)':['◀','Move left'],'moveClip(1)':['▶','Move right']};
+const ICONS={Delete:'🗑',Duplicate:'⧉','Cut out':'<svg class="ic-cut" aria-hidden="true"><use href="#icCutOut"/></svg>'},MOVE={'moveClip(-1)':['◀','Move left'],'moveClip(1)':['▶','Move right']};
 function circle(b){if(b.querySelector(':scope>.tb-ic'))return;let raw=label(b),ic='',tx=raw,mv=MOVE[act(b)];
   if(mv)[ic,tx]=mv;else{let m=raw.match(/^(\p{Extended_Pictographic}️?|[^\p{L}\p{N}\s]+)\s*(.*)$/u);if(m&&m[2]){ic=m[1];tx=m[2]}else ic=ICONS[raw]||raw.slice(0,1)}
   if(!b.title)b.title=tx;if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',tx);b.classList.add('tb-btn');
@@ -107,7 +107,7 @@ const ABOUT={
  'Keyframes':'Make something move, grow or turn over time. Set where it starts and where it ends.',
  'Speed':'Speed a clip up, slow it down, freeze it or play it backwards.',
  'Green screen':'Remove a plain green (or any colour) background from a clip.',
- 'Cut out':'Remove the background around a person. No green screen needed.',
+ 'Cut out':'Remove, blur, darken or recolour what’s behind a person, or put a picture there. You can also remove the person instead. No green screen needed.',
  'Mask':'Show only part of a clip, inside a shape like a circle.',
  'Mix':'Blend a clip with the picture under it for a creative look.',
  'Build My Video':'Never made a video before? Start here. AI writes your script, guides your filming and puts it all together.',
