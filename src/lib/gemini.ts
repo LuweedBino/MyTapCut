@@ -43,8 +43,7 @@ type Result = { ok: boolean; [k: string]: unknown };
  * by `finish(parsed)`. Tries each model on 404, and retries without the schema on a 400.
  */
 // Gemini sometimes cuts a streamed answer short (the SDK then throws "Incomplete JSON segment at
-// the end"), or is briefly overloaded. Those are worth another try: once more on the same model,
-// then on the next one, while there's time left. A missing model (404) moves on straight away.
+// the end"), or is briefly overloaded. Those are worth another try (see readGemini).
 export function isPassingGeminiError(err: unknown) {
   const e = err as { status?: number; message?: string };
   if (e?.status && (e.status >= 500 || e.status === 408)) return true;
@@ -53,26 +52,63 @@ export function isPassingGeminiError(err: unknown) {
 
 type GeminiStream = AsyncIterable<{ text?: string; candidates?: { finishReason?: string }[] }>;
 
+// How long a model gets to start writing before the next one is tried, and how long a script request
+// may take in all. The editor's own limits (video-agent.js, video-voiceover.js) sit 5 s above these.
+export const FIRST_WORDS_MS = 10_000;
+export const EDIT_LIMIT_MS = 45_000;
+export const WRITE_LIMIT_MS = 60_000;
+
+/** True when Gemini was overloaded, stuck or out of time, rather than refusing the request. */
+export function isBusyGeminiError(err: unknown) {
+  const e = err as { status?: number; name?: string };
+  return (e?.status ?? 0) >= 500 || e?.name === "TimeoutError" || e?.name === "AbortError";
+}
+
+const slowError = (message: string) => Object.assign(new Error(message), { name: "TimeoutError" });
+
+/**
+ * Reads one answer, trying the models in order. An overloaded model (5xx), or one that hasn't written
+ * anything after `firstWordsMs`, is left for the next one; the last model may use all the time left.
+ * An answer that was cut short gets one more try on the same model. Nothing runs past `deadline`.
+ */
 export async function readGemini(opts: {
   tag: string;
   deadline: number;
-  start: (model: string) => Promise<GeminiStream>;
+  start: (model: string, signal: AbortSignal) => Promise<GeminiStream>;
   onChars: (n: number) => void;
   onProgress: () => void;
+  onBusy?: () => void;
+  firstWordsMs?: number;
   models?: string[];
 }): Promise<{ text: string; finishReason?: string }> {
-  const { tag, deadline, start, onChars, onProgress, models = GEMINI_MODELS } = opts;
+  const { tag, deadline, start, onChars, onProgress, onBusy, firstWordsMs, models = GEMINI_MODELS } = opts;
   let lastErr: unknown;
-  for (const model of models) {
+  for (const [i, model] of models.entries()) {
+    const isLast = i === models.length - 1;
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (lastErr && Date.now() > deadline - 20_000) throw lastErr;
+      if (lastErr && Date.now() > deadline - 5_000) throw lastErr;
+      const ctl = new AbortController();
+      let giveUp: (err: Error) => void = () => {};
+      const stopped = new Promise<never>((_, reject) => {
+        giveUp = (err) => {
+          reject(err);
+          ctl.abort(err);
+        };
+      });
+      stopped.catch(() => {});
+      const total = setTimeout(() => giveUp(slowError("Out of time")), Math.max(1_000, deadline - Date.now()));
+      const first = firstWordsMs && !isLast ? setTimeout(() => giveUp(slowError("Nothing written yet")), firstWordsMs) : undefined;
       try {
-        const gen = await start(model);
+        // Raced against `stopped`, so a request that ignores the abort signal can't hold things up.
+        const gen = (await Promise.race([start(model, ctl.signal), stopped]))[Symbol.asyncIterator]();
         let text = "";
         let finishReason: string | undefined;
         let sentAt = 0;
-        for await (const chunk of gen) {
+        for (;;) {
+          const { done, value: chunk } = await Promise.race([gen.next(), stopped]);
+          if (done) break;
           text += chunk.text ?? "";
+          if (text) clearTimeout(first);
           onChars(text.length);
           finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
           if (Date.now() - sentAt > 600) {
@@ -82,14 +118,23 @@ export async function readGemini(opts: {
         }
         return { text, finishReason };
       } catch (err) {
-        lastErr = err;
         onChars(0);
         if ((err as { status?: number })?.status === 404) {
+          lastErr ??= err;
           console.warn(`[${tag}] ${model} not available, trying the next model.`);
           break;
         }
-        if (!isPassingGeminiError(err)) throw err;
-        console.warn(`[${tag}] ${model} attempt ${attempt + 1} failed, trying again:`, (err as Error)?.message);
+        lastErr = err;
+        const busy = isBusyGeminiError(err);
+        if (Date.now() >= deadline || (!busy && !isPassingGeminiError(err))) throw err;
+        console.warn(`[${tag}] ${model} attempt ${attempt + 1} failed, ${busy ? "trying the next model" : "trying again"}:`, (err as Error)?.message);
+        if (busy) {
+          if (!isLast) onBusy?.();
+          break;
+        }
+      } finally {
+        clearTimeout(total);
+        clearTimeout(first);
       }
     }
   }
@@ -104,10 +149,13 @@ export function streamGeminiJson(opts: {
   schema: Schema;
   what: string;
   finish: (parsed: unknown) => Result;
+  limitMs?: number;
+  firstWordsMs?: number;
+  busyMessage?: string;
 }): Response {
-  const { tag, ai, contents, systemInstruction, schema, what, finish } = opts;
-  const deadline = Date.now() + 280_000;
-  const call = (model: string, withSchema: boolean) =>
+  const { tag, ai, contents, systemInstruction, schema, what, finish, limitMs = 280_000, firstWordsMs, busyMessage } = opts;
+  const deadline = Date.now() + limitMs;
+  const call = (model: string, withSchema: boolean, signal: AbortSignal) =>
     ai.models.generateContentStream({
       model,
       contents,
@@ -117,16 +165,16 @@ export function streamGeminiJson(opts: {
         ...(withSchema ? { responseSchema: schema } : {}),
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         maxOutputTokens: 8192,
-        abortSignal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
+        abortSignal: signal,
       },
     });
-  const tryModel = async (model: string) => {
+  const tryModel = async (model: string, signal: AbortSignal) => {
     try {
-      return await call(model, true);
+      return await call(model, true, signal);
     } catch (err) {
       if ((err as { status?: number })?.status !== 400 || isKeyError(err)) throw err;
       console.warn(`[${tag}] ${model}: retrying without responseSchema:`, (err as Error)?.message);
-      return await call(model, false);
+      return await call(model, false, signal);
     }
   };
 
@@ -134,15 +182,17 @@ export function streamGeminiJson(opts: {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let chars = 0;
+      let busy = false;
       const send = (o: object) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       const result = (r: Result) => send({ type: "result", ...r });
       send({ type: "progress", chars });
-      const beat = setInterval(() => send({ type: "progress", chars }), 4_000);
+      const beat = setInterval(() => send({ type: "progress", chars, busy }), 4_000);
       try {
         const { text, finishReason } = await readGemini({
-          tag, deadline, start: tryModel,
+          tag, deadline, firstWordsMs, start: tryModel,
           onChars: (n: number) => { chars = n; },
-          onProgress: () => send({ type: "progress", chars }),
+          onProgress: () => send({ type: "progress", chars, busy }),
+          onBusy: () => { busy = true; send({ type: "progress", chars, busy }); },
         });
         if (!text) {
           console.error(`[${tag}] Empty response. finishReason:`, finishReason);
@@ -159,8 +209,8 @@ export function streamGeminiJson(opts: {
       } catch (err: unknown) {
         const e = err as { status?: number; name?: string; message?: string };
         console.error(`[${tag}] Gemini error:`, e?.status, e?.name, e?.message);
-        const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError" || Date.now() >= deadline;
-        result({ ok: false, error: timedOut ? "The AI took too long this time. Please try again." : explainGeminiError(err, what) });
+        const tooBusy = isBusyGeminiError(err) || Date.now() >= deadline;
+        result({ ok: false, error: tooBusy ? busyMessage ?? "The AI is very busy right now. Try again in a minute." : explainGeminiError(err, what) });
       } finally {
         clearInterval(beat);
         controller.close();
