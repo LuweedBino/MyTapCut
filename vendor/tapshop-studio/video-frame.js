@@ -62,17 +62,23 @@ html body .pv-pop .pv-x{width:34px;height:34px;padding:0!important;border-radius
 @keyframes pvIn{from{opacity:0;transform:translate(-50%,14px)}}@media(prefers-reduced-motion:reduce){.pv-pop{animation:none}}`;document.head.appendChild(st)}
 const rowOf=f=>document.querySelector(`${f.kind==='main'?'#clips':f.kind==='extra'?'#extraTracks':'#graphicTracks'} .strip-row[data-trackid="${f.id}"]`);
 function fillPop(){if(!pop||!popFor)return;const row=rowOf(popFor),opts=row?.querySelector(':scope > .strip-options');const body=pop.querySelector('.pv-body');
+  // Drawing only the strips again leaves a block with nothing but the keyframes button behind: keep the full one that's showing.
+  if(opts&&[...opts.children].every(c=>c.matches('.pro-quick'))&&body.querySelector('.strip-options')){opts.remove();return}
   if(!opts){if(!body.querySelector('.strip-options'))closePop();return}
   const old=body.querySelector('.strip-options');if(old!==opts){old?.remove();body.appendChild(opts)}}
-function nameOf(f){if(f.kind==='main'){const c=clips.find(x=>x.id===f.id);return (asset(c||{})?.name||'Video clip')}const t=(f.kind==='extra'?extraTracks:graphicTracks).find(x=>x.id===f.id);return t?.name||'Edit'}
+function nameOf(f){if(f.kind==='main'){const c=clips.find(x=>x.id===f.id);return (asset(c||{})?.name||'Video clip')}const t=(f.kind==='extra'?extraTracks:graphicTracks).find(x=>x.id===f.id);const words=f.kind==='graphic'&&String(t?.type==='text'?t.text:t?.type==='shape'?t.inner||'':'').trim().replace(/\s+/g,' ').slice(0,40);return words||t?.name||'Edit'}
 function openPop(f){closePop(true);popFor=f;pause();try{pickedStrip={kind:f.kind,id:f.id};expandedStrip=null}catch{}
-  pop=document.createElement('div');pop.className='pv-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Edit '+nameOf(f));
+  pop=document.createElement('div');pop.className='pv-pop';pop.dataset.id=f.id;if(f.kind==='graphic'&&['text','shape','effect'].includes(graphicTracks.find(x=>x.id===f.id)?.type))pop.classList.add('em-pop');pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Edit '+nameOf(f));
   const isVideo=f.kind==='main'||(f.kind==='extra'&&extraTracks.find(x=>x.id===f.id)?.type==='video');
   pop.innerHTML=`<div class="pv-head"><b>✏️ ${String(nameOf(f)).replace(/[<>&]/g,'')}</b>${isVideo?'<button type="button" class="pv-reset" style="background:none">↺ Normal size</button>':''}<button type="button" class="pv-x" aria-label="Close" style="background:none">✕</button></div><div class="pv-body"></div><div class="pv-foot"><button type="button" class="pv-apply">✓ Apply</button></div>`;
   document.body.appendChild(pop);pop.querySelector('.pv-x').onclick=()=>closePop();pop.querySelector('.pv-apply').onclick=()=>{closePop();toast('Applied.')};
   pop.querySelector('.pv-reset')?.addEventListener('click',()=>veResetVideoFrame({kind:f.kind==='main'?'clip':'layer',id:f.id}));
-  if(f.kind==='main')render();else if(f.kind==='extra')renderTracks();else renderGraphicTracks();fillPop()}
-function closePop(quiet){if(!pop)return;const f=popFor;pop.remove();pop=null;popFor=null;if(quiet)return;
+  if(f.kind==='main')render();else if(f.kind==='extra')renderTracks();else renderGraphicTracks();fillPop();pop?.getAnimations().forEach(a=>a.finish());fitPreview()}
+// On a phone the pop-up covers the bottom half: the whole video shrinks to fit above it, so what's being edited stays in view.
+function fitPreview(){canvas.style.transform='';if(pop?.classList.contains('em-pop')){const c=canvas.getBoundingClientRect(),q=pop.getBoundingClientRect(),room=q.top-8-c.top;
+  if(q.left<c.right&&q.right>c.left&&q.top<c.bottom&&room>90){const k=room/c.height;canvas.style.transform=`translate(-50%,calc(-50% - ${(c.height-room)/2}px)) scale(${k})`}}draw()}
+addEventListener('resize',()=>{if(pop)fitPreview()});
+function closePop(quiet){if(!pop)return;const f=popFor;pop.remove();pop=null;popFor=null;fitPreview();if(quiet)return;
   // Put the options back where they belong by drawing the timeline again.
   render();renderTracks();renderGraphicTracks();draw()}
 window.veOpenPreviewEditor=openPop;
@@ -85,7 +91,10 @@ canvas.addEventListener('pointerdown',e=>{if(exporting||e.button!==0)return;
   let f=null;if(selectedTextId&&graphicTracks.some(t=>t.id===selectedTextId))f={kind:'graphic',id:selectedTextId};else{const pv=vePickedVideo();if(pv)f={kind:pv.kind==='layer'?'extra':'main',id:pv.id}}
   if(f){window.veEndVideoGesture?.();setTimeout(()=>openPop(f),0)}});
 // A tap anywhere else closes it (the toast and the colour picker don't count).
-document.addEventListener('pointerdown',e=>{if(!pop||pop.contains(e.target)||e.target.closest('.toast,[class*="cpk"],[id^="cpk"],dialog[open]'))return;closePop()},true);
+document.addEventListener('pointerdown',e=>{if(!pop||pop.contains(e.target)||e.target.closest('.toast,[class*="cpk"],[id^="cpk"],dialog[open]'))return;
+  // Text and shapes can be dragged on the preview with their menu open; tapping something else there closes it.
+  if(e.target===canvas&&popFor.kind==='graphic'&&pop.classList.contains('em-pop')){const was=popFor.id;setTimeout(()=>{if(pop&&popFor?.id===was&&selectedTextId!==was)closePop()},0);return}
+  closePop()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop)closePop()});
 
 

@@ -42,6 +42,7 @@ const FILES = new Set([
   "video-frame.js",
   "video-pro.js",
   "video-pro-ui.js",
+  "video-editmenu.js",
   "video-cleansound.js",
   "video-smartfix.js",
   "video-sfx.js",
