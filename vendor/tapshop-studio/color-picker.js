@@ -44,8 +44,9 @@ function trackRange(i,key){let id=/editGraphic\('([^']+)'/.exec(i.getAttribute('
 const alphaFor=i=>{for(const [test,find] of ALPHA_RULES)if(test(i)){let r=find(i);if(r)return r}return null};
 
 const CHK='linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%)';
-// Panels can be rebuilt while the picker is open; find the same control again by its handler.
-function live(el){if(!el||document.contains(el))return el;let h=el.getAttribute('oninput'),id=el.id;if(id&&document.getElementById(id))return document.getElementById(id);if(h)for(const x of document.querySelectorAll(`input[type=${el.type}]`))if(x.getAttribute('oninput')===h)return x;return el}
+// Panels can be rebuilt while the picker is open; find the same control again by its id, its handler,
+// or the data-c / data-k name that panels with one shared handler use (without this, only the first pick would count).
+function live(el){if(!el||document.contains(el))return el;let h=el.getAttribute('oninput'),id=el.id;if(id&&document.getElementById(id))return document.getElementById(id);if(h)for(const x of document.querySelectorAll(`input[type=${el.type}]`))if(x.getAttribute('oninput')===h)return x;for(const k of ['c','k'])if(!h&&el.dataset[k])for(const x of document.querySelectorAll(`input[type=${el.type}]`))if(x.dataset[k]===el.dataset[k])return x;return el}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hexToRgb(h){h=String(h||'').trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.split('').map(c=>c+c).join('');if(!/^[0-9a-f]{6}$/i.test(h))return null;return [0,2,4].map(k=>parseInt(h.slice(k,k+2),16))}
 const rgbToHex=(r,g,b)=>'#'+[r,g,b].map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
@@ -143,7 +144,7 @@ function outside(e){if(box&&!box.contains(e.target)&&e.target!==cur?.input)close
 function esc(e){if(e.key==='Escape'&&box){e.preventDefault();e.stopPropagation();close(true)}}
 function close(cancel){if(!box)return;let c=cur;if(cancel&&c?.changed){if(c.range&&c.origA!=null)fire(live(c.range),c.origA);fire(live(c.input),c.orig)}
  else if(c?.changed)remember(hexNow());
- box.remove();box=null;cur=null;window.cpkSession=null;document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',esc,true);removeEventListener('resize',place)}
+ box.remove();box=null;cur=null;window.cpkSession=null;document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',esc,true);removeEventListener('resize',place);document.dispatchEvent(new Event('cpk-close'))}
 document.addEventListener('click',e=>{let i=e.target;if(!(i instanceof HTMLInputElement)||i.type!=='color'||i.disabled)return;e.preventDefault();if(cur?.input===i){close(false);return}open(i)},true);
 window.openColorPicker=open;
 })();

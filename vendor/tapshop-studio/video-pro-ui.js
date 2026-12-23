@@ -189,7 +189,10 @@ panel.addEventListener('input',e=>{const el=e.target;if(exporting||busyNow)retur
   if('words' in el.dataset){if(!armed){pause();snapshot();armed=true}put('mask.text',el.value);draw()}});
 panel.addEventListener('change',e=>{const el=e.target,k=el.dataset.k;if(el.dataset.t){edit(()=>TICKS[el.dataset.t](el.checked));return}
   if(LATE.has(k)){edit(()=>k==='spd'?setSpeed(Math.abs(+el.value)<.02?1:Math.round(10**+el.value*100)/100):retime(()=>{item.hold=+el.value}));return}
+  // While the colour picker is open, every colour tried is one change: the panel redraws and Undo gets its step when it closes.
+  if(el.dataset.c&&window.cpkSession)return;
   if(armed){armed=false;refreshAll();if(k==='dur')watchCut(P.cuts()[cutK]);paint()}});
+document.addEventListener('cpk-close',()=>{if(armed&&tool){armed=false;refreshAll();paint()}});
 P.onChange=()=>{armed=false;if(tool)setTimeout(paint)};P.onKf=()=>{if(tool==='keys')clearTimeout(P._t),P._t=setTimeout(()=>{if(!armed)paint()},120)};
 
 // ---------- Pictures behind a clip ----------
