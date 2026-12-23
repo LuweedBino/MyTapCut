@@ -52,11 +52,14 @@ export function isPassingGeminiError(err: unknown) {
 
 type GeminiStream = AsyncIterable<{ text?: string; candidates?: { finishReason?: string }[] }>;
 
-// How long a model gets to start writing before the next one is tried, and how long a script request
-// may take in all. The editor's own limits (video-agent.js, video-voiceover.js) sit 5 s above these.
+// How long a model may stay silent before it's dropped, and how long a script request may take in all. The editor's own limits (video-agent.js, video-voiceover.js) sit 5 s above these.
 export const FIRST_WORDS_MS = 10_000;
 export const EDIT_LIMIT_MS = 45_000;
 export const WRITE_LIMIT_MS = 60_000;
+const BACKUP_MS = 4_000; // silent this long: ask the next model too, and keep whichever writes first
+const AGAIN_MS = 3_000; // an overloaded model rests this long before its next go, then twice as long
+const MAX_AT_ONCE = 3;
+const MAX_ASKS = 12;
 
 /** True when Gemini was overloaded, stuck or out of time, rather than refusing the request. */
 export function isBusyGeminiError(err: unknown) {
@@ -66,12 +69,15 @@ export function isBusyGeminiError(err: unknown) {
 
 const slowError = (message: string) => Object.assign(new Error(message), { name: "TimeoutError" });
 
+type GeminiAnswer = { text: string; finishReason?: string };
+
 /**
- * Reads one answer, trying the models in order. An overloaded model (5xx), or one that hasn't written
- * anything after `firstWordsMs`, is left for the next one; the last model may use all the time left.
+ * Reads one answer from the first model to start writing. With `firstWordsMs`: when the newest model is
+ * still silent after BACKUP_MS the next one is asked as well, a model silent for `firstWordsMs` is dropped,
+ * and overloaded models get another go after the rest (MAX_ASKS in all). Without it, one model at a time.
  * An answer that was cut short gets one more try on the same model. Nothing runs past `deadline`.
  */
-export async function readGemini(opts: {
+export function readGemini(opts: {
   tag: string;
   deadline: number;
   start: (model: string, signal: AbortSignal) => Promise<GeminiStream>;
@@ -80,24 +86,69 @@ export async function readGemini(opts: {
   onBusy?: () => void;
   firstWordsMs?: number;
   models?: string[];
-}): Promise<{ text: string; finishReason?: string }> {
+}): Promise<GeminiAnswer> {
   const { tag, deadline, start, onChars, onProgress, onBusy, firstWordsMs, models = GEMINI_MODELS } = opts;
-  let lastErr: unknown;
-  for (const [i, model] of models.entries()) {
-    const isLast = i === models.length - 1;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (lastErr && Date.now() > deadline - 5_000) throw lastErr;
+  return new Promise((resolve, reject) => {
+    const queue = models.map((model) => ({ model, at: 0 })); // `at`: not before this time
+    const running = new Set<AbortController>();
+    const cutShort = new Set<string>();
+    const rests = new Map<string, number>();
+    let writer: AbortController | null = null; // the model whose words we're keeping
+    let asks = 0;
+    let lastErr: unknown;
+    let over = false;
+    let backup: ReturnType<typeof setTimeout> | undefined;
+    const total = setTimeout(() => end(() => reject(slowError("Out of time"))), Math.max(1_000, deadline - Date.now()));
+
+    function end(settle: () => void) {
+      if (over) return;
+      over = true;
+      clearTimeout(total);
+      clearTimeout(backup);
+      settle();
+      running.forEach((ctl) => ctl.abort());
+    }
+
+    // Asks the next model if there's room, else gives up once nobody is left to wait for.
+    function next() {
+      clearTimeout(backup);
+      if (over || writer) return;
+      const room = running.size < (firstWordsMs ? MAX_AT_ONCE : 1) && (!lastErr || Date.now() < deadline - 5_000);
+      const item = room && asks < MAX_ASKS ? queue[0] : undefined;
+      if (!item) {
+        if (!running.size) end(() => reject(lastErr));
+        return;
+      }
+      const wait = item.at - Date.now();
+      if (wait > 0) {
+        backup = setTimeout(next, wait);
+        return;
+      }
+      queue.shift();
+      asks++;
+      ask(item.model);
+      if (firstWordsMs) {
+        backup = setTimeout(() => {
+          if (queue.length && asks < MAX_ASKS && running.size < MAX_AT_ONCE) onBusy?.();
+          next();
+        }, BACKUP_MS);
+      }
+    }
+
+    async function ask(model: string) {
       const ctl = new AbortController();
+      running.add(ctl);
+      let quiet: ReturnType<typeof setTimeout> | undefined;
       let giveUp: (err: Error) => void = () => {};
-      const stopped = new Promise<never>((_, reject) => {
-        giveUp = (err) => {
-          reject(err);
-          ctl.abort(err);
-        };
-      });
+      const stopped = new Promise<never>((_, no) => { giveUp = no; });
       stopped.catch(() => {});
-      const total = setTimeout(() => giveUp(slowError("Out of time")), Math.max(1_000, deadline - Date.now()));
-      const first = firstWordsMs && !isLast ? setTimeout(() => giveUp(slowError("Nothing written yet")), firstWordsMs) : undefined;
+      // Restarted by every piece of the answer, so a model that stops halfway is dropped too.
+      const listen = () => {
+        clearTimeout(quiet);
+        if (firstWordsMs) quiet = setTimeout(() => giveUp(slowError("Nothing written yet")), firstWordsMs);
+      };
+      listen();
+      ctl.signal.addEventListener("abort", () => giveUp(slowError("Not needed any more")));
       try {
         // Raced against `stopped`, so a request that ignores the abort signal can't hold things up.
         const gen = (await Promise.race([start(model, ctl.signal), stopped]))[Symbol.asyncIterator]();
@@ -106,39 +157,68 @@ export async function readGemini(opts: {
         let sentAt = 0;
         for (;;) {
           const { done, value: chunk } = await Promise.race([gen.next(), stopped]);
+          if (over || (writer && writer !== ctl)) return;
           if (done) break;
           text += chunk.text ?? "";
-          if (text) clearTimeout(first);
-          onChars(text.length);
           finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
+          if (!text) continue;
+          listen();
+          if (!writer) {
+            writer = ctl;
+            clearTimeout(backup);
+            running.forEach((other) => other !== ctl && other.abort());
+          }
+          onChars(text.length);
           if (Date.now() - sentAt > 600) {
             onProgress();
             sentAt = Date.now();
           }
         }
-        return { text, finishReason };
+        end(() => resolve({ text, finishReason }));
       } catch (err) {
-        onChars(0);
-        if ((err as { status?: number })?.status === 404) {
+        running.delete(ctl);
+        ctl.abort();
+        if (over) return;
+        if (writer && writer !== ctl) {
+          queue.push({ model, at: 0 }); // stopped because another one was writing; useful if that one fails
+          return;
+        }
+        if (writer === ctl) {
+          writer = null;
+          onChars(0);
+        }
+        const status = (err as { status?: number })?.status;
+        const busy = isBusyGeminiError(err);
+        const why = (err as Error)?.message;
+        if (status === 404) {
           lastErr ??= err;
           console.warn(`[${tag}] ${model} not available, trying the next model.`);
-          break;
+        } else if (busy || status === 429) {
+          // Limits are counted per model, so a used-up one is left out and the others still get asked.
+          lastErr = err;
+          console.warn(`[${tag}] ${model} ${busy ? "is overloaded or silent" : "hit its usage limit"}, trying another model:`, why);
+          if (busy && firstWordsMs) {
+            rests.set(model, (rests.get(model) ?? 0) + 1);
+            queue.push({ model, at: Date.now() + AGAIN_MS * rests.get(model)! });
+          }
+          onBusy?.();
+        } else if (isPassingGeminiError(err)) {
+          lastErr = err;
+          console.warn(`[${tag}] ${model} was cut short${cutShort.has(model) ? "" : ", trying again"}:`, why);
+          if (!cutShort.has(model)) queue.unshift({ model, at: 0 });
+          cutShort.add(model);
+        } else {
+          return end(() => reject(err));
         }
-        lastErr = err;
-        const busy = isBusyGeminiError(err);
-        if (Date.now() >= deadline || (!busy && !isPassingGeminiError(err))) throw err;
-        console.warn(`[${tag}] ${model} attempt ${attempt + 1} failed, ${busy ? "trying the next model" : "trying again"}:`, (err as Error)?.message);
-        if (busy) {
-          if (!isLast) onBusy?.();
-          break;
-        }
+        next();
       } finally {
-        clearTimeout(total);
-        clearTimeout(first);
+        clearTimeout(quiet);
+        running.delete(ctl);
       }
     }
-  }
-  throw lastErr;
+
+    next();
+  });
 }
 
 export function streamGeminiJson(opts: {
