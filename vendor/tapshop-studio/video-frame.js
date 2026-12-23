@@ -113,7 +113,8 @@ addEventListener('pointerdown',e=>{if(!e.isPrimary){tap=null;return}tap=null;if(
     // One selection at a time: a graphic takes the tap before text and videos hear about it.
     if(window.vePickedGfx?.()){selectedTextId=null;veDropVideo()}
     const p=onPreview();if(!p){unselect();return}
-    if(pickedStrip?.id!==p.id){pickedStrip=p;if(p.kind==='main')selected=clips.findIndex(c=>c.id===p.id);if(expandedStrip!==p.id)expandedStrip=null;hideSplit();decorateStrips()}draw()},0);return}
+    if(p.kind==='main')selected=clips.findIndex(c=>c.id===p.id);
+    if(pickedStrip?.id!==p.id){pickedStrip=p;if(expandedStrip!==p.id)expandedStrip=null;hideSplit();decorateStrips()}draw()},0);return}
   const el=e.target;if(!el.closest?.('.layout,header.top')&&el!==document.body&&el!==document.documentElement)return;
   // A press on a scrollbar isn't a tap.
   if(e.pointerType==='mouse'){const r=el.getBoundingClientRect(),o=getComputedStyle(el),bar=v=>/auto|scroll/.test(v);
@@ -128,6 +129,8 @@ addEventListener('pointerup',()=>{const t=tap;tap=null;if(!t)return;
   // Buttons do their own job first: the timeline is drawn again here, which would lose their click.
   if(!t.hot){setTimeout(unselect,0);return}
   let done=false;const go=()=>{if(done)return;done=true;removeEventListener('click',go,true);setTimeout(unselect,0)};addEventListener('click',go,true);setTimeout(go,350)},true);
+// The dashboard page around the editor (its header and edges) counts as outside too. Clicks inside the editor never reach it.
+try{const page=window.parent;if(page!==window){const out=()=>{if(!working())unselect()};page.document.addEventListener('click',out,true);addEventListener('pagehide',()=>page.document.removeEventListener('click',out,true))}}catch{}
 // With nothing selected, these say what to do instead of doing nothing, and the Smart tools use the clip on screen.
 // Messages are only words, so taps go through them: on small phones they can cover the strip they talk about.
 $('toast').style.pointerEvents='none';
