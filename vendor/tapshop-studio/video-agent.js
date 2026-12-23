@@ -719,6 +719,9 @@ window.veBuildMyVideo=function(){if(typeof exporting!=='undefined'&&exporting)re
   const st=byId('veStart');if(st&&!st.hidden){st.hidden=true;try{render();draw()}catch{}}
   status(S.step||S.brief.product?'Picked up where you left off.':'');paint();if(!dlg.open)dlg.showModal();fitScreen();setTimeout(fitScreen,400)};
 
+// Clips and a voice recording that aren't on the timeline yet, so a page refresh would lose them.
+window.veAgentHeld=()=>!S.built&&!!(take||[...files.values()].flat().length);
+
 // ---------- ways in ----------
 {const bar=document.querySelector('.timebar');if(bar){const b=document.createElement('button');b.type='button';b.id='agButton';b.textContent='🪄 Build My Video';b.title='Build My Video With AI: a guided path from your product to a finished video';b.onclick=()=>window.veBuildMyVideo();
   const t=bar.querySelector('b');t?t.after(b):bar.prepend(b)}}

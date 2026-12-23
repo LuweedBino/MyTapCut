@@ -219,7 +219,7 @@ export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItem
         ))}
       </div>
 
-      {busy && <p className="mb-4 rounded-xl bg-neutral-100 px-4 py-3 text-sm font-medium">{busy}</p>}
+      {busy && <p data-saving="" className="mb-4 rounded-xl bg-neutral-100 px-4 py-3 text-sm font-medium">{busy}</p>}
       {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {items.length === 0 ? (
