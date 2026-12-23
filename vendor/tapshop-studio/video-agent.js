@@ -87,15 +87,44 @@ const readTime=t=>{const n=String(t||'').split(/\s+/).filter(Boolean).length;ret
 function fitSecs(x,mode){const v=(mode||(typeof S!=="undefined"&&S?S.scriptMode:"ai"))!=='none'&&sayTime(x.say)||readTime(x.text)||3;return Math.min(60,Math.max(1.5,Math.ceil(v*2)/2))}
 const fresh=()=>({order:2,step:0,max:0,brief:{product:'',benefits:'',audience:'',platform:'tiktok',length:30,tone:'Casual & Authentic'},
   story:'AUTO',group:'',scriptMode:'ai',ownLines:'',title:'',hookOptions:[],hook:0,scenes:[],
-  footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0,fit:1});
-let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
+  footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0,fit:1,mix:1});
+let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.mix)o.mix=0;if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
 const files=new Map();let take=null,busy=false,musicPlayer=null;
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},300)};
-const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:''};n.secs=fitSecs(n);return n};
+const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:null};n.secs=fitSecs(n);return n};
 const refit=(i,live)=>{const x=S.scenes[i];if(!x||x.own)return;x.secs=fitSecs(x);if(live){const el=body.querySelector(`input[data-k="secs"][data-i="${i}"]`),t=document.getElementById('agTotal');if(el&&document.activeElement!==el)el.value=x.secs;if(t)t.innerHTML=totalLen()}};
-function pickParts(all){for(const s of S.scenes){const l=LOOK[s.type]||LOOK['Demo/Solution'];if(all||!s.anim)s.anim=l[0];if(all||!s.sfx)s.sfx=l[1]}}
+// ✨ Pick for me: an animation and a sound effect for every scene, chosen at random from the ones that suit its type
+// (MIX), or the calm ones for a calm video. Words on the scene can call for a sound (CUES, about half the time). Nothing
+// repeats inside a video while there's something unused left, and the last few picks for each type (remembered on
+// this device) are skipped, so every video and every tap on Pick for me comes out different.
+const MIX={Hook:[['pop','bounce','zoomIn','zoomOut','elastic','dropBounce','tada','flipX','rubber'],['whoosh','drop','impact','swoosh','zap','whip','alarm','knock','riseup']],
+  Problem:[['shake','wobble','swing','dropBounce','left','jello','zoomOut'],['buzz','wahwah','powerdown','thud','scratch','glitch','tension']],
+  Agitate:[['wobble','shake','heartbeat','swing','jello','right','pulse'],['scratch','tension','heartbeat','tick','glitch','rewind','thud']],
+  'Demo/Solution':[['slide','left','right','down','riseFade','wipeLeft','wipeUp','flipY','pop','float'],['ding','sparkle','swipe','snap','levelup','powerup','pop','shutter','blip','swoosh']],
+  'Social Proof':[['bounce','riseFade','breathe','float','pop','slide','tada','zoomIn'],['sparkle','chime','applause','tada','clap','notify','fairy','ding']],
+  CTA:[['elastic','pulse','heartbeat','tada','bounce','rubber','jello','glowPulse'],['click','shopbell','notify','coin','cash','ding','snap','bass']]};
+const CALM=[['fade','riseFade','float','breathe','wipeLeft','wipeUp','slide'],['chime','sparkle','fairy','harp','bubbles','pop','pageturn','click','swipe']];
+const CUES=[[/[$€£]|\b(price|deal|sale|save|saving|cheap|discount|% off)\b/i,['cash','coin']],[/\b(water|drink|splash|hydrat\w*|juice|shak(e|er|es))\b/i,['splash','bubbles']],[/\b(clean|wash|soap|skin|foam)\w*/i,['bubbles','sparkle']],
+  [/\b(wait|stop)\b/i,['scratch','alarm']],[/\b(app|phone|text|message|dm)\b/i,['blip','notify']],[/\b(link|cart|tap|shop|order)\b/i,['click','shopbell']],[/\b(fast|quick|instant|power\w*|energy|charge\w*)\b/i,['zap','powerup']],
+  [/\b(hurry|limited|today|minutes?|seconds?)\b/i,['tick']],[/\b(magic|glow\w*|shin(y|e))\b/i,['fairy','sparkle']],[/\b(finally|introducing|meet)\b/i,['tada','drumroll']]];
+const FXKEY='tapshop-agent-recent-fx',KEEP=3;
+function pickParts(all){const want=S.scenes.filter(s=>all||!s.anim||s.sfx==null);if(!want.length)return;
+  let past={};try{past=JSON.parse(localStorage.getItem(FXKEY)||'{}')||{}}catch{}
+  const calm=/calm/i.test(S.brief.tone),has=[new Set(anims().map(a=>a[0])),new Set(sfxList().map(a=>a[0]))],used=[{},{}],last=['',''];
+  const count=(j,k)=>{if(k)used[j][k]=(used[j][k]||0)+1};
+  if(!all)for(const s of S.scenes){count(0,s.anim);count(1,s.sfx)}
+  const choose=(j,pool,type)=>{const old=past[type]?.[j]||[],real=pool.filter(k=>!has[j].size||has[j].has(k));
+    const cost=k=>(used[j][k]||0)*100+(k===last[j]?50:0)+(old.indexOf(k)+1),low=Math.min(...real.map(cost)),best=real.filter(k=>cost(k)===low),k=best[Math.floor(Math.random()*best.length)]||'';
+    count(j,k);past[type]=past[type]||[[],[]];past[type][j]=[...old.filter(x=>x!==k),k].slice(-KEEP);return k};
+  for(const s of S.scenes){const type=MIX[s.type]?s.type:'Demo/Solution',m=calm?CALM:MIX[type];
+    if(all||!s.anim)s.anim=choose(0,m[0],type);
+    if(all||s.sfx==null){const cue=!calm&&Math.random()<.5&&CUES.find(([r])=>r.test(s.text+' '+s.say))?.[1].filter(k=>!used[1][k]&&!(past[type]?.[1]||[]).includes(k));s.sfx=choose(1,cue?.length?cue:m[1],type)}
+    last[0]=s.anim;last[1]=s.sfx}
+  try{localStorage.setItem(FXKEY,JSON.stringify(past))}catch{}}
 const sfxList=()=>window.TapSFX?TapSFX.list:[];
 const anims=()=>typeof TEXT_ANIMATIONS!=='undefined'?TEXT_ANIMATIONS.filter(([k])=>!/^giant/.test(k)):[['fade','Fade in / out']];
+// Drafts from when every scene type had one fixed animation and sound get a fresh mix once, if nothing was changed.
+if(!S.mix){S.mix=1;if(S.scenes.length&&S.scenes.every(s=>{const l=LOOK[s.type]||LOOK['Demo/Solution'];return s.anim===l[0]&&s.sfx===l[1]}))addEventListener('load',()=>{pickParts(true);save()})}
 const hasBrand=()=>{try{return (typeof veBrandColors==='function'&&veBrandColors().length>0)||(typeof veBk==='function'&&!!veBk('tapshop-brand-fonts',null))}catch{return false}};
 
 // ---------- dialog ----------
@@ -430,7 +459,7 @@ async function editScript(mode,request){if(busy||!S.scenes.length)return;if(mode
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 function useOwn(){const lines=S.ownLines.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,20);if(!lines.length){status('Type at least one line.');return}
   const n=lines.length;S.scenes=lines.map((l,i)=>({type:i===0?'Hook':i===n-1&&n>1?'CTA':i===1&&n>=4?'Problem':'Demo/Solution',
-    secs:fitSecs({say:l,text:l}),say:l,text:l.split(/\s+/).slice(0,7).join(' '),shot:'',anim:'',sfx:''}));
+    secs:fitSecs({say:l,text:l}),say:l,text:l.split(/\s+/).slice(0,7).join(' '),shot:'',anim:'',sfx:null}));
   S.title='';S.hookOptions=[];pickParts(true);save();paint();status('Got it. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
 
 // ---------- footage ----------
@@ -638,7 +667,7 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'undoAsk':if(S.prev){Object.assign(S,S.prev);S.prev=null;status('Back to how it was.')}break;case 'own':useOwn();return;
     case 'hook':S.hook=+v;if(S.scenes[0]){S.scenes[0].say=S.hookOptions[+v]||S.scenes[0].say;refit(0)}break;
     case 'rmScene':S.scenes.splice(i,1);{const m=new Map();for(const [k,l] of files)if(k!==i)m.set(k>i?k-1:k,l);files.clear();for(const [k,l] of m)files.set(k,l)}break;
-    case 'addScene':S.scenes.push({type:'Demo/Solution',secs:3,say:'',text:'',shot:'',anim:'',sfx:''});pickParts(false);break;
+    case 'addScene':S.scenes.push({type:'Demo/Solution',secs:3,say:'',text:'',shot:'',anim:'',sfx:null});pickParts(false);break;
     case 'footage':S.footage=v;break;
     case 'sortClips':sortClips();return;
     case 'addAll':fileTarget=-1;fileIn.click();return;case 'add':fileTarget=i;fileIn.click();return;
@@ -653,7 +682,7 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'phone':{const opening=!PH.open.has(i);if(opening){PH.open.add(i);phoneStart()}else PH.open.delete(i);const y=body.scrollTop;paint();body.scrollTop=y;if(opening)body.querySelectorAll('.ag-scene')[i]?.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
     case 'voice':S.voice=v;break;case 'record':record();return;
     case 'phoneVo':PH.vo=!PH.vo;if(PH.vo)phoneStart();{const y=body.scrollTop;paint();body.scrollTop=y;if(PH.vo)body.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
-    case 'pick':pickParts(true);S.music='auto';status('Picked for you. Change anything you like.');break;
+    case 'pick':pickParts(true);S.music='auto';status('A fresh mix, picked for you. Tap again for another, or change anything you like.');break;
     case 'sfxPlay':{const k=S.scenes[i]?.sfx;if(k&&window.TapSFX)TapSFX.play(k)}return;
     case 'musicPlay':playMusic();return;
     case 'watch':dlg.close();seekTimeline(0).then(()=>{try{if(!playing)togglePlay()}catch{}});return;
