@@ -41,7 +41,7 @@ const end=()=>{if(!gest)return;const g=gest;gest=null;canvas.style.cursor='defau
 canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
 // Let go when the picked video leaves the screen (another time, deleted) so the box never points at nothing.
 const baseSeek=seekTimeline;seekTimeline=async function(t){const r=await baseSeek(t);if(picked&&!box(picked)){picked=null;draw()}return r};
-window.vePickedVideo=()=>picked;window.veEndVideoGesture=()=>{if(gest){gest=null;canvas.style.cursor='default'}};
+window.vePickedVideo=()=>picked;window.veDropVideo=()=>{picked=null};window.veEndVideoGesture=()=>{if(gest){gest=null;canvas.style.cursor='default'}};
 window.veResetVideoFrame=k=>{const it=item(k);if(!it)return;pause();snapshot();if(k.kind==='layer')Object.assign(it,{x:50,y:50,scale:100});else{delete it.zoom;delete it.px;delete it.py}if(k.kind==='layer')renderTracks();draw();toast('Back to normal size and place.')};
 })();
 
@@ -87,3 +87,57 @@ canvas.addEventListener('pointerdown',e=>{if(exporting||e.button!==0)return;
 // A tap anywhere else closes it (the toast and the colour picker don't count).
 document.addEventListener('pointerdown',e=>{if(!pop||pop.contains(e.target)||e.target.closest('.toast,[class*="cpk"],[id^="cpk"],dialog[open]'))return;closePop()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop)closePop()});
+
+
+// ---------- Tap outside to unselect ----------
+// A still tap (not a scroll, drag or pinch) anywhere in the editor that isn't part of what's selected lets go of it:
+// its box on the preview, its pink strip and its open menu. What counts as part of it: its strip and editing menu,
+// the toolbar's buttons and the Magic panel (Delete, Split and the rest act on it), and play, the time slider and the
+// ruler (so the playhead can be moved to where it should be split or get a keyframe). Dialogs, pop-ups, the colour
+// picker and the start screen sit outside the editor's own layout, so they never unselect.
+(()=>{
+const PART='.duration-strip,.strip-options,.strip-handle,.timebar button,.pro-panel,.transport :is(button,select,input),#ruler,#scrub',HOT='button,a,input,select,textarea,label,summary,[role=button]';
+// Drawing or bending text and shapes on the preview, and the Magic panel, are busy with the selected thing.
+const working=()=>exporting||!!(typeof shapeDraw!=='undefined'&&shapeDraw||typeof textDraw!=='undefined'&&textDraw||typeof shapeEdit!=='undefined'&&shapeEdit||typeof textEdit!=='undefined'&&textEdit)||!!document.querySelector('.timeline.pro-open');
+// What has the box on the preview, as a strip: {kind, id}.
+const onPreview=()=>{const g=window.vePickedGfx?.()||selectedTextId;if(g&&graphicTracks.some(t=>t.id===g))return {kind:'graphic',id:g};const v=vePickedVideo();return v?{kind:v.kind==='layer'?'extra':'main',id:v.id}:null};
+const dropPreview=()=>{selectedTextId=null;window.veDropGfx?.();veDropVideo()};
+function unselect(){if(!pickedStrip&&!expandedStrip&&selected<0&&!onPreview())return;
+  // A value still being typed in the strip's menu is saved first, as it would be on any tap elsewhere.
+  if(document.activeElement?.closest?.('.strip-options'))document.activeElement.blur();
+  dropPreview();pickedStrip=null;expandedStrip=null;selected=-1;hideSplit();inspector();decorateStrips();draw()}
+window.veUnselect=unselect;
+let tap=null;
+addEventListener('pointerdown',e=>{if(!e.isPrimary){tap=null;return}tap=null;if(e.button>0||working())return;
+  if(e.target===canvas){setTimeout(()=>{if(working())return;
+    // One selection at a time: a graphic takes the tap before text and videos hear about it.
+    if(window.vePickedGfx?.()){selectedTextId=null;veDropVideo()}
+    const p=onPreview();if(!p){unselect();return}
+    if(pickedStrip?.id!==p.id){pickedStrip=p;if(p.kind==='main')selected=clips.findIndex(c=>c.id===p.id);if(expandedStrip!==p.id)expandedStrip=null;hideSplit();decorateStrips()}draw()},0);return}
+  const el=e.target;if(!el.closest?.('.layout,header.top')&&el!==document.body&&el!==document.documentElement)return;
+  // A press on a scrollbar isn't a tap.
+  if(e.pointerType==='mouse'){const r=el.getBoundingClientRect(),o=getComputedStyle(el),bar=v=>/auto|scroll/.test(v);
+    if(bar(o.overflowY)&&el.scrollHeight>el.clientHeight&&e.clientX>r.left+el.clientLeft+el.clientWidth||bar(o.overflowX)&&el.scrollWidth>el.clientWidth&&e.clientY>r.top+el.clientTop+el.clientHeight)return}
+  tap={x:e.clientX,y:e.clientY,strip:el.closest('.duration-strip'),part:!!el.closest(PART),hot:el.closest(HOT)}},true);
+addEventListener('pointermove',e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null},true);
+addEventListener('pointercancel',()=>{tap=null},true);
+addEventListener('pointerup',()=>{const t=tap;tap=null;if(!t)return;
+  // Another strip was picked: the box on the preview belonged to the old one.
+  if(t.strip){setTimeout(()=>{const p=onPreview();if(p&&pickedStrip&&p.id!==pickedStrip.id){dropPreview();draw()}},0);return}
+  if(t.part)return;
+  // Buttons do their own job first: the timeline is drawn again here, which would lose their click.
+  if(!t.hot){setTimeout(unselect,0);return}
+  let done=false;const go=()=>{if(done)return;done=true;removeEventListener('click',go,true);setTimeout(unselect,0)};addEventListener('click',go,true);setTimeout(go,350)},true);
+// With nothing selected, these say what to do instead of doing nothing, and the Smart tools use the clip on screen.
+// Messages are only words, so taps go through them: on small phones they can cover the strip they talk about.
+$('toast').style.pointerEvents='none';
+// (Text and graphics that were just added have the box on the preview but no picked strip yet.)
+const nothing=()=>{if(exporting)return false;if(!pickedStrip){const p=onPreview();if(p&&stripModel(p.kind,p.id))pickedStrip=p}return !pickedStrip&&selected<0},ask=()=>toast('Tap something on the timeline or the preview first.');
+{const del=removeClip;removeClip=function(){return nothing()?ask():del.apply(this,arguments)};
+ const dup=duplicateClip;duplicateClip=function(){return nothing()?ask():dup.apply(this,arguments)};
+ const mov=moveClip;moveClip=function(){return nothing()?ask():mov.apply(this,arguments)}}
+const useShown=()=>{if(selected<0&&clips.length)selected=at(playhead)?.i??0};
+{const f=socialFrame;socialFrame=function(){useShown();return f.apply(this,arguments)};
+ const s=detectScenes;detectScenes=function(){useShown();return s.apply(this,arguments)};
+ const q=detectSilence;detectSilence=function(){useShown();return q.apply(this,arguments)}}
+})();
