@@ -131,7 +131,7 @@ function drawGfx(g,t,L,W,H){let p=byId(t.gfx);if(!p)return null;g.save();
   return {cx,cy,r:U*22};
 }
 window.veDrawGfx=drawGfx;
-let selGfx=null;const bounds=new Map();
+let selGfx=null;const bounds=new Map();window.vePickedGfx=()=>selGfx;window.veDropGfx=()=>{selGfx=null};
 const drawBefore=draw;draw=function(){drawBefore();let W=canvas.width,H=canvas.height;bounds.clear();
   for(const t of graphicTracks){if(!isGfx(t)||t.hidden)continue;let L=playhead-t.offset;if(L<0||L>=t.length)continue;let b=drawGfx(ctx,t,L,W,H);if(b)bounds.set(t.id,b)}
   if(selGfx&&!exporting&&bounds.has(selGfx)){let b=bounds.get(selGfx);ctx.save();ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle='#ff3ea5';ctx.strokeRect(b.cx-b.r,b.cy-b.r,b.r*2,b.r*2);ctx.restore()}};
