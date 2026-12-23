@@ -42,9 +42,23 @@ const isCap=t=>t?.type==='captions'&&Array.isArray(t.words);
 const FONTS=[...(typeof TEXT_FONTS!=='undefined'?TEXT_FONTS:[{label:'System Sans',family:'system-ui'}]),...(typeof VE_BASIC_FONTS!=='undefined'?VE_BASIC_FONTS.map(f=>({label:f,family:f})):[])];
 
 // ---------- grouping and drawing ----------
+// Where one main clip changes to the next, in the captions' own seconds: [{at, from}], `from` is when the next clip starts to
+// show (the start of its transition). Left out: jump cuts inside one recording (two parts of the same file, in order), and
+// changes a voiceover (or another voice, over muted clips) talks across, since its captions follow the voice.
+function clipChanges(t){if(!t.id||clips.length<2)return [];
+  const list=clips.map((c,i)=>({c,a:startOf(i)})).sort((x,y)=>x.a-y.a),half=new Map(VePro.live().map(x=>[x.B,VePro.half(x)])),mute=c=>c.muted||(c.volume??1)<=.01,out=[];
+  const voices=voiceTracks().map(v=>({a:v.offset||0,b:(v.offset||0)+(v.end-(v.start||0))/(v.speed||1),own:v.voiceover}));
+  for(let k=1;k<list.length;k++){const A=list[k-1].c,{c:B,a:at}=list[k];
+    if(A.assetId===B.assetId&&!B.trans&&B.in>=A.out-.05)continue;
+    if(voices.some(v=>v.a<at&&v.b>at&&(v.own||mute(A)&&mute(B))))continue;
+    out.push({at:at-t.offset,from:at-(half.get(B)||0)-t.offset})}
+  return out}
+// Which words show together, and when. A caption stays a little after its last word so it can be read, but is gone once the
+// next clip shows (a word still being said is never cut short), and words of two clips never share a caption.
 function groups(t){let st=style(t),ws=t.words.filter(w=>w.w&&String(w.w).trim()),out=[],cur=[],max=Math.max(1,Math.min(10,Math.round(st.maxWords)||1));
-  for(let i=0;i<ws.length;i++){let w=ws[i],nx=ws[i+1];cur.push(w);if(cur.length>=max||!nx||(max>2&&/[.!?,;:]$/.test(w.w))||nx.s-w.e>.7){out.push(cur);cur=[]}}
-  return out.map((g,i)=>{let nx=out[i+1],s=g[0].s,end=nx?Math.min(nx[0].s,g.at(-1).e+1):g.at(-1).e+.6;return {words:g,s,e:Math.max(end,s+.25)}})}
+  const changes=clipChanges(t),mid=w=>(w.s+w.e)/2,next=w=>changes.find(c=>c.at>mid(w));
+  for(let i=0;i<ws.length;i++){let w=ws[i],nx=ws[i+1];cur.push(w);if(cur.length>=max||!nx||(max>2&&/[.!?,;:]$/.test(w.w))||nx.s-w.e>.7||next(w)?.at<=mid(nx)){out.push(cur);cur=[]}}
+  return out.map((g,i)=>{let nx=out[i+1],s=g[0].s,last=g.at(-1),end=nx?Math.min(nx[0].s,last.e+1):last.e+.6,c=next(last);end=Math.max(end,s+.25);return {words:g,s,e:c?Math.min(end,Math.max(last.e,c.from)):end}})}
 const backOut=p=>1+2.70158*Math.pow(p-1,3)+1.70158*Math.pow(p-1,2);
 const bounceOut=p=>p<1/2.75?7.5625*p*p:p<2/2.75?7.5625*(p-=1.5/2.75)*p+.75:p<2.5/2.75?7.5625*(p-=2.25/2.75)*p+.9375:7.5625*(p-=2.625/2.75)*p+.984375;
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
