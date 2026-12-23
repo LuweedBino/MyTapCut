@@ -4,7 +4,7 @@
 // uploaded. The database name carries the creator scope the asset route gives localStorage keys
 // (studio:<creatorId>:…), so creators sharing a browser don't see each other's videos.
 (()=>{
-const KEEP=12,EVERY=3000;
+const KEEP=12,EVERY=3000,REOPEN='mytapcut-reopen';
 function scope(){try{localStorage.setItem('tapshop-scope-probe','1');let k=Object.keys(localStorage).find(k=>/^studio:.+:tapshop-scope-probe$/.test(k));return k?k.slice(7,-':tapshop-scope-probe'.length):'local'}catch{return 'local'}}
 let dbp=null;
 function db(){return dbp||(dbp=new Promise((res,rej)=>{let r=indexedDB.open('tapshop-video-'+scope(),1);r.onupgradeneeded=()=>{let d=r.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('media',{keyPath:'key'}).createIndex('project','project')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
@@ -122,6 +122,20 @@ let startEl=document.getElementById('veStart');if(startEl)new MutationObserver((
 // The Studio's Projects page sends a project here as video.html#recent=<id> or #vault=<id>.
 (()=>{let h=new URLSearchParams(location.hash.slice(1)),recent=h.get('recent'),vault=h.get('vault');if(!recent)return;window.history.replaceState(null,'',location.pathname);
   document.getElementById('veStart').hidden=true;open(recent).catch(e=>toast('Couldn’t open that video: '+(e.message||e)))})();
+// "New version ready" (NewVersion.tsx on the dashboard page) calls this before it reloads the page. Resolves to {ok}: true once
+// everything on the timeline is stored. The video that was open is noted for this tab, so it opens again after the reload.
+window.veSaveNow=async function(){for(let i=0;saving&&i<400;i++)await new Promise(r=>setTimeout(r,50));if(saving||exporting)return {ok:false};
+  try{sessionStorage.removeItem(REOPEN)}catch{}if(empty())return {ok:true};
+  pause();lastSig='';await save(true);if(!lastSig||lastSig!==JSON.stringify(capture()))return {ok:false};
+  if(document.getElementById('veStart')?.hidden)try{sessionStorage.setItem(REOPEN,projId)}catch{}return {ok:true}};
+// What a page refresh would lose or break off right now: '' (nothing), 'export', or a sentence that says it.
+window.veHeld=function(){if(exporting)return 'export';
+  if(window.veAgentHeld?.())return 'The clips or voice you added in Build My Video aren’t on your timeline yet, so they’d be lost. Finish your video first to keep them.';
+  if(window.veBrollState?.().items.length)return 'The clips you added in B-roll Video aren’t on your timeline yet, so they’d be lost. Finish your video first to keep them.';
+  const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(!d)return '';const n=(d.querySelector('h1,h2,h3')?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim().slice(0,60);
+  return (n?'“'+n+'”':'A window')+' is still open. Your video will be saved, but anything unfinished in there may be lost.'};
+(()=>{let id=null;try{id=sessionStorage.getItem(REOPEN);sessionStorage.removeItem(REOPEN)}catch{}if(!id)return;
+  const go=()=>{document.getElementById('veStart').hidden=true;open(id).catch(e=>toast('Couldn’t open that video: '+(e.message||e)))};document.readyState==='complete'?go():addEventListener('load',go)})();
 setInterval(()=>save(),EVERY);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 window.addEventListener('pagehide',()=>save());

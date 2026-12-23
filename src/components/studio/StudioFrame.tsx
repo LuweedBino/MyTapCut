@@ -182,7 +182,7 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         allow="camera; microphone"
         data-editor-open={view === "studio" ? "" : undefined}
         // Fills the screen under the header exactly (dvh follows the browser's own bars), so the page itself never scrolls.
-        className={`h-[calc(100dvh-var(--hdr))] w-full bg-white md:h-[calc(100dvh-var(--hdr)-1rem)] md:rounded-xl md:border md:border-neutral-200 [@media(max-height:520px)]:h-[calc(100dvh-var(--hdr))] [@media(max-height:520px)]:rounded-none [@media(max-height:520px)]:border-0 ${view === "studio" ? "block" : "hidden"}`}
+        className={`h-[calc(100dvh-var(--hdr)-var(--note,0px))] w-full bg-white md:h-[calc(100dvh-var(--hdr)-var(--note,0px)-1rem)] md:rounded-xl md:border md:border-neutral-200 [@media(max-height:520px)]:h-[calc(100dvh-var(--hdr)-var(--note,0px))] [@media(max-height:520px)]:rounded-none [@media(max-height:520px)]:border-0 ${view === "studio" ? "block" : "hidden"}`}
       />
       {view === "vault" && <MediaVault items={items} folders={folders} onBack={() => setView("studio")} onUse={useInEditor} />}
       {leaving && (
@@ -200,7 +200,7 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         </div>
       )}
       {saving && (
-        <div role="status" className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${saving.error ? "bg-red-600 text-white" : "bg-neutral-900 text-white"}`}>
+        <div role="status" data-saving={saving.done ? undefined : ""} className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${saving.error ? "bg-red-600 text-white" : "bg-neutral-900 text-white"}`}>
           <span className="flex-1">{saving.text}</span>
           {saving.done && !saving.error && view !== "vault" && (
             <button type="button" className="rounded-lg bg-white/20 px-2.5 py-1" onClick={() => { setSaving(null); openVault(); }}>Open</button>
