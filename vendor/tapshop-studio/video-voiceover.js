@@ -309,17 +309,17 @@ function aiForm(){return `<div class="vo-aiw"><p class="vo-empty">No script yet.
 function chatPaint(){q('voChatLog').innerHTML=AI.log.map(m=>`<p class="${m.me?'me':'ai'}">${esc(m.text)}</p>`).join('');q('voChatLog').scrollTop=1e9;
   q('voAsks').innerHTML=ASKS.map(a=>`<button type="button" style="background:transparent" data-ask="${esc(a)}" ${AI.busy?'disabled':''}>${a}</button>`).join('')+STYLES.filter(x=>x[0]!==AI.style).slice(0,3).map(([k,l])=>`<button type="button" style="background:transparent" data-ask="Change the style: ${STYLES.find(x=>x[0]===k)[2]}" data-to="${k}" ${AI.busy?'disabled':''}>→ ${l}</button>`).join('');
   q('voSend').disabled=AI.busy;q('voUndo').hidden=!AI.prev||AI.busy}
-async function readNd(res){const rd=res.body.getReader(),dec=new TextDecoder();let buf='',out=null;
+async function readNd(res,onProgress){const rd=res.body.getReader(),dec=new TextDecoder();let buf='',out=null;
   for(;;){const {value,done}=await rd.read();buf+=dec.decode(value||new Uint8Array(),{stream:!done});let nl;
-    while((nl=buf.indexOf('\n'))>=0){const line=buf.slice(0,nl).trim();buf=buf.slice(nl+1);if(!line)continue;try{const ev=JSON.parse(line);if(ev.type==='result')out=ev}catch{}}
+    while((nl=buf.indexOf('\n'))>=0){const line=buf.slice(0,nl).trim();buf=buf.slice(nl+1);if(!line)continue;try{const ev=JSON.parse(line);if(ev.type==='result')out=ev;else if(ev.type==='progress')onProgress(ev.chars||0,!!ev.busy)}catch{}}
     if(done)return out}}
 async function askAI(mode,request,to){if(AI.busy||S.rec)return;if(!request){status(mode==='write'?'Tell the AI what your video is about first.':'Type what you’d like to change first.');return}
-  AI.busy=true;if(mode==='edit'){AI.log.push({me:1,text:request});chatPaint()}paint();const t0=Date.now(),tick=()=>status(`✨ ${mode==='write'?'Writing your script':'Changing your script'}… ${Math.round((Date.now()-t0)/1000)} s`);
-  const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),150000);tick();
+  AI.busy=true;if(mode==='edit'){AI.log.push({me:1,text:request});chatPaint()}paint();const t0=Date.now();let chars=0,busyAI=false;const tick=()=>status(busyAI&&!chars?`The AI is busy, trying another one… ${Math.round((Date.now()-t0)/1000)} s`:`✨ ${mode==='write'?'Writing your script':'Changing your script'}… ${Math.round((Date.now()-t0)/1000)} s`);
+  const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),50000);tick();
   try{const st=styleOf(),body={mode,request,style:st[2],seconds:AI.len};
     if(mode==='edit')body.scenes=S.scenes.map(x=>({sectionType:x.sectionType,durationSeconds:x.durationSeconds||3,visualDirection:'',voiceoverLine:x.voiceoverLine,onScreenText:x.onScreenText||''}));
     const res=await fetch('/api/edit-script',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify(body)});
-    const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readNd(res):await res.json().catch(()=>null);
+    const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readNd(res,(ch,b)=>{chars=ch;busyAI=b;tick()}):await res.json().catch(()=>null);
     if(!data){status('The connection dropped before the AI finished. Please try again.');return}
     if(!data.ok){status(data.error||'The AI couldn’t do that. Please try again.');if(mode==='edit')AI.log.push({text:'😕 '+(data.error||'Something went wrong. Try again.')});return}
     const old=S.scenes;AI.prev=old.length?old.map(x=>({...x})):null;if(to)AI.style=to;
@@ -329,7 +329,7 @@ async function askAI(mode,request,to){if(AI.busy||S.rec)return;if(!request){stat
     if(mode==='write'){q('voEditWrap').open=false;q('voSet').open=true;q('voChatWrap').open=true}
     status(mode==='write'?'✨ Script ready. Change any line in ✏️ Edit script, or ask the AI below. Then tap ● Record.':'✨ '+said);
     try{localStorage.setItem('tapshop-vo-ai',JSON.stringify({style:AI.style,len:AI.len}))}catch{}}
-  catch(e){status(e?.name==='AbortError'?'The AI took too long. Please try again.':'Network error. Check your connection and try again.')}
+  catch(e){status(e?.name==='AbortError'?`The AI is very busy right now. ${mode==='edit'?'Your script hasn’t changed. ':''}Try again in a minute.`:'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);AI.busy=false;paint();chatPaint()}}
 prompter.addEventListener('input',e=>{if(e.target.id==='voTopic')AI.topic=e.target.value});
 prompter.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;

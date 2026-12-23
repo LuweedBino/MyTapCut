@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { isPassingGeminiError, readGemini } from "@/lib/gemini";
+import { FIRST_WORDS_MS, isBusyGeminiError, isPassingGeminiError, readGemini, WRITE_LIMIT_MS } from "@/lib/gemini";
 import {
   DURATIONS,
   FRAMEWORK_LABELS,
@@ -19,7 +19,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// Long scripts with Gemini 3 can take over a minute; the reply streams, so the connection stays busy.
+// The script itself is given WRITE_LIMIT_MS; the reply streams, so the connection stays busy.
 export const maxDuration = 300;
 
 // Google retires models often and new API keys can't use older ones, so try these in order and
@@ -288,8 +288,8 @@ export async function POST(req: Request) {
   // The answer streams back as NDJSON: "progress" lines while Gemini writes (and every few seconds
   // while it thinks, so phones and proxies don't drop a quiet connection), then one "result" line
   // shaped like GenerateScriptResponse. Validation errors above stay plain JSON.
-  const deadline = Date.now() + 280_000;
-  const call = (model: string, withSchema: boolean) =>
+  const deadline = Date.now() + WRITE_LIMIT_MS;
+  const call = (model: string, withSchema: boolean, signal: AbortSignal) =>
     ai.models.generateContentStream({
       model,
       contents: buildPrompt(input),
@@ -299,17 +299,17 @@ export async function POST(req: Request) {
         ...(withSchema ? { responseSchema: RESPONSE_SCHEMA } : {}),
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         maxOutputTokens: 8192,
-        abortSignal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
+        abortSignal: signal,
       },
     });
 
-  const tryModel = async (model: string) => {
+  const tryModel = async (model: string, signal: AbortSignal) => {
     try {
-      return await call(model, true);
+      return await call(model, true, signal);
     } catch (err) {
       if ((err as { status?: number })?.status !== 400 || isKeyError(err)) throw err;
       console.warn(`[generate-script] ${model}: retrying without responseSchema:`, (err as Error)?.message);
-      return await call(model, false);
+      return await call(model, false, signal);
     }
   };
 
@@ -317,15 +317,17 @@ export async function POST(req: Request) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let chars = 0;
+      let busy = false;
       const send = (o: object) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       const result = (r: GenerateScriptResponse) => send({ type: "result", ...r });
       send({ type: "progress", chars });
-      const beat = setInterval(() => send({ type: "progress", chars }), 4_000);
+      const beat = setInterval(() => send({ type: "progress", chars, busy }), 4_000);
       try {
         const { text, finishReason } = await readGemini({
-          tag: "generate-script", deadline, start: tryModel, models: MODELS,
+          tag: "generate-script", deadline, firstWordsMs: FIRST_WORDS_MS, start: tryModel, models: MODELS,
           onChars: (n: number) => { chars = n; },
-          onProgress: () => send({ type: "progress", chars }),
+          onProgress: () => send({ type: "progress", chars, busy }),
+          onBusy: () => { busy = true; send({ type: "progress", chars, busy }); },
         });
 
         if (!text) {
@@ -346,8 +348,8 @@ export async function POST(req: Request) {
       } catch (err: unknown) {
         const e = err as { status?: number; name?: string; message?: string };
         console.error("[generate-script] Gemini error:", e?.status, e?.name, e?.message);
-        const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError" || Date.now() >= deadline;
-        result({ ok: false, error: timedOut ? "The AI took too long this time. Please try again, or pick a shorter length." : explainGeminiError(err) });
+        const tooBusy = isBusyGeminiError(err) || Date.now() >= deadline;
+        result({ ok: false, error: tooBusy ? "The AI is very busy right now. Try again in a minute." : explainGeminiError(err) });
       } finally {
         clearInterval(beat);
         controller.close();

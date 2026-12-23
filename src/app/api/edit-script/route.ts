@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
-import { getGemini, streamGeminiJson } from "@/lib/gemini";
+import { EDIT_LIMIT_MS, FIRST_WORDS_MS, getGemini, streamGeminiJson } from "@/lib/gemini";
 import { SECTION_TYPES, TONES } from "@/types/script";
 
 export const runtime = "nodejs";
@@ -135,8 +135,15 @@ export async function POST(req: Request) {
         ]),
   ].join("\n");
 
+  const limits = {
+    limitMs: EDIT_LIMIT_MS,
+    firstWordsMs: FIRST_WORDS_MS,
+    busyMessage: `The AI is very busy right now. ${mode === "write" ? "" : "Your script hasn't changed. "}Try again in a minute.`,
+  };
+
   if (mode === "line")
     return streamGeminiJson({
+      ...limits,
       tag: "edit-script",
       ai,
       contents,
@@ -155,6 +162,7 @@ export async function POST(req: Request) {
     });
 
   return streamGeminiJson({
+    ...limits,
     tag: "edit-script",
     ai,
     contents,

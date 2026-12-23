@@ -373,22 +373,23 @@ function go(to){if(busy)return;if(to>S.step){const e=check();if(e){status(e);ret
 async function readStream(res,onProgress){const reader=res.body.getReader(),dec=new TextDecoder();let buf='',result=null;
   for(;;){const {done,value}=await reader.read();if(value)buf+=dec.decode(value,{stream:true});let nl;
     while((nl=buf.indexOf('\n'))>=0){const line=buf.slice(0,nl).trim();buf=buf.slice(nl+1);if(!line)continue;
-      try{const ev=JSON.parse(line);if(ev.type==='progress')onProgress(ev.chars||0);else if(ev.type==='result')result=ev}catch{}}
+      try{const ev=JSON.parse(line);if(ev.type==='progress')onProgress(ev.chars||0,!!ev.busy);else if(ev.type==='result')result=ev}catch{}}
     if(done)return result}}
 async function writeScript(){if(busy)return;busy=true;paint();const b=S.brief,t0=Date.now(),secs=()=>Math.round((Date.now()-t0)/1000);
-  // A live counter so a slow answer never looks frozen, and a time limit so it can't wait forever.
-  let chars=0;const tick=()=>status(chars?`Writing your script… ${Math.min(95,Math.round(chars/(900+b.length*60)*100))}%`:`Thinking… ${secs()} s${secs()>30?' (almost there)':''}`);
-  const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),150000);tick();
+  // A live counter so a slow answer never looks frozen, and a time limit so it can't wait forever
+  // (a backup: the server stops 5 s sooner, see WRITE_LIMIT_MS and EDIT_LIMIT_MS in src/lib/gemini.ts).
+  let chars=0,busyAI=false;const tick=()=>status(busyAI&&!chars?`The AI is busy, trying another one… ${secs()} s`:chars?`Writing your script… ${Math.min(95,Math.round(chars/(900+b.length*60)*100))}%`:`Thinking… ${secs()} s${secs()>30?' (almost there)':''}`);
+  const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),65000);tick();
   try{const res=await fetch('/api/generate-script',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
       body:JSON.stringify({productName:b.product,keyBenefits:b.benefits,targetAudience:b.audience||undefined,framework:S.story,durationSeconds:b.length,tone:b.tone,platform:b.platform,textOnly:S.scriptMode==='none'})});
     const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body
-      ?await readStream(res,ch=>{chars=ch;tick()})
+      ?await readStream(res,(ch,b)=>{chars=ch;busyAI=b;tick()})
       :await res.json().catch(()=>null);
     if(!data){status(res.status===504?'The AI took too long. Please try again.':'The connection dropped before the script finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn\'t write the script. Please try again.');return}
     const sc=data.script;S.title=sc.title||'';S.scenes=sc.scenes.map(scene);S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;
     pickParts(true);files.clear();S.phone=null;S.dropTakes=[];PH.seen.clear();PH.open.clear();status('Script ready. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
-  catch(e){status(e?.name==='AbortError'?'The AI took too long. Tap ✨ Write my script to try again.':'Network error. Check your connection and try again.')}
+  catch(e){status(e?.name==='AbortError'?'The AI is very busy right now. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 // Phase 4: change the script by asking (or get 3 fresh hooks) through /api/edit-script. The scenes keep their
 // look, animation and sound when the change leaves them at the same place; ↩ Undo restores the last version.
@@ -402,22 +403,22 @@ function lineAI(i){const g=S.sugg,open=g&&g.i===i,undo=S.lineUndo&&S.lineUndo.i=
 const UI={};
 const typeTone=t=>/hook/i.test(t)?'t-hook':/cta|call/i.test(t)?'t-cta':/problem|agitat|pain|myth|before/i.test(t)?'t-prob':/solution|demo|result|after|proof|benefit/i.test(t)?'t-sol':'t-mid';
 async function lineEdit(i,style){if(busy||!S.scenes[i])return;const st=LINE_STYLES.find(x=>x[0]===style);if(!st)return;busy=true;S.sugg={i,style};paint();const b=S.brief,t0=Date.now();
-  const timer=setInterval(()=>status(`✨ Rewriting scene ${i+1} (${st[1].slice(2).trim()})… ${Math.round((Date.now()-t0)/1000)} s`),1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),120000);
+  let chars=0,busyAI=false;const timer=setInterval(()=>status(busyAI&&!chars?`The AI is busy, trying another one… ${Math.round((Date.now()-t0)/1000)} s`:`✨ Rewriting scene ${i+1} (${st[1].slice(2).trim()})… ${Math.round((Date.now()-t0)/1000)} s`),1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),50000);
   try{const res=await fetch('/api/edit-script',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({mode:'line',index:i,request:st[2],product:b.product,benefits:b.benefits,tone:b.tone,title:S.title,
         scenes:S.scenes.map(x=>({sectionType:x.type,durationSeconds:x.secs,visualDirection:x.shot,voiceoverLine:x.say,onScreenText:x.text}))})});
-    const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readStream(res,()=>{}):await res.json().catch(()=>null);
+    const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readStream(res,(ch,b)=>{chars=ch;busyAI=b}):await res.json().catch(()=>null);
     if(!data){status('The connection dropped before the AI finished. Please try again.');S.sugg=null;return}
     if(!data.ok){status(data.error||'Couldn’t rewrite that line. Please try again.');S.sugg=null;return}
     S.sugg={i,style,options:data.options};status(`✨ 3 options for scene ${i+1}. Tap one to use it.`)}
-  catch(e){S.sugg=null;status(e?.name==='AbortError'?'The AI took too long. Please try again.':'Network error. Check your connection and try again.')}
+  catch(e){S.sugg=null;status(e?.name==='AbortError'?'The AI is very busy right now. Your script hasn’t changed. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;paint()}}
 const ASKS=['Make the hook punchier','Make it shorter','More casual and fun','Stronger call to action','Add a little humor','More about the benefits'];
 async function editScript(mode,request){if(busy||!S.scenes.length)return;if(mode==='edit'&&!request){status('Type what you’d like to change first.');return}
-  busy=true;paint();const b=S.brief,t0=Date.now();let chars=0;const tick=()=>status(mode==='hooks'?`Writing new hooks… ${Math.round((Date.now()-t0)/1000)} s`:chars?`Changing your script… ${Math.min(95,Math.round(chars/(400+S.scenes.length*260)*100))}%`:`Thinking… ${Math.round((Date.now()-t0)/1000)} s`);
-  const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),150000);tick();
+  busy=true;paint();const b=S.brief,t0=Date.now();let chars=0,busyAI=false;const tick=()=>status(busyAI&&!chars?`The AI is busy, trying another one… ${Math.round((Date.now()-t0)/1000)} s`:mode==='hooks'?`Writing new hooks… ${Math.round((Date.now()-t0)/1000)} s`:chars?`Changing your script… ${Math.min(95,Math.round(chars/(400+S.scenes.length*260)*100))}%`:`Thinking… ${Math.round((Date.now()-t0)/1000)} s`);
+  const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),50000);tick();
   try{const res=await fetch('/api/edit-script',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({mode,request,product:b.product,benefits:b.benefits,tone:b.tone,title:S.title,
         hooks:S.hookOptions.slice(1),scenes:S.scenes.map(x=>({sectionType:x.type,durationSeconds:x.secs,visualDirection:x.shot,voiceoverLine:x.say,onScreenText:x.text}))})});
-    const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readStream(res,ch=>{chars=ch;tick()}):await res.json().catch(()=>null);
+    const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readStream(res,(ch,b)=>{chars=ch;busyAI=b;tick()}):await res.json().catch(()=>null);
     if(!data){status('The connection dropped before the AI finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn’t change the script. Please try again.');return}
     const sc=data.script;S.prev={scenes:S.scenes.map(x=>({...x})),hookOptions:S.hookOptions.slice(),hook:S.hook,title:S.title};
@@ -425,7 +426,7 @@ async function editScript(mode,request){if(busy||!S.scenes.length)return;if(mode
     else{const old=S.scenes;S.scenes=sc.scenes.map((x,i)=>{const n=scene(x),o=old[i];if(o&&o.type===n.type){n.anim=o.anim;n.sfx=o.sfx;n.look=o.look}return n});
       if(sc.title)S.title=sc.title;S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;pickParts(false);S.ask='';
       for(const k of [...files.keys()])if(k>=S.scenes.length)files.delete(k);status('✨ '+(data.summary||'Done.')+' Tap ↩ Undo last change if you liked it better before.')}}
-  catch(e){status(e?.name==='AbortError'?'The AI took too long. Please try again.':'Network error. Check your connection and try again.')}
+  catch(e){status(e?.name==='AbortError'?'The AI is very busy right now. Your script hasn’t changed. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 function useOwn(){const lines=S.ownLines.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,20);if(!lines.length){status('Type at least one line.');return}
   const n=lines.length;S.scenes=lines.map((l,i)=>({type:i===0?'Hook':i===n-1&&n>1?'CTA':i===1&&n>=4?'Problem':'Demo/Solution',
