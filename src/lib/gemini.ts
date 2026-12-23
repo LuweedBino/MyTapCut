@@ -58,6 +58,7 @@ export const EDIT_LIMIT_MS = 45_000;
 export const WRITE_LIMIT_MS = 60_000;
 const BACKUP_MS = 4_000; // silent this long: ask the next model too, and keep whichever writes first
 const AGAIN_MS = 3_000; // an overloaded model rests this long before its next go, then twice as long
+const MAX_CUTS = 6;
 const MAX_AT_ONCE = 3;
 const MAX_ASKS = 12;
 
@@ -69,13 +70,22 @@ export function isBusyGeminiError(err: unknown) {
 
 const slowError = (message: string) => Object.assign(new Error(message), { name: "TimeoutError" });
 
+function isWholeJson(text: string) {
+  try {
+    return typeof JSON.parse(text) === "object";
+  } catch {
+    return false;
+  }
+}
+
 type GeminiAnswer = { text: string; finishReason?: string };
 
 /**
  * Reads one answer from the first model to start writing. With `firstWordsMs`: when the newest model is
  * still silent after BACKUP_MS the next one is asked as well, a model silent for `firstWordsMs` is dropped,
  * and overloaded models get another go after the rest (MAX_ASKS in all). Without it, one model at a time.
- * An answer that was cut short gets one more try on the same model. Nothing runs past `deadline`.
+ * A model whose answer was cut short was working, so it's asked again before the overloaded ones (MAX_CUTS
+ * goes; two without `firstWordsMs`). Nothing runs past `deadline`.
  */
 export function readGemini(opts: {
   tag: string;
@@ -91,7 +101,7 @@ export function readGemini(opts: {
   return new Promise((resolve, reject) => {
     const queue = models.map((model) => ({ model, at: 0 })); // `at`: not before this time
     const running = new Set<AbortController>();
-    const cutShort = new Set<string>();
+    const cuts = new Map<string, number>();
     const rests = new Map<string, number>();
     let writer: AbortController | null = null; // the model whose words we're keeping
     let asks = 0;
@@ -114,17 +124,19 @@ export function readGemini(opts: {
       clearTimeout(backup);
       if (over || writer) return;
       const room = running.size < (firstWordsMs ? MAX_AT_ONCE : 1) && (!lastErr || Date.now() < deadline - 5_000);
-      const item = room && asks < MAX_ASKS ? queue[0] : undefined;
+      // The first one that's rested enough, else the one that will be soonest.
+      const now = Date.now();
+      const item = room && asks < MAX_ASKS ? queue.find((q) => q.at <= now) ?? [...queue].sort((x, y) => x.at - y.at)[0] : undefined;
       if (!item) {
         if (!running.size) end(() => reject(lastErr));
         return;
       }
-      const wait = item.at - Date.now();
+      const wait = item.at - now;
       if (wait > 0) {
         backup = setTimeout(next, wait);
         return;
       }
-      queue.shift();
+      queue.splice(queue.indexOf(item), 1);
       asks++;
       ask(item.model);
       if (firstWordsMs) {
@@ -148,11 +160,11 @@ export function readGemini(opts: {
         if (firstWordsMs) quiet = setTimeout(() => giveUp(slowError("Nothing written yet")), firstWordsMs);
       };
       listen();
+      let text = "";
       ctl.signal.addEventListener("abort", () => giveUp(slowError("Not needed any more")));
       try {
         // Raced against `stopped`, so a request that ignores the abort signal can't hold things up.
         const gen = (await Promise.race([start(model, ctl.signal), stopped]))[Symbol.asyncIterator]();
-        let text = "";
         let finishReason: string | undefined;
         let sentAt = 0;
         for (;;) {
@@ -204,9 +216,13 @@ export function readGemini(opts: {
           onBusy?.();
         } else if (isPassingGeminiError(err)) {
           lastErr = err;
-          console.warn(`[${tag}] ${model} was cut short${cutShort.has(model) ? "" : ", trying again"}:`, why);
-          if (!cutShort.has(model)) queue.unshift({ model, at: 0 });
-          cutShort.add(model);
+          // Only the end of the connection may be missing: a whole answer is kept.
+          if (isWholeJson(text)) return end(() => resolve({ text }));
+          const cut = (cuts.get(model) ?? 0) + 1;
+          cuts.set(model, cut);
+          const again = cut < (firstWordsMs ? MAX_CUTS : 2);
+          console.warn(`[${tag}] ${model} was cut short after ${text.length} characters${again ? ", trying again" : ""}:`, why);
+          if (again) queue.unshift({ model, at: Date.now() + (cut - 1) * 1_000 });
         } else {
           return end(() => reject(err));
         }
