@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
 import { EDIT_LIMIT_MS, FIRST_WORDS_MS, getGemini, streamGeminiJson } from "@/lib/gemini";
+import { countWords, freshLines, HONEST_RULE, madeUpClaims, wordBudget } from "@/lib/scriptChecks";
 import { SECTION_TYPES, TONES } from "@/types/script";
 
 export const runtime = "nodejs";
@@ -19,10 +20,10 @@ type Scene = { sectionType: string; durationSeconds: number; visualDirection: st
 const SYSTEM_INSTRUCTION = `You edit short UGC video scripts for creators. You get the current script (as JSON) and the creator's request.
 - Change only what the request asks for; keep every other scene's words as they are.
 - Keep the creator's voice: first person, casual, contractions, short sentences. Never sound like an ad. Banned: "game-changer", "revolutionary", "elevate", "unlock", "seamless", "must-have".
-- Never invent claims, statistics, reviews or prices that aren't already in the script or the product details.
+- ${HONEST_RULE}
 - Scene 1 stays the Hook (≤3 s) and the last scene stays the CTA, unless the request says otherwise.
 - Voiceover lines must be speakable in their scene's seconds (~2.5 words per second). onScreenText stays short (≤ ~8 words).
-- hookVariations: exactly 3 opening lines with different angles (curiosity, pain call-out, bold claim); each can replace scene 1's voiceover. When asked for new hooks, make all 3 fresh and different from the current ones and from scene 1.
+- hookVariations: exactly 5 opening lines with different angles (curiosity, pain call-out, bold statement, question); each can replace scene 1's voiceover, and none may repeat or reword it. When asked for new hooks, make all 5 fresh and different from the current ones and from scene 1.
 - When asked to write a brand-new script: 3–6 scenes, Hook first and CTA last, durations adding up to the requested length, written fully in the requested style (funny means genuinely funny, calm means slow and gentle, and so on), with visualDirection saying what to show on screen.
 - When a style is given for an edit, keep the script in that style.
 - changeSummary: one short, friendly sentence telling the creator what you changed (or what you wrote).
@@ -121,19 +122,26 @@ export async function POST(req: Request) {
     ...(mode === "write"
       ? [
           "",
-          `Request: write a brand-new voiceover script about: ${request}. Style: ${style || "friendly and natural"}. Total length: about ${seconds} seconds. Speak as the creator, first person.`,
+          `Request: write a brand-new voiceover script about: ${request}. Style: ${style || "friendly and natural"}. Total length: about ${seconds} seconds, so all voiceover lines together must be at most ${wordBudget(seconds)} words. Speak as the creator, first person.`,
         ]
       : [
           `Current hooks: ${JSON.stringify(Array.isArray(body.hooks) ? body.hooks.map((h) => str(h, 300)).filter(Boolean).slice(0, 4) : [])}`,
           `Current script: ${JSON.stringify({ title: str(body.title, 120), scenes })}`,
           "",
           mode === "hooks"
-            ? "Request: write 3 brand-new hookVariations with different angles from the current ones. Keep every scene exactly as it is."
+            ? "Request: write 5 brand-new hookVariations with different angles from the current ones. Keep every scene exactly as it is."
             : mode === "line"
-              ? `Request: rewrite ONLY scene ${index + 1} (${scenes[index]?.sectionType}, ${scenes[index]?.durationSeconds} s). Give exactly 3 different options in "options", each a voiceoverLine plus a short matching onScreenText (≤ ~8 words). Style: ${request}. Each must still fit between the scene before and after it, be speakable in ${scenes[index]?.durationSeconds} s, and differ clearly from the current line and from each other.`
+              ? `Request: rewrite ONLY scene ${index + 1} (${scenes[index]?.sectionType}, ${scenes[index]?.durationSeconds} s). Give exactly 5 different options in "options", each a voiceoverLine plus a short matching onScreenText (≤ ~8 words). Style: ${request}. Each must still fit between the scene before and after it, be speakable in ${scenes[index]?.durationSeconds} s, and differ clearly from the current line and from each other.`
               : `Request: ${request}`,
+          // Without this "make it shorter" could come back with the same number of words.
+          ...(mode === "edit" && /short|trim|cut|less|faster/i.test(request)
+            ? [`The voiceover is ${countWords(scenes.map((s) => s.voiceoverLine))} words now. If the request is to shorten it, use clearly fewer.`]
+            : []),
         ]),
   ].join("\n");
+
+  // Everything the creator told us: a claim that isn't in here was made up.
+  const source = [body.product, body.benefits, body.audience, request].map((v) => str(v, 1500)).join("\n");
 
   const limits = {
     limitMs: EDIT_LIMIT_MS,
@@ -155,9 +163,10 @@ export async function POST(req: Request) {
         const options = (Array.isArray(r.options) ? r.options : [])
           .map((o): Record<string, unknown> => (o && typeof o === "object" ? (o as Record<string, unknown>) : {}))
           .map((o) => ({ say: str(o.voiceoverLine, 400), text: str(o.onScreenText, 120) }))
-          .filter((o) => o.say)
-          .slice(0, 3);
-        return options.length ? { ok: true, options } : { ok: false, error: "The AI didn't come up with options. Please try again." };
+          .filter((o) => o.say);
+        const best = freshLines(options, (o) => `${o.say} \n ${o.text}`, [`${scenes[index].voiceoverLine} \n ${scenes[index].onScreenText}`], source)
+          .map((o) => ({ ...o, claims: madeUpClaims(`${o.say} \n ${o.text}`, source) }));
+        return best.length ? { ok: true, options: best } : { ok: false, error: "The AI didn't come up with options. Please try again." };
       },
     });
 
@@ -173,11 +182,14 @@ export async function POST(req: Request) {
       const r = (parsed ?? {}) as Record<string, unknown>;
       const next = readScenes(r.scenes);
       if (!next) return { ok: false, error: "The AI returned an incomplete script. Please try again." };
-      const hooks = (Array.isArray(r.hookVariations) ? r.hookVariations : []).map((h) => str(h, 300)).filter(Boolean).slice(0, 3);
+      const hooks = (Array.isArray(r.hookVariations) ? r.hookVariations : []).map((h) => str(h, 300)).filter(Boolean);
+      // New hooks also have to differ from the ones on screen.
+      const old = mode === "hooks" && Array.isArray(body.hooks) ? body.hooks.map((h) => str(h, 300)).filter(Boolean) : [];
+      const first = mode === "hooks" ? scenes[0].voiceoverLine : next[0].voiceoverLine;
       return {
         ok: true,
         summary: str(r.changeSummary, 240) || "Done.",
-        script: { title: str(r.title, 120) || str(body.title, 120), hookVariations: hooks, scenes: next },
+        script: { title: str(r.title, 120) || str(body.title, 120), hookVariations: freshLines(hooks, (h) => h, [first, ...old], source), scenes: next.map((s) => ({ ...s, claims: madeUpClaims(`${s.voiceoverLine} \n ${s.onScreenText}`, source) })) },
       };
     },
   });

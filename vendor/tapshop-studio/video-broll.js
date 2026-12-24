@@ -473,7 +473,19 @@ function arrange(list,tp){const story=list.filter(isStory);if(!story.length)retu
   const rest=list.filter(c=>!story.includes(c)),parts=rest.length?arrangeBase(rest,tp):tp.parts.map(()=>[]);
   for(const c of story)for(const [j,piece] of splitStory(c,tp))parts[j].push(piece);
   parts.forEach(p=>p.sort((a,b)=>a.n-b.n));return parts}
+// Clips where someone talks were filmed in the order the story is told, so they only move forward through its parts: the
+// best fit over all of them together, with a pull towards starting new parts and against skipping any. Pieces cut from one
+// recording with too few words to judge stay with the next piece of it that talks (else the one before).
+function inOrder(list,tp){const talk=list.filter(c=>c.talking&&c.words).sort((a,b)=>a.n-b.n),P=tp.parts.length;if(talk.length<2)return new Map();
+  const sc=talk.map(c=>scores(c,tp)),dp=talk.map(()=>Array(P).fill(-1e9)),from=talk.map(()=>Array(P).fill(-1));
+  for(let j=0;j<P;j++)dp[0][j]=sc[0][j]-.3*j;
+  for(let i=1;i<talk.length;i++)for(let j=0;j<P;j++){let best=dp[i-1][j],k=j;for(let q=0;q<j;q++){const v=dp[i-1][q]+.3-.3*(j-q-1);if(v>best){best=v;k=q}}dp[i][j]=best+sc[i][j];from[i][j]=k}
+  let j=0;const end=q=>dp.at(-1)[q]-.3*(P-1-q);for(let q=1;q<P;q++)if(end(q)>end(j))j=q;
+  const at=new Map();for(let i=talk.length-1;i>=0;i--){at.set(talk[i],j);j=from[i][j]}
+  for(const c of list)if(!at.has(c)){const kin=talk.filter(t=>t.asset===c.asset),next=kin.find(t=>t.n>c.n)||kin.at(-1);if(next)at.set(c,at.get(next))}
+  return at}
 function arrangeBase(list,tp){const n=tp.parts.length,parts=tp.parts.map(()=>[]),sc=list.map(c=>scores(c,tp)),used=new Set(),filled=new Set();
+  const told=inOrder(list,tp);list.forEach((c,i)=>{if(!told.has(c))return;const j=told.get(c);parts[j].push(c);used.add(i);filled.add(j)});
   const pairs=[];sc.forEach((row,i)=>row.forEach((s,j)=>pairs.push([s,i,j])));pairs.sort((a,b)=>b[0]-a[0]);
   for(const [,i,j] of pairs){if(used.has(i)||filled.has(j))continue;parts[j].push(list[i]);used.add(i);filled.add(j);if(filled.size===n||used.size===list.length)break}
   list.forEach((c,i)=>{if(used.has(i))return;let j=sc[i].indexOf(Math.max(...sc[i]));parts[j].push(c)});
@@ -580,8 +592,8 @@ async function analyse(){number();busy=true;stopped=false;
       c.seen=LOOKS.map(([,p])=>res.reduce((n,r)=>n+(r.find(x=>x.label===p)?.score||0),0)/res.length);
       status(`Listening to clip ${i+1} of ${items.length}…`);prog((i+.5)/items.length);
       let audio=await sound(c);if(stopped)return;
-      if(audio){let r=await ask({task:'hear',audio},dl,[audio.buffer]);if(stopped)return;let text=String(r.text||'').trim(),ts=r.chunks.map(x=>x.ts).filter(t=>t&&Number.isFinite(t[0]));
-        c.words=text;c.talking=text.split(/\s+/).filter(w=>/[a-z]/i.test(w)).length>=4;if(ts.length){c.speech=[ts[0][0],Math.max(...ts.map(t=>Number.isFinite(t[1])?t[1]:t[0]+1))]}}
+      if(audio){let r=await ask({task:'hear',audio},dl,[audio.buffer]);if(stopped)return;let text=window.veHeardText?veHeardText(r.text):String(r.text||'').trim(),ts=r.chunks.map(x=>x.ts).filter(t=>t&&Number.isFinite(t[0]));
+        c.words=text;c.talking=text.split(/\s+/).filter(w=>/[a-z]/i.test(w)).length>=4;if(text&&ts.length){c.speech=[ts[0][0],Math.max(...ts.map(t=>Number.isFinite(t[1])?t[1]:t[0]+1))]}}
       prog((i+1)/items.length)}}
   catch(x){failed=x}
   // Long clips: hear all of it and find its moments (the captions engine, separate from the clip reader above).

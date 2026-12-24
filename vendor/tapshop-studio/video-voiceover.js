@@ -237,7 +237,7 @@ async function use(){
   const at=+playhead.toFixed(2);snapshot();
   addTrack('audio');const t=extraTracks.at(-1);
   // Set before loading, so loadTrackMedia keeps them: no fades, and no ducking under its own voice.
-  Object.assign(t,{name:'🎙️ Voiceover',duck:false,fadeIn:0,fadeOut:0,voiceover:true,offset:at});targetTrack=t.id;
+  Object.assign(t,{name:'🎙️ Voiceover',duck:false,fadeIn:0,fadeOut:0,voiceover:true,script:S.scenes.map(s=>String(s.voiceoverLine||'').trim()).filter(Boolean).join('\n'),offset:at});targetTrack=t.id;
   // A voice has no steady beat; skip the tempo finder so it can't mistake one and drop the track from speech detection.
   const beat=window.veAutoBeat;window.veAutoBeat=null;
   try{await loadTrackMedia(S.take)}finally{window.veAutoBeat=beat}
@@ -317,7 +317,7 @@ async function askAI(mode,request,to){if(AI.busy||S.rec)return;if(!request){stat
   AI.busy=true;if(mode==='edit'){AI.log.push({me:1,text:request});chatPaint()}paint();const t0=Date.now();let chars=0,busyAI=false;const tick=()=>status(busyAI&&!chars?`The AI is busy, trying another one… ${Math.round((Date.now()-t0)/1000)} s`:`✨ ${mode==='write'?'Writing your script':'Changing your script'}… ${Math.round((Date.now()-t0)/1000)} s`);
   const timer=setInterval(tick,1000),ctl=new AbortController(),limit=setTimeout(()=>ctl.abort(),50000);tick();
   try{const st=styleOf(),body={mode,request,style:st[2],seconds:AI.len};
-    if(mode==='edit')body.scenes=S.scenes.map(x=>({sectionType:x.sectionType,durationSeconds:x.durationSeconds||3,visualDirection:'',voiceoverLine:x.voiceoverLine,onScreenText:x.onScreenText||''}));
+    if(mode==='edit')body.benefits=AI.topic;if(mode==='edit')body.scenes=S.scenes.map(x=>({sectionType:x.sectionType,durationSeconds:x.durationSeconds||3,visualDirection:'',voiceoverLine:x.voiceoverLine,onScreenText:x.onScreenText||''}));
     const res=await fetch('/api/edit-script',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify(body)});
     const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readNd(res,(ch,b)=>{chars=ch;busyAI=b;tick()}):await res.json().catch(()=>null);
     if(!data){status('The connection dropped before the AI finished. Please try again.');return}
@@ -325,7 +325,9 @@ async function askAI(mode,request,to){if(AI.busy||S.rec)return;if(!request){stat
     const old=S.scenes;AI.prev=old.length?old.map(x=>({...x})):null;if(to)AI.style=to;
     // Lines the creator typed keep their own labels ("Scene 2"); the AI's sections are named by type.
     setScenes(data.script.scenes.map((x,i)=>({sectionType:mode==='edit'&&old[i]&&/^Scene \d+$/.test(old[i].sectionType||'')?old[i].sectionType:x.sectionType,durationSeconds:x.durationSeconds,voiceoverLine:x.voiceoverLine,onScreenText:x.onScreenText})));
-    const said=data.summary||'Done.';AI.log.push({text:'✨ '+said});
+    const said=data.summary||'Done.',made=AI.topic?[...new Set(data.script.scenes.flatMap(x=>x.claims||[]))]:[];AI.log.push({text:'✨ '+said});
+    // Claims that weren't in the topic (src/lib/scriptChecks.ts).
+    if(made.length)AI.log.push({text:`⚠️ Check this: ${made.map(c=>`“${c}”`).join(', ')} wasn’t in what you told me. Keep it only if it’s true.`});
     if(mode==='write'){q('voEditWrap').open=false;q('voSet').open=true;q('voChatWrap').open=true}
     status(mode==='write'?'✨ Script ready. Change any line in ✏️ Edit script, or ask the AI below. Then tap ● Record.':'✨ '+said);
     try{localStorage.setItem('tapshop-vo-ai',JSON.stringify({style:AI.style,len:AI.len}))}catch{}}

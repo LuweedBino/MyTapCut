@@ -74,11 +74,13 @@ export interface ScriptScene {
   visualDirection: string;
   voiceoverLine: string;
   onScreenText: string;
+  /** Claims the creator never gave us (src/lib/scriptChecks.ts), for them to check. */
+  claims?: string[];
 }
 
 export interface GeneratedUGCScript {
   title: string;
-  hookVariations: string[]; // 3 alternative opening hook lines for A/B testing
+  hookVariations: string[]; // up to 3 alternative opening hook lines for A/B testing
   estimatedTotalSeconds: number;
   scenes: ScriptScene[];
 }
