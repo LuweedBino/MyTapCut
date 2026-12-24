@@ -419,7 +419,7 @@ async function writeScript(){if(busy)return;busy=true;paint();const b=S.brief,t0
     if(!data){status(res.status===504?'The AI took too long. Please try again.':'The connection dropped before the script finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn\'t write the script. Please try again.');return}
     const sc=data.script;S.title=sc.title||'';S.scenes=sc.scenes.map(scene);S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;
-    pickParts(true);files.clear();S.phone=null;S.dropTakes=[];PH.seen.clear();PH.open.clear();status('Script ready. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
+    S.sugg=null;S.lineUndo=null;pickParts(true);files.clear();S.phone=null;S.dropTakes=[];PH.seen.clear();PH.open.clear();status('Script ready. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
   catch(e){status(e?.name==='AbortError'?'The AI is very busy right now. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 // Phase 4: change the script by asking (or get 3 fresh hooks) through /api/edit-script. The scenes keep their

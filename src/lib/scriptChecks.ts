@@ -14,6 +14,8 @@ const PHRASES = [
   /\bwhile suppl(?:y|ies) lasts?\b|\blimited[- ](?:time|stock|edition|supply|quantit\w+)\b|\blast chance\b|\brunning out\b/gi,
   /\bonly (?:a few|\w+) left\b|\b(?:today|this week) only\b|\bends (?:today|tonight|soon)\b|\bback in stock\b/gi,
   /\bon sale\b|\bdiscount(?:ed|s)?\b|\bhalf off\b|\bprice drop\b|\blowest price\b|\bfree shipping\b/gi,
+  // How fast it works
+  /\bin (?:just |only |mere |under |about )*(?:a (?:few |couple of )?)?(?:seconds?|minutes?|days?|weeks?)\b|\binstant(?:ly)?\b|\bovernight\b/gi,
   // Proof
   /\bbest[- ]?sell(?:er|ers|ing)\b|\baward[- ]winning\b|\bclinically\b|\bscientifically\b|\bpatented\b|\bcertified\b|\bguaranteed?\b/gi,
   /\b(?:doctor|dermatologist|dentist|expert|trainer|vet)s?[- ](?:recommend(?:ed|s)?|approved|tested)\b|\bfda\b|\bnumber one (?:rated|selling|brand)\b/gi,
@@ -45,7 +47,8 @@ function sameLine(a: string, b: string) {
   const x = new Set(plain(a).split(" "));
   const y = new Set(plain(b).split(" "));
   const both = [...x].filter((w) => y.has(w)).length;
-  return both / (x.size + y.size - both) >= 0.75;
+  const short = Math.min(x.size, y.size);
+  return both / (x.size + y.size - both) >= 0.6 || (short >= 4 && both / short >= 0.8);
 }
 
 /** Up to `max` lines that differ from `taken` and from each other; ones with made-up claims only if nothing else is left. */
@@ -83,4 +86,4 @@ export const wordBudget = (seconds: number) => Math.round(seconds * 2.5);
 export const isTooLong = (lines: string[], seconds: number) => spokenSeconds(lines) > seconds * 1.12;
 
 /** The rule both script prompts share. */
-export const HONEST_RULE = `Never invent facts. If it isn't in the product details or the request, don't say it: no made-up numbers or times ("ten seconds"), prices, discounts, stock or deadlines ("before they sell out", "today only"), awards, certifications, reviews, materials or features (e.g. "dishwasher safe").`;
+export const HONEST_RULE = `Never invent facts. If it isn't in the product details or the request, don't say it: no made-up numbers, times or speed ("ten seconds", "in seconds", "instantly"), prices, discounts, stock or deadlines ("before they sell out", "today only"), awards, certifications, reviews, materials or features (e.g. "dishwasher safe").`;
