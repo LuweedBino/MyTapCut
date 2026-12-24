@@ -3,7 +3,7 @@ import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { FIRST_WORDS_MS, isBusyGeminiError, isPassingGeminiError, readGemini, WRITE_LIMIT_MS } from "@/lib/gemini";
-import { countWords, freshLines, HONEST_RULE, isTooLong, madeUpClaims, spokenSeconds, wordBudget } from "@/lib/scriptChecks";
+import { countWords, CTA_RULE, freshLines, HONEST_RULE, isTooLong, madeUpClaims, noCart, spokenSeconds, wordBudget } from "@/lib/scriptChecks";
 import {
   DURATIONS,
   FRAMEWORK_LABELS,
@@ -42,7 +42,7 @@ VOICE
 
 STRUCTURE
 - Scene 1 MUST be a "Hook" that lands in the first 3 seconds (durationSeconds <= 3). It must create curiosity, call out the viewer, or show a surprising visual. No intros, no "hey guys".
-- The final scene MUST be a "CTA" that is natural and specific (e.g. "tap the orange cart", "link's in my bio") — not pushy.
+- The final scene MUST be a "CTA" that is natural and specific (e.g. "tap the link to grab yours", "link's in my bio") — not pushy. ${CTA_RULE}
 - Scene durations must add up to the requested total duration (within ±2 seconds).
 - Voiceover lines must be speakable in their scene duration (~2.5 words per second max). The request gives a word limit for the whole script: count your words and stay under it.
 - onScreenText is a short caption overlay (max ~8 words). Use an empty string if none is needed.
@@ -173,7 +173,7 @@ function validateBody(
 }
 
 const PLATFORM_CTA: Record<NonNullable<GenerateScriptRequest["platform"]>, string> = {
-  tiktok: "TikTok (CTA can point to the orange cart / TikTok Shop)",
+  tiktok: "TikTok (CTA: tap the link / TikTok Shop)",
   shorts: "YouTube Shorts (CTA: link in the description or comments)",
   reels: "Instagram Reels (CTA: link in bio)",
   stories: "Instagram/Facebook Stories (CTA: tap the link sticker)",
@@ -228,15 +228,15 @@ function normalizeScript(raw: unknown, target: number, source: string): Generate
       sceneNumber: 0,
       sectionType: sc.sectionType as ScriptScene["sectionType"],
       durationSeconds: Math.max(1, Math.round(Number(sc.durationSeconds) || 1)),
-      visualDirection: sc.visualDirection.trim(),
-      voiceoverLine: sc.voiceoverLine.trim(),
-      onScreenText: typeof sc.onScreenText === "string" ? sc.onScreenText.trim() : "",
+      visualDirection: noCart(sc.visualDirection.trim()),
+      voiceoverLine: noCart(sc.voiceoverLine.trim()),
+      onScreenText: typeof sc.onScreenText === "string" ? noCart(sc.onScreenText.trim()) : "",
     });
   }
   scenes.forEach((s, i) => (s.sceneNumber = i + 1));
 
   const hooks = Array.isArray(r.hookVariations)
-    ? r.hookVariations.filter((h): h is string => typeof h === "string" && h.trim() !== "").map((h) => h.trim())
+    ? r.hookVariations.filter((h): h is string => typeof h === "string" && h.trim() !== "").map((h) => noCart(h.trim()))
     : [];
   scenes.forEach((s) => (s.claims = madeUpClaims(`${s.voiceoverLine} \n ${s.onScreenText}`, source)));
 

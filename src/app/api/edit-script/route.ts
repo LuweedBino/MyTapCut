@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
 import { EDIT_LIMIT_MS, FIRST_WORDS_MS, getGemini, streamGeminiJson } from "@/lib/gemini";
-import { countWords, freshLines, HONEST_RULE, madeUpClaims, wordBudget } from "@/lib/scriptChecks";
+import { countWords, CTA_RULE, freshLines, HONEST_RULE, madeUpClaims, noCart, wordBudget } from "@/lib/scriptChecks";
 import { SECTION_TYPES, TONES } from "@/types/script";
 
 export const runtime = "nodejs";
@@ -21,6 +21,7 @@ const SYSTEM_INSTRUCTION = `You edit short UGC video scripts for creators. You g
 - Change only what the request asks for; keep every other scene's words as they are.
 - Keep the creator's voice: first person, casual, contractions, short sentences. Never sound like an ad. Banned: "game-changer", "revolutionary", "elevate", "unlock", "seamless", "must-have".
 - ${HONEST_RULE}
+- ${CTA_RULE}
 - Scene 1 stays the Hook (≤3 s) and the last scene stays the CTA, unless the request says otherwise.
 - Voiceover lines must be speakable in their scene's seconds (~2.5 words per second). onScreenText stays short (≤ ~8 words).
 - hookVariations: exactly 5 opening lines with different angles (curiosity, pain call-out, bold statement, question); each can replace scene 1's voiceover, and none may repeat or reword it. When asked for new hooks, make all 5 fresh and different from the current ones and from scene 1.
@@ -84,9 +85,9 @@ function readScenes(v: unknown): Scene[] | null {
     out.push({
       sectionType: SECTION_TYPES.includes(x.sectionType as never) ? String(x.sectionType) : "Demo/Solution",
       durationSeconds: Math.max(1, Math.min(60, Math.round(Number(x.durationSeconds) || 3))),
-      visualDirection: str(x.visualDirection, 400),
-      voiceoverLine: str(x.voiceoverLine, 400),
-      onScreenText: str(x.onScreenText, 120),
+      visualDirection: noCart(str(x.visualDirection, 400)),
+      voiceoverLine: noCart(str(x.voiceoverLine, 400)),
+      onScreenText: noCart(str(x.onScreenText, 120)),
     });
   }
   return out;
@@ -162,7 +163,7 @@ export async function POST(req: Request) {
         const r = (parsed ?? {}) as Record<string, unknown>;
         const options = (Array.isArray(r.options) ? r.options : [])
           .map((o): Record<string, unknown> => (o && typeof o === "object" ? (o as Record<string, unknown>) : {}))
-          .map((o) => ({ say: str(o.voiceoverLine, 400), text: str(o.onScreenText, 120) }))
+          .map((o) => ({ say: noCart(str(o.voiceoverLine, 400)), text: noCart(str(o.onScreenText, 120)) }))
           .filter((o) => o.say);
         const best = freshLines(options, (o) => `${o.say} \n ${o.text}`, [`${scenes[index].voiceoverLine} \n ${scenes[index].onScreenText}`], source)
           .map((o) => ({ ...o, claims: madeUpClaims(`${o.say} \n ${o.text}`, source) }));
@@ -182,7 +183,7 @@ export async function POST(req: Request) {
       const r = (parsed ?? {}) as Record<string, unknown>;
       const next = readScenes(r.scenes);
       if (!next) return { ok: false, error: "The AI returned an incomplete script. Please try again." };
-      const hooks = (Array.isArray(r.hookVariations) ? r.hookVariations : []).map((h) => str(h, 300)).filter(Boolean);
+      const hooks = (Array.isArray(r.hookVariations) ? r.hookVariations : []).map((h) => noCart(str(h, 300))).filter(Boolean);
       // New hooks also have to differ from the ones on screen.
       const old = mode === "hooks" && Array.isArray(body.hooks) ? body.hooks.map((h) => str(h, 300)).filter(Boolean) : [];
       const first = mode === "hooks" ? scenes[0].voiceoverLine : next[0].voiceoverLine;
