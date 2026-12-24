@@ -41,6 +41,10 @@ async function open(id){let rec=await req((await store('projects')).get(id));if(
   await veNewProject();toast('Opening '+rec.name+'…');let files={};
   for(let m of await req((await store('media')).index('project').getAll(IDBKeyRange.only(id))))files[m.key]=new File([m.blob],m.name||'media',{type:m.type||m.blob.type});
   await fill(rec,files);projId=id;lastSig=JSON.stringify(capture());toast('Opened '+rec.name+'.')}
+// For Build My Video's hook versions: store what's on the timeline now (resolves to its id, or null when it couldn't be stored),
+// and open a stored one again (true once it's on the timeline).
+window.veSaveVideo=async function(){for(let i=0;saving&&i<400;i++)await new Promise(r=>setTimeout(r,50));if(saving||exporting||empty())return null;lastSig='';await save(true);return lastSig?projId:null};
+window.veOpenSaved=async function(id){if(id!==projId||empty())await open(id);return projId===id&&!empty()};
 // Puts a saved project on the timeline. rec.id is the prefix of its media keys in files.
 async function fill(rec,files){let st=rec.state,id=rec.id;
   $('aspect').value=st.aspect||'16:9';setAspect();$('projectName').value=st.name||rec.name;

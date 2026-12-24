@@ -86,15 +86,55 @@ const sayTime=t=>{t=String(t||'').trim();if(!t)return 0;const n=t.split(/\s+/).r
 const readTime=t=>{const n=String(t||'').split(/\s+/).filter(Boolean).length;return n?n/3.3+1.2:0};
 function fitSecs(x,mode){const v=(mode||(typeof S!=="undefined"&&S?S.scriptMode:"ai"))!=='none'&&sayTime(x.say)||readTime(x.text)||3;return Math.min(60,Math.max(1.5,Math.ceil(v*2)/2))}
 const fresh=()=>({order:2,step:0,max:0,brief:{product:'',benefits:'',audience:'',platform:'tiktok',length:30,tone:'Casual & Authentic'},
-  story:'AUTO',group:'',scriptMode:'ai',ownLines:'',title:'',hookOptions:[],hook:0,scenes:[],
+  story:'AUTO',group:'',scriptMode:'ai',ownLines:'',title:'',hookOptions:[],hook:0,extra:[],scenes:[],
   footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0,fit:1,mix:1});
 let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.mix)o.mix=0;if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
-const files=new Map();let take=null,busy=false,musicPlayer=null;
+const files=new Map(),hookTakes=new Map();let take=null,busy=false,musicPlayer=null;
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},300)};
 const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:null,claims:x.claims?.length?x.claims:undefined};n.secs=fitSecs(n);return n};
 // Something the AI claimed that isn't in the product details (found by src/lib/scriptChecks.ts); gone once the line is changed.
 const claimNote=x=>x.claims?.length?`<p class="ag-claim" role="note">⚠️ Check this: ${x.claims.map(c=>`“${esc(c)}”`).join(', ')} isn't in your product details. Keep it only if it's true.</p>`:'';
-const refit=(i,live)=>{const x=S.scenes[i];if(!x||x.own)return;x.secs=fitSecs(x);if(live){const el=body.querySelector(`input[data-k="secs"][data-i="${i}"]`),t=document.getElementById('agTotal');if(el&&document.activeElement!==el)el.value=x.secs;if(t)t.innerHTML=totalLen()}};
+// One video, up to 3 hooks. Scene 1 is Hook A; S.extra holds the other openings ({id, opt, say, text, secs}, opt = its place
+// in S.hookOptions). Everything keyed by scene (files, data-i, the phone's QR codes) uses the scene's number, or the extra
+// hook's id ('h…'), so the rest of the video is written, filmed and said only once. build() makes one video per hook.
+const MAX_HOOKS=3,isH=k=>typeof k==='string'&&k[0]==='h',keyOf=v=>/^h/.test(v)?v:+v;
+const hookAt=k=>S.extra.find(x=>x.id===k),itemAt=k=>isH(k)?hookAt(k):S.scenes[k];
+const sceneAt=k=>{if(!isH(k))return S.scenes[k];const x=hookAt(k);return x&&{...S.scenes[0],...x,shot:'A new opening that looks different from Hook A',type:'Hook'}};
+const hookName=k=>'Hook '+'ABC'[isH(k)?S.extra.findIndex(x=>x.id===k)+1:0];
+const isHook=k=>isH(k)||k===0&&S.extra.length>0,sceneName=k=>isHook(k)?hookName(k):'scene '+(k+1),sceneTag=k=>isHook(k)?'🎣 '+hookName(k):`${k+1} · ${esc(S.scenes[k].type)}`;
+// Filming order: every hook first, then the scenes they share.
+const allKeys=()=>S.scenes.length?[0,...S.extra.map(x=>x.id),...S.scenes.map((s,i)=>i).slice(1)]:[];
+// Reading order (teleprompter and phone): the whole script, then the extra hooks.
+const readList=()=>[...S.scenes.map((s,i)=>({key:i,say:s.say})),...S.extra.map(x=>({key:x.id,say:x.say}))];
+const shortText=l=>{const w=String(l||'').trim().split(/\s+/).filter(Boolean),c=String(l||'').split(/[,.!?;:—]/)[0].trim(),n=c.split(/\s+/).length;
+  return w.length<=7?w.join(' ').replace(/\.$/,''):n>1&&n<=7?c:w.slice(0,6).join(' ')+'…'};
+function setOptions(list){S.hookOptions=[S.scenes[0]?.say||'',...S.extra.map(x=>x.say),...(list||[]).filter(h=>h&&!S.extra.some(x=>x.say===h))];S.hook=0;S.extra.forEach((x,j)=>{x.opt=j+1})}
+function addHook(opt,say){const x={id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),opt,say,text:shortText(say),secs:3,claims:S.optClaims?.[say],vk:take?.list?.find(y=>(y.key===0||isH(y.key))&&y.say===say)?.key};x.secs=fitSecs(x);S.extra.push(x);
+  status(`🎣 Added as ${hookName(x.id)}. You'll get ${S.extra.length+1} videos. Tap it again to take it out.`);return x}
+// Takes a hook out (0 = Hook A: the next hook moves up into scene 1). Asks first when something was filmed or recorded for it.
+function dropHook(k){const n=hookName(k),had=(files.get(k)||[]).length;if(had&&!confirm(`Take out ${n}? What you filmed just for it goes too.`))return;
+  (files.get(k)||[]).forEach(dropTake);files.delete(k);let x=hookAt(k);
+  if(!isH(k)){x=S.extra[0];const s=S.scenes[0];if(s.claims)S.optClaims={...S.optClaims,[s.say]:s.claims};S.hook=x.opt;s.say=x.say;s.text=x.text;s.claims=x.claims;s.vk=vkOf(x.id);delete s.own;refit(0);
+    if(files.has(x.id)){files.set(0,files.get(x.id));files.delete(x.id)}}
+  S.extra=S.extra.filter(y=>y!==x);S.lineUndo=null;
+  status(S.extra.length?`${n} is out. You'll get ${S.extra.length+1} videos.`:`${n} is out. You'll get one video.`)}
+function tapHook(i){if(i===S.hook){if(S.extra.length)dropHook(0);else status('This is your opening line now. Tap another one to get a second video.');return}
+  const x=S.extra.find(y=>y.opt===i);if(x)return dropHook(x.id);
+  if(S.extra.length>=MAX_HOOKS-1)return status('That\'s 3 hooks, the most for one video. Tap a picked one to take it out first.');addHook(i,S.hookOptions[i])}
+function ownHook(){if(S.extra.length>=MAX_HOOKS-1)return status('That\'s 3 hooks, the most for one video. Tap a picked one to take it out first.');
+  if(!S.hookOptions.length){S.hookOptions=[S.scenes[0]?.say||''];S.hook=0}S.hookOptions.push('');const x=addHook(S.hookOptions.length-1,'');save();paint();
+  const el=body.querySelector(`[data-i="${x.id}"]`);el?.scrollIntoView({block:'center'});el?.focus();status(`Write ${hookName(x.id)}, then tap Next.`)}
+// Where a hook's voice is: under its own key, or (vk) the key it was recorded with, when hooks swapped places since.
+const vkOf=k=>itemAt(k)?.vk??k,noVk=()=>{for(const x of [...S.scenes,...S.extra])delete x.vk};
+const hasVoice=id=>{const v=vkOf(id);if(hookTakes.has(v))return true;const j=(take?.list||[]).findIndex(x=>x.key===v);return j>=0&&take.marks?.[j]!=null};
+// What still keeps the extra hooks from being built, as {step, msg}, or null.
+function hookGap(step){for(const x of S.extra){const n=hookName(x.id),none=S.scriptMode==='none';
+    if(!(none?x.text:x.say).trim())return {step:'script',msg:`Write ${none?'the words for':'a line for'} ${n}, or take it out.`};
+    if(step==='script')continue;
+    if(S.voice==='record'&&take&&!hasVoice(x.id))return {step:'voice',msg:`${n} isn't recorded yet. Tap Record next to it.`};
+    if(step==='voice')continue;
+    if(S.voice==='talking'&&(files.get(0)||[]).length&&!(files.get(x.id)||[]).length)return {step:'footage',msg:`Film ${n} first, or take it out in the Script step.`}}return null}
+const refit=(i,live)=>{const x=itemAt(i);if(!x||x.own)return;x.secs=fitSecs(x);if(live){const el=body.querySelector(`input[data-k="secs"][data-i="${i}"]`),t=document.getElementById('agTotal');if(el&&document.activeElement!==el)el.value=x.secs;if(t)t.innerHTML=totalLen()}};
 // ✨ Pick for me: an animation and a sound effect for every scene, chosen at random from the ones that suit its type
 // (MIX), or the calm ones for a calm video. Words on the scene can call for a sound (CUES, about half the time). Nothing
 // repeats inside a video while there's something unused left, and the last few picks for each type (remembered on
@@ -206,6 +246,8 @@ css.textContent=`#agDialog{width:min(720px,96vw);padding:14px 16px}
 .ag-fxpill{display:inline-block;margin:6px 0 0;padding:4px 10px;border-radius:999px;background:#ff3ea51f;color:#ff3ea5;font-size:12px;font-weight:700}
 .ag-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.ag-row2.ag-one{grid-template-columns:1fr}.ag-row2 button{min-height:46px;border-radius:12px!important;font-weight:700}
 .ag-note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#8881;font-size:13px;line-height:1.45;opacity:.9}
+#agHooks .ag-btns button{min-height:44px}.ag-hookrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #8883;font-size:14px}.ag-hookrow>div{flex:1;min-width:0}.ag-hookrow small{display:block;opacity:.7;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-hookrow button{min-height:44px;border-radius:12px!important}
+.ag-vid{border:1px solid #8884;border-radius:14px;padding:12px;margin:10px 0;text-align:left}.ag-vid b.ag-vn{font-size:15px;margin:0 0 2px}.ag-vid p{margin:0;font-size:13px;line-height:1.45;opacity:.8}
 .ag-dim{font-size:12px;opacity:.6;font-weight:400}.ag-sec .ag-cards{margin:0}.ag-sec .ag-check{margin:2px 0 4px}.ag-sec label.ag-f{margin-bottom:0}
 .ag-check{display:flex!important;align-items:center;gap:8px;font-size:14px;margin:10px 0}.ag-check input{width:20px;height:20px;flex:none}
 .ag-sum{margin:6px 0;padding-left:18px;line-height:1.7}.ag-done{text-align:center;padding:24px 8px}.ag-done b{display:block;font-size:22px;margin-bottom:6px}
@@ -244,6 +286,8 @@ const EXAMPLES={
   'Social Proof':[['Scroll through real reviews or messages on your phone screen','Show {P} being used at home: on the shelf, in your bag, every day'],['Say it like a friend sharing a real result, with a smile','Point at {P} and say your line with total confidence']],
   'CTA':[['Hold {P} toward the camera, then point down to the cart or link','End on {P} sitting nicely in the frame, with space for the words'],['Smile, point down at the link and say your line clearly','Hold {P} next to your face, nod and say your line']]};
 const example=(s,i)=>{const t=EXAMPLES[s.type]||EXAMPLES['Demo/Solution'],l=t[S.voice==='talking'?1:0][i%2],p=(S.brief.product||'').trim();return l.replace(/\{P\}/g,p||'it')};
+// Voice step: every extra hook with whether it's recorded, and a button to record just that one.
+const hookRows=()=>S.extra.map(x=>{const n=hookName(x.id),ok=hasVoice(x.id),own=hookTakes.get(vkOf(x.id));return `<div class="ag-hookrow"><div><b>${ok?'✅':'🎣'} ${n}</b><small>${esc(x.say)}</small>${own?`<audio controls src="${esc(own.url)}" class="ag-audio"></audio>`:''}</div><button type="button" class="${ok?'':'primary'}" data-act="recHook" data-i="${x.id}">${ok?'↺ Redo':'🎙️ Record'}</button></div>`}).join('');
 const VIEWS={
 about(){const b=S.brief;return `<h3>Tell me about it</h3><p class="ag-help">What are you making a video for? Only use claims the brand approved.</p>
   <label class="ag-f">Product name *<input data-k="brief.product" maxlength="120" value="${esc(b.product)}" placeholder="e.g. GlowDrop Vitamin C Serum"></label>
@@ -274,23 +318,27 @@ script(){const m=S.scriptMode,n=S.scenes.length;
     ${m==='none'?'':`<label class="ag-fl">🗣️ What you say<textarea data-k="say" data-i="${i}" rows="2">${esc(s.say)}</textarea></label>`}
     <label class="ag-fl">🔤 Words on screen<input data-k="text" data-i="${i}" maxlength="120" value="${esc(s.text)}"></label>${claimNote(s)}${lineAI(i)}</div>`).join('')+
   `<div class="ag-btns ag-addrow"><button type="button" data-act="addScene">＋ Add a scene</button></div></section>`;
-  h+=`<section class="ag-sec ag-opt"><div class="ag-sh"><span class="ag-num">3</span><b>Extra AI help</b><span class="ag-sum">optional</span></div>`;
-  if(m!=='none'){const cur=S.hook?'Hook '+String.fromCharCode(64+S.hook):'Original';
-    h+=`<details class="ag-fold" data-fold="hook" ${UI.hook?'open':''}><summary>🎣 Try a different hook <small>Now using: ${cur}</small></summary><p class="ag-help">The first line decides if people keep watching. Tap the one you like best; it becomes scene 1.</p>`;
-    if(S.hookOptions.length>1)h+=`<div class="ag-cards ag-hooks">${S.hookOptions.map((o,i)=>card('hook',i,S.hook===i,i?'Hook '+String.fromCharCode(64+i):'Original',esc(o))).join('')}</div>`;
-    h+=`<div class="ag-btns"><button type="button" data-act="newHooks" ${busy?'disabled':''}>↻ 3 new hooks</button></div></details>`}
+  {const c=1+S.extra.length,none=m==='none';
+    h+=`<section class="ag-sec" id="agHooks"><div class="ag-sh"><span class="ag-num">3</span><b>🎣 One video, 3 hooks</b><span class="ag-sum">${c>1?`<b>${c} videos</b>`:'optional'}</span></div>
+    <p class="ag-help">Your hook is how the video starts. ${none?'Add':'Pick'} up to 3 and you get <b>a finished video for each one</b>. Everything after the hook you film just once.</p>`;
+    if(!none&&S.hookOptions.length>1)h+=`<div class="ag-cards ag-hooks">${S.hookOptions.map((o,i)=>{if(!o)return '';const x=S.extra.find(y=>y.opt===i),on=i===S.hook||!!x;return card('hook',i,on,on?(i===S.hook?'Hook A':hookName(x.id)):'＋ Add this hook',esc(o))}).join('')}</div>`;
+    h+=S.extra.map(x=>`<div class="ag-scene ag-sc"><div class="ag-sch"><span class="ag-type t-hook">🎣 ${hookName(x.id)}</span><button type="button" class="ag-rm" style="margin-left:auto;min-width:44px;min-height:44px" data-act="dropHook" data-i="${x.id}" aria-label="Take out ${hookName(x.id)}" title="Take this hook out">🗑</button></div>
+      ${none?'':`<label class="ag-fl">🗣️ What you say<textarea data-k="say" data-i="${x.id}" rows="2" maxlength="300">${esc(x.say)}</textarea></label>`}
+      <label class="ag-fl">🔤 Words on screen<input data-k="text" data-i="${x.id}" maxlength="120" value="${esc(x.text)}"></label>${claimNote(x)}</div>`).join('');
+    h+=`<div class="ag-btns">${none?'':`<button type="button" data-act="newHooks" ${busy?'disabled':''}>↻ 3 new hooks</button>`}${c<MAX_HOOKS?`<button type="button" data-act="ownHook">✏️ Write my own</button>`:''}</div></section>`}
+  h+=`<section class="ag-sec ag-opt"><div class="ag-sh"><span class="ag-num">4</span><b>Extra AI help</b><span class="ag-sum">optional</span></div>`;
   h+=`<details class="ag-fold" data-fold="ask" ${UI.ask||S.prev?'open':''}><summary>💬 Change the whole script <small>Tell the AI what to change</small></summary><p class="ag-help">Like you'd tell a friend. It keeps everything else.</p>
     <div class="ag-chips">${ASKS.map(a=>`<button type="button" data-act="ask" data-v="${esc(a)}" ${busy?'disabled':''}>${esc(a)}</button>`).join('')}</div>
     <label class="ag-f"><textarea data-k="ask" rows="2" maxlength="500" placeholder="e.g. make it funnier, or mention it's dishwasher safe">${esc(S.ask||'')}</textarea></label>
     <div class="ag-btns"><button type="button" class="primary" data-act="askGo" ${busy?'disabled':''}>✨ Change it</button>${S.prev?`<button type="button" data-act="undoAsk" ${busy?'disabled':''}>↩ Undo last change</button>`:''}</div></details></section>`;
   return h},
 footage(){let h=`<div class="ag-shotlist"><b>🎬 Your shot list</b><span>Film scene by scene with shot ideas and use scripts as guides every step of the way.${phoneOK()?' 📱 Rather use your phone? Tap <b>Film on my phone</b> under a scene and scan the QR code.':''}</span></div>`+totalMeter();if(phoneOK())phoneStart();
-  const nextI=S.scenes.findIndex((s,i)=>!(files.get(i)||[]).length);
-  h+=S.scenes.map((s,i)=>{const fl=files.get(i)||[];return `<div class="ag-scene${i===nextI?' next':''}"><div class="ag-tag"><span>${i+1} · ${esc(s.type)}${i===nextI?' · next to film':''}</span></div>
+  const keys=allKeys(),talk=S.voice==='talking',nextI=keys.find(k=>!(files.get(k)||[]).length&&(!isH(k)||talk));
+  h+=keys.map((i,n)=>{const s=sceneAt(i),fl=files.get(i)||[];return `<div class="ag-scene${i===nextI?' next':''}"><div class="ag-tag"><span>${sceneTag(i)}${i===nextI?' · next to film':''}</span></div>
     <p class="ag-shot">🎥 <b>Shot idea:</b> ${esc(s.shot||'Anything that shows: '+(s.text||s.say))}</p>
-    <p class="ag-ex">💡 <b>Example:</b> ${esc(example(s,i))}</p>
+    <p class="ag-ex">💡 <b>Example:</b> ${esc(example(s,n))}</p>
     <p class="ag-need">⏱️ <b>About ${filmSecs(s)} seconds</b> ${S.voice==='talking'?'· say your line in one take, with a breath before and after':'· a little extra is fine, we trim it to fit'}</p>
-    ${filmed(fl,filmSecs(s))}
+    ${isH(i)&&!fl.length?`<p class="ag-help">${talk?`Say this opening on camera, just like Hook A.`:`Want a different start? Film one. If you skip it, ${hookName(i)} starts with Hook A's clip.`}</p>`:''}${filmed(fl,filmSecs(s))}
     ${fl.map((x,j)=>`<div class="ag-clip"><div class="ag-clipname">🎞️ <span>${esc(x.name)}</span>${clipDur(x)?`<em>${fmtS(clipDur(x))}</em>`:''}</div><div class="ag-clipbtns">${window.VideoCamera?`<button type="button" data-act="retake" data-i="${i}" data-j="${j}" aria-label="Retake this clip">↺ Retake</button>`:''}<button type="button" data-act="rmFile" data-i="${i}" data-j="${j}" aria-label="Remove this clip">✕ Remove</button></div></div>`).join('')}
     <button type="button" class="ag-action" data-act="${touch()?'filmLine':'film'}" data-i="${i}" style="${fl.length?'background:transparent!important;color:#ec4899!important;border:2px solid #ec4899!important;box-shadow:none':'background:linear-gradient(135deg,#ec4899,#f43f5e)!important;color:#fff!important;border:none!important'}">${fl.length?(isFull(fl,filmSecs(s))?'🎬 Bonus take':'🎬 Film more'):'🎬 Lights, camera, action!'}</button>${phoneBox(i)}</div>`}).join('');
   return h},
@@ -300,12 +348,12 @@ voice(){const v=S.voice,none=S.scriptMode==='none';
   h+=sec(1,'How you\'ll be heard',`<div class="ag-cards">${card('voice','record',v==='record','🎙️ Record a voiceover','With a teleprompter')}${card('voice','talking',v==='talking','🗣️ I\'ll talk while I film','Use the sound from my filming')}${card('voice','none',v==='none','🔇 No voice','Music and text only')}</div>`);
   let n=2;
   if(v==='record')h+=sec(n++,'Your voiceover',take
-    ?`<div class="ag-take"><span class="ag-ok">✓</span><div><b>Voiceover ready</b><small>${take.dur.toFixed(1)} s · scenes line up with when you said them</small></div></div>
+    ?`<div class="ag-take"><span class="ag-ok">✓</span><div><b>Voiceover ready</b><small>${take.dur.toFixed(1)} s · ${take.list?.some(x=>isH(x.key))?'we split it into your videos for you':'scenes line up with when you said them'}</small></div></div>
       <audio controls src="${esc(take.url)}" class="ag-audio"></audio>
       ${take.fx?`<p class="ag-fxpill">🎚️ ${esc(fxLabel(take.fx))}</p>`:''}
       <div class="ag-row2">${window.veVoiceStudio?`<button type="button" class="primary" data-act="voiceFx">🎚️ Edit my voice</button>`:''}<button type="button" data-act="record">↺ Record again</button></div>${voicePhoneBox()}
-      ${window.veVoiceStudio&&!take.fx?`<p class="ag-note">🎚️ <b>Edit my voice</b> removes fan and AC noise and adds effects like podcast, reverb or echo. You can listen before you keep it.</p>`:''}`
-    :`<p class="ag-help ag-tip">👇 Tap <b>Open the teleprompter</b> to record. Your script scrolls on screen while you read it out loud.</p><div class="ag-row2 ag-one"><button type="button" class="primary" data-act="record">🎙️ Open the teleprompter</button></div>${voicePhoneBox()}`);
+      ${window.veVoiceStudio&&!take.fx?`<p class="ag-note">🎚️ <b>Edit my voice</b> removes fan and AC noise and adds effects like podcast, reverb or echo. You can listen before you keep it.</p>`:''}${hookRows()}`
+    :`<p class="ag-help ag-tip">👇 Tap <b>Open the teleprompter</b> to record. Your script scrolls on screen while you read it out loud.${S.extra.length?` ${S.extra.map(x=>hookName(x.id)).join(' and ')} ${S.extra.length>1?'come':'comes'} right after your script, so you record everything in one go.`:''}</p><div class="ag-row2 ag-one"><button type="button" class="primary" data-act="record">🎙️ Open the teleprompter</button></div>${voicePhoneBox()}`);
   if(v==='record'&&phoneOK())phoneStart();
   if(v!=='none')h+=sec(n,'Captions',`<label class="ag-check"><input type="checkbox" data-k="captions" ${S.captions?'checked':''}> ✨ Auto captions <small class="ag-dim">words appear as you speak</small></label>${S.captions?`<label class="ag-f">Caption style<select data-k="capStyle">${opts(CAPS,S.capStyle)}</select></label>`:''}`);
   return h},
@@ -314,17 +362,21 @@ parts(){const sx=[['','None'],...sfxList().map(([k,e,n])=>[k,e+' '+n])],an=anims
   return `<h3>🎨 Text, graphics + sounds</h3><p class="ag-help">This step adds the fun stuff on top of your video: words on screen, emoji, call-to-action buttons (like “Shop now”), animations, sound effects and music. Tap ✨ Pick for me, or choose each part yourself. 🎲 Surprise me gives every part its own eye-catching style. You can change anything later in the editor.</p>
   <div class="ag-btns"><button type="button" data-act="pick">✨ Pick for me</button></div>
   ${hasBrand()?`<label class="ag-check"><input type="checkbox" data-k="brand" ${S.brand?'checked':''}> ★ Use my brand kit (fonts and colours)</label>`:''}
-  ${S.scenes.map((s,i)=>`<div class="ag-scene"><div class="ag-tag"><span>${i+1} · ${esc(s.type)}</span></div>
+  ${S.scenes.map((s,i)=>`<div class="ag-scene"><div class="ag-tag"><span>${sceneTag(i)}</span></div>
     <label>Words on screen<input data-k="text" data-i="${i}" maxlength="120" value="${esc(s.text)}" placeholder="Leave empty for no text"></label>
     <div class="ag-row"><label>Look<select data-k="look" data-i="${i}">${opts([['','🎲 Surprise me'],...Object.entries(TLOOKS).map(([k,[n]])=>[k,n])],s.look||'')}</select></label>
     <label>Animation<select data-k="anim" data-i="${i}">${opts(an,s.anim||'fade')}</select></label>
     <label>Sound effect<select data-k="sfx" data-i="${i}">${opts(sx,s.sfx)}</select></label><button type="button" data-act="sfxPlay" data-i="${i}" aria-label="Play sound">▶</button></div></div>`).join('')}
+  ${S.extra.map(x=>`<div class="ag-scene"><div class="ag-tag"><span>${sceneTag(x.id)}</span></div><label>Words on screen<input data-k="text" data-i="${x.id}" maxlength="120" value="${esc(x.text)}"></label><p class="ag-help" style="margin:6px 0 0">Same look, animation and sound as Hook A.</p></div>`).join('')}
   <div class="ag-g">Music</div><div class="ag-row" style="display:flex;gap:8px;align-items:center"><select data-k="music" style="flex:1">${opts(music,S.music)}</select><button type="button" data-act="musicPlay" aria-label="Listen">▶ Listen</button></div>`},
 build(){const st=STORIES.find(s=>s[0]===S.story);
+  if(S.built&&S.videos?.length>1)return `<div class="ag-done"><b>🎉 Your ${S.videos.length} videos are ready!</b><p class="ag-help">Same video, different start. You'll also find them under ⌂ Start → Recent videos, and you can still change anything.</p></div>
+  ${S.videos.map(v=>`<div class="ag-vid"><b class="ag-vn">🎣 ${esc(v.name)} · ${fmtS(v.len)}</b><p>${esc(v.line)}</p><div class="ag-row2"><button type="button" class="primary" data-act="watchVid" data-v="${esc(v.id)}">▶ Watch</button><button type="button" data-act="editVid" data-v="${esc(v.id)}">✏️ Edit</button></div></div>`).join('')}
+  <div class="ag-row2"><button type="button" class="primary" data-act="saveAll">💾 Save all ${S.videos.length}</button><button type="button" data-act="restart">🪄 Make another</button></div>${statTiles(true)}`;
   if(S.built)return `<div class="ag-done"><b>🎉 Your video is ready!</b><p class="ag-help">It's in the editor now: every clip, word, sound and caption can still be changed.</p>
   ${statTiles(true)}
   <div class="ag-btns" style="justify-content:center"><button type="button" class="primary" data-act="watch">▶ Watch it</button><button type="button" data-act="edit">✏️ Edit it</button><button type="button" data-act="restart">🪄 Make another</button></div></div>`;
-  return `<h3>Ready to build</h3><p class="ag-help"><b style="color:#ff3ea5">${esc(S.brief.product)}</b> · ${esc(st?st[2]:S.story)}. Here's what goes into your video:</p>
+  return `<h3>Ready to build</h3><p class="ag-help"><b style="color:#ff3ea5">${esc(S.brief.product)}</b> · ${esc(st?st[2]:S.story)}. Here's what goes into your video:</p>${S.extra.length?`<p class="ag-note">🎣 You'll get <b>${S.extra.length+1} videos</b>: ${[0,...S.extra.map(x=>x.id)].map(hookName).join(', ')}. Each has its own start, captions and music.</p>`:''}
   ${statTiles(false)}
   <p class="ag-help">If you already have a video open, it's kept in Recent videos.</p>`}};
 
@@ -335,13 +387,14 @@ build(){const st=STORIES.find(s=>s[0]===S.story);
 // brings back the others but not those.
 const PH={open:new Set(),vo:false,seen:new Set(),sig:'',busy:null,err:''};
 const phoneOK=()=>hasVault()&&!touch()&&typeof fetch==='function';
-function phoneScenes(){const talk=S.voice==='talking';return S.scenes.map(s=>({label:String(s.type||'').slice(0,80),line:(talk?(s.say||s.text):(s.shot||'Anything that shows: '+(s.text||s.say)))||'',say:talk?'':(s.say||''),shot:s.shot||'',secs:filmSecs(s),talk,vline:String(s.say||'').slice(0,600),vsecs:Math.min(60,+s.secs||0)}))}
-function phoneStart(){const sc=phoneScenes(),sig=JSON.stringify(sc),p=S.phone;
+function phoneScenes(){const talk=S.voice==='talking';return readList().map(({key})=>[key,sceneAt(key)]).map(([k,s])=>({label:isHook(k)?hookName(k):String(s.type||'').slice(0,80),line:(talk?(s.say||s.text):(s.shot||'Anything that shows: '+(s.text||s.say)))||'',say:talk?'':(s.say||''),shot:s.shot||'',secs:filmSecs(s),talk,vline:String(s.say||'').slice(0,600),vsecs:Math.min(60,+s.secs||0)}))}
+const phoneIdx=k=>isH(k)?S.scenes.length+S.extra.findIndex(x=>x.id===k):k;
+function phoneStart(){const sc=phoneScenes(),list=readList(),sig=JSON.stringify(sc),p=S.phone;
   if(PH.busy||!sc.length||(p&&p.id&&PH.sig===sig&&Date.parse(p.exp)-Date.now()>15*60e3))return;
   PH.busy=fetch('/api/phone-film',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p?.id,scenes:sc.map(x=>({...x,line:x.line.slice(0,600),say:x.say.slice(0,600),shot:x.shot.slice(0,600)}))})})
-    .then(r=>r.ok?r.json():Promise.reject()).then(d=>{const fresh=d.id!==p?.id;S.phone={id:d.id,exp:d.expiresAt};PH.sig=sig;PH.err='';save();if(fresh&&(PH.open.size||PH.vo))repaintFootage()})
+    .then(r=>r.ok?r.json():Promise.reject()).then(d=>{const fresh=d.id!==p?.id;S.phone={id:d.id,exp:d.expiresAt,list};PH.sig=sig;PH.err='';save();if(fresh&&(PH.open.size||PH.vo))repaintFootage()})
     .catch(()=>{PH.err='Couldn\'t make the QR code. Check your connection and try again.';if(PH.open.size||PH.vo)repaintFootage()}).finally(()=>{PH.busy=null})}
-function phoneBox(i){if(!phoneOK())return '';return qrBox(PH.open.has(i),`data-act="phone" data-i="${i}"`,'Film on my phone',String(i),`QR code to film scene ${i+1} on your phone`,
+function phoneBox(i){if(!phoneOK())return '';return qrBox(PH.open.has(i),`data-act="phone" data-i="${i}"`,'Film on my phone',String(phoneIdx(i)),`QR code to film ${sceneName(i)} on your phone`,
   `Your phone shows this scene's ${S.voice==='talking'?'line':'shot'} and opens the camera with it on screen. Film it, and the clip shows up right here.`)}
 function voicePhoneBox(){if(!phoneOK())return '';return qrBox(PH.vo,'data-act="phoneVo"',take?'Record again on my phone':'Record on my phone','voice','QR code to record your voiceover on your phone',
   'Your phone opens the same teleprompter. Record, tap ✓ Use this take, and your voiceover shows up right here.')}
@@ -363,10 +416,12 @@ async function phoneCheck(){const id=S.phone?.id;if(phPoll||!id||!dlg.open||docu
     const d=await r.json(),drop=new Set(S.dropTakes||[]);
     for(const t of d.takes||[]){if(PH.seen.has(t.id)||drop.has(t.id)||S.phone?.id!==id)continue;PH.seen.add(t.id);
       if(t.kind==='voice'){await phoneVoice(t,id);continue}
-      if(t.scene>=S.scenes.length)continue;
+      // A hook's clip stays with its hook, also after scenes were added or removed.
+      let k=S.hookClips?.[t.id];if(!k){k=S.phone.list?.[t.scene]?.key;if(isH(k))S.hookClips={...S.hookClips,[t.id]:k};else k=t.scene}
+      if(!sceneAt(k))continue;
       try{const res=await fetch(`/api/vault/${encodeURIComponent(t.vaultId)}?raw=1`);if(!res.ok)throw 0;const b=await res.blob();
-        const f=new File([b],t.name,{type:b.type||t.contentType||'video/mp4'});f._take=t.id;files.set(t.scene,[...(files.get(t.scene)||[]),f]);
-        repaintFootage();status(`📱 New clip from your phone in scene ${t.scene+1}.`);toast(`📱 Clip for scene ${t.scene+1} arrived`)}
+        const f=new File([b],t.name,{type:b.type||t.contentType||'video/mp4'});f._take=t.id;files.set(k,[...(files.get(k)||[]),f]);
+        repaintFootage();status(`📱 New clip from your phone in ${sceneName(k)}.`);toast(`📱 Clip for ${sceneName(k)} arrived`)}
       catch{PH.seen.delete(t.id)}}
     if(d.expired&&dlg.open){S.phone=null;save()}}
   catch{}finally{phPoll=false}}
@@ -376,9 +431,9 @@ setInterval(phoneCheck,3000);
 async function phoneVoice(t,id){try{const res=await fetch(`/api/vault/${encodeURIComponent(t.vaultId)}?raw=1`);if(!res.ok)throw 0;const b=await res.blob();
     if(S.phone?.id!==id)return;const m=t.meta||{},f=new File([b],t.name,{type:b.type||t.contentType||'audio/wav'});
     if(take){dropTake(take);if(take.url)URL.revokeObjectURL(take.url)}
-    take={file:f,marks:Array.isArray(m.marks)?m.marks:[],dur:+m.dur||0,url:URL.createObjectURL(f),_take:t.id};
+    take={file:f,marks:Array.isArray(m.marks)?m.marks:[],dur:+m.dur||0,url:URL.createObjectURL(f),_take:t.id,list:S.phone.list};hookTakes.clear();noVk();
     if(!take.dur){const a=new Audio(take.url);a.onloadedmetadata=()=>{if(isFinite(a.duration)&&take?._take===t.id){take.dur=a.duration;repaintFootage()}}}
-    for(const [k,v] of Object.entries(m.lens||{})){const sc=S.scenes[+k];if(sc&&+v>0){sc.secs=+v;sc.own=true}}
+    for(const [k,v] of Object.entries(m.lens||{})){const lk=take.list?.[+k]?.key,sc=itemAt(isH(lk)?lk:+k);if(sc&&+v>0){sc.secs=+v;sc.own=true}}
     if(S.voice!=='record')S.voice='record';PH.vo=false;save();repaintFootage();status('📱 Your voiceover from your phone is here. Tap ▶ to hear it.');toast('📱 Voiceover arrived from your phone')}
   catch{PH.seen.delete(t.id)}}
 const dropTake=f=>{if(f&&f._take){S.dropTakes=[...(S.dropTakes||[]),f._take].slice(-300);save()}};
@@ -387,13 +442,15 @@ function paint(){const i=S.step;
   byId('agSteps').innerHTML=STEPS.map(([k,l],j)=>`<button type="button" data-step="${j}" class="${j===i?'on':j<i?'done':''}" ${j>S.max?'disabled':''}>${j+1} ${l}</button>`).join('');
   body.innerHTML=VIEWS[STEPS[i][0]]();
   backBtn.hidden=i===0||(S.built&&i===STEPS.length-1);nextBtn.hidden=S.built&&i===STEPS.length-1;
-  nextBtn.disabled=busy;nextBtn.textContent=i===STEPS.length-1?'🎬 Build my video':'Next →';
+  nextBtn.disabled=busy;nextBtn.textContent=i===STEPS.length-1?(S.extra.length?`🎬 Build my ${S.extra.length+1} videos`:'🎬 Build my video'):'Next →';
   byId('agSteps').querySelector('.on')?.scrollIntoView({inline:'nearest',block:'nearest'});try{fitScreen()}catch{}}
 
 function check(){const k=STEPS[S.step][0];
   if(k==='about'&&(!S.brief.product.trim()||!S.brief.benefits.trim()))return 'Add the product name and its key benefits first.';
   if(k==='script'&&!S.scenes.length)return S.scriptMode==='own'?'Type your lines, then tap Use my lines.':'Tap ✨ Write my script first.';
+  if(k==='script'){const g=hookGap('script');if(g)return g.msg}
   if(k==='voice'&&S.voice==='record'&&!take)return 'Tap 🎙️ Open the teleprompter to record your voiceover, or pick another option.';
+  if(k==='voice'){const g=hookGap('voice');if(g)return g.msg}
   return ''}
 function go(to){if(busy)return;if(to>S.step){const e=check();if(e){status(e);return}}
   stopMusic();S.step=Math.max(0,Math.min(STEPS.length-1,to));S.max=Math.max(S.max,S.step);
@@ -418,7 +475,7 @@ async function writeScript(){if(busy)return;busy=true;paint();const b=S.brief,t0
       :await res.json().catch(()=>null);
     if(!data){status(res.status===504?'The AI took too long. Please try again.':'The connection dropped before the script finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn\'t write the script. Please try again.');return}
-    const sc=data.script;S.title=sc.title||'';S.scenes=sc.scenes.map(scene);S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;
+    const sc=data.script;S.title=sc.title||'';S.scenes=sc.scenes.map(scene);S.extra=[];S.hookClips={};S.optClaims={};hookTakes.clear();setOptions(sc.hookVariations);
     S.sugg=null;S.lineUndo=null;pickParts(true);files.clear();S.phone=null;S.dropTakes=[];PH.seen.clear();PH.open.clear();status('Script ready. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
   catch(e){status(e?.name==='AbortError'?'The AI is very busy right now. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
@@ -452,17 +509,17 @@ async function editScript(mode,request){if(busy||!S.scenes.length)return;if(mode
     const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readStream(res,(ch,b)=>{chars=ch;busyAI=b;tick()}):await res.json().catch(()=>null);
     if(!data){status('The connection dropped before the AI finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn’t change the script. Please try again.');return}
-    const sc=data.script;S.prev={scenes:S.scenes.map(x=>({...x})),hookOptions:S.hookOptions.slice(),hook:S.hook,title:S.title};
-    if(mode==='hooks'){S.hookOptions=[S.scenes[0]?.say||'',...sc.hookVariations].filter(Boolean);S.hook=0;status(`🎣 ${sc.hookVariations.length} fresh hook${sc.hookVariations.length===1?'':'s'}. Tap one to use it.`)}
+    const sc=data.script;S.prev={scenes:S.scenes.map(x=>({...x})),hookOptions:S.hookOptions.slice(),hook:S.hook,extra:S.extra.map(x=>({...x})),title:S.title};
+    if(mode==='hooks'){setOptions(sc.hookVariations);status(`🎣 ${sc.hookVariations.length} fresh hook${sc.hookVariations.length===1?'':'s'}. Tap the ones you want.`)}
     else{const old=S.scenes;S.scenes=sc.scenes.map((x,i)=>{const n=scene(x),o=old[i];if(o&&o.type===n.type){n.anim=o.anim;n.sfx=o.sfx;n.look=o.look}return n});
-      if(sc.title)S.title=sc.title;S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;pickParts(false);S.ask='';
+      if(sc.title)S.title=sc.title;setOptions(sc.hookVariations);pickParts(false);S.ask='';
       for(const k of [...files.keys()])if(k>=S.scenes.length)files.delete(k);status('✨ '+(data.summary||'Done.')+' Tap ↩ Undo last change if you liked it better before.')}}
   catch(e){status(e?.name==='AbortError'?'The AI is very busy right now. Your script hasn’t changed. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;save();paint()}}
 function useOwn(){const lines=S.ownLines.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,20);if(!lines.length){status('Type at least one line.');return}
   const n=lines.length;S.scenes=lines.map((l,i)=>({type:i===0?'Hook':i===n-1&&n>1?'CTA':i===1&&n>=4?'Problem':'Demo/Solution',
     secs:fitSecs({say:l,text:l}),say:l,text:l.split(/\s+/).slice(0,7).join(' '),shot:'',anim:'',sfx:null}));
-  S.title='';S.hookOptions=[];pickParts(true);save();paint();status('Got it. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
+  S.title='';S.extra.length?setOptions():S.hookOptions=[];pickParts(true);save();paint();status('Got it. Edit any line, remove scenes with ✕ or add more, then tap Next.')}
 
 // ---------- footage ----------
 function addTo(i,list){const vids=[...(list||[])].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name));if(!vids.length)return;
@@ -479,8 +536,12 @@ async function editVoice(){if(!take||!window.veVoiceStudio)return;const r=await 
   if(!take.original)take.original=take.file;take.file=r.plain?take.original:r.file;take.fx=r.plain?null:r.settings;
   URL.revokeObjectURL(take.url);take.url=URL.createObjectURL(take.file);paint();status(r.plain?'Back to your original recording.':'🎚️ Voice updated. Tap ▶ to hear it.')}
 function record(){if(!window.veVoiceover){status('The voiceover recorder isn\'t available here.');return}
-  veVoiceover({scenes:S.scenes.map(s=>({sectionType:s.type,durationSeconds:s.secs,voiceoverLine:s.say,onScreenText:''}))},
-    {onLength:(i,v)=>{if(S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true;save()}},onTake:t=>{if(take?._take)dropTake(take);if(take?.url)URL.revokeObjectURL(take.url);take={...t,url:URL.createObjectURL(t.file)};paint();status('Voiceover saved for this video.')}})}
+  const list=readList();veVoiceover({scenes:list.map(({key})=>[key,sceneAt(key)]).map(([k,s])=>({sectionType:isH(k)?hookName(k)+' · another start':isHook(k)?'Hook A':s.type,durationSeconds:s.secs,voiceoverLine:s.say,onScreenText:''}))},
+    {onLength:(i,v)=>{const x=itemAt(list[i]?.key);if(x){x.secs=v;x.own=true;save()}},onTake:t=>{if(take?._take)dropTake(take);if(take?.url)URL.revokeObjectURL(take.url);take={...t,list,url:URL.createObjectURL(t.file)};hookTakes.clear();noVk();paint();status('Voiceover saved for this video.')}})}
+// Records one extra hook by itself, for a hook added later or a line to say again.
+function recordHook(id){const x=hookAt(id);if(!x||!window.veVoiceover)return;
+  veVoiceover({scenes:[{sectionType:hookName(id),durationSeconds:x.secs,voiceoverLine:x.say,onScreenText:''}]},{onLength:(i,v)=>{x.secs=v;x.own=true;save()},
+    onTake:t=>{const old=hookTakes.get(id);if(old)URL.revokeObjectURL(old.url);delete x.vk;hookTakes.set(id,{...t,url:URL.createObjectURL(t.file)});save();paint();status(`${hookName(id)} is recorded.`)}})}
 
 // ---------- music preview ----------
 function stopMusic(){try{musicPlayer?.stop()}catch{}musicPlayer=null}
@@ -506,13 +567,15 @@ const isFull=(fl,goal)=>{const ds=fl.map(clipDur);return ds.length>0&&ds.every(d
 // Stats for the Build step: what the video holds and how long making it took (active time with the maker open).
 const fmtT=ms=>{const m=Math.round(ms/60000);return ms<60000?Math.max(1,Math.round(ms/1000))+' s':m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
 const wordsIn=t=>(String(t||'').match(/[\p{L}\p{N}']+/gu)||[]).length;
+// How long the voiceover is without the extra hooks read after it.
+const mainDur=()=>{const j=(take.list||[]).findIndex(x=>isH(x.key));return j>0&&take.marks?.[j]>0?take.marks[j]:take.dur};
 function statTiles(done){const pf=PLATFORMS.find(p=>p[0]===(S.brief.platform||'tiktok'))||PLATFORMS[0],M=S.made||{};
   const all=[...files.values()].flat(),ds=all.map(clipDur),known=ds.every(d=>d!==null),film=ds.reduce((a,d)=>a+(d||0),0);
-  const plan=S.scenes.reduce((a,x)=>a+(+x.secs||0),0),voice=S.voice==='record'&&take?.dur?take.dur:0;
+  const plan=S.scenes.reduce((a,x)=>a+(+x.secs||0),0),voice=S.voice==='record'&&take?.dur?mainDur():0;
   const len=done&&M.len?M.len:voice||plan,nClips=done&&M.clips!=null?M.clips:all.length;
   const say=S.scenes.reduce((a,x)=>a+wordsIn(x.say),0),onScr=S.scenes.filter(x=>String(x.text||'').trim()).length,fx=S.scenes.filter(x=>x.sfx).length;
   const music=S.music==='auto'?'Picked for you':S.music?(window.veMoods?.[S.music]?.name||S.music):'None';
-  const T=[['🎬',done?'Video length':'About this long',fmtS(len),done?'':(voice?'from your voiceover':'from your script')],
+  const T=[...(S.extra.length?[['🎣','Videos',S.extra.length+1,'one for each hook']]:[]),['🎬',done?'Video length':'About this long',fmtS(len),done?'':(voice?'from your voiceover':'from your script')],
     ['📐','Made for',esc(pf[1]),esc(pf[2])+' frame'],
     ['🎞️','Scenes',S.scenes.length,'you picked '+S.brief.length+' s'],
     ['📹','Clips filmed',nClips,known&&film?fmtS(film)+' of footage':''],
@@ -524,8 +587,8 @@ function statTiles(done){const pf=PLATFORMS.find(p=>p[0]===(S.brief.platform||'t
     ['⏱️','Time making it',fmtT(done&&M.work?M.work:S.work||0),done?'start to finish':'so far'],
     ...(done&&M.buildMs?[['⚡','Built in',fmtT(M.buildMs),'by AI']]:[])];
   return `<div class="ag-stats">${T.map(([i,l,v,sub])=>`<div class="ag-stat"><span>${i} ${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}</div>`}
-function totalMeter(){const n=S.scenes.length;if(!n)return '';let tot=0,need=0,got=0,done=0,known=true;
-  S.scenes.forEach((s,i)=>{const fl=files.get(i)||[],g=filmSecs(s),ds=fl.map(clipDur);if(ds.some(d=>d===null))known=false;const t=ds.reduce((a,d)=>a+(d||0),0);
+function totalMeter(){const ks=allKeys().filter(k=>!isH(k)||S.voice==='talking'||(files.get(k)||[]).length),n=ks.length;if(!n)return '';let tot=0,need=0,got=0,done=0,known=true;
+  ks.forEach(i=>{const s=sceneAt(i),fl=files.get(i)||[],g=filmSecs(s),ds=fl.map(clipDur);if(ds.some(d=>d===null))known=false;const t=ds.reduce((a,d)=>a+(d||0),0);
     tot+=t;need+=g;got+=Math.min(t,g);if(isFull(fl,g))done++});
   const ok=done===n,pct=need?Math.min(100,got/need*100):0;
   return `<div class="ag-total"><div class="ag-meter${ok?' ok':''}"><div class="ag-mtop"><b>🎬 Whole video: ${known?fmtS(tot):'…'} of about ${fmtS(need)}</b><span>${ok?'✓ every scene filmed':done+' of '+n+' scenes done'}</span></div><div class="ag-mbar"><i style="width:${pct}%"></i></div></div></div>`}
@@ -538,9 +601,9 @@ const hasVault=()=>typeof VaultPicker!=='undefined'&&VaultPicker.inTapShop;
 const touch=()=>matchMedia('(pointer:coarse)').matches;
 // The recording countdown is what's still missing for the scene: its full length minus the clips already filmed
 // (leaving out the clip being retaken). Once a scene has enough, an extra take gets the full length again.
-function camPrompt(i,skip=-1){const s=S.scenes[i]||{},talk=S.voice==='talking',goal=filmSecs(s);
+function camPrompt(i,skip=-1){const s=sceneAt(i)||{},talk=S.voice==='talking',goal=filmSecs(s);
   const had=(files.get(i)||[]).reduce((a,f,j)=>a+(j===skip?0:(clipDur(f)||0)),0),left=goal-had,bonus=had>0&&left<1,secs=bonus?0:had>0?Math.ceil(left):goal;
-  return {facing:talk?'user':'environment',prompt:{bonus,label:(talk?'🗣️ Say':'🎥 Film')+` · scene ${i+1} of ${S.scenes.length}`+(bonus?' · bonus take':secs<goal?` · ${secs} s left`:''),line:talk?(s.say||s.text||''):(s.shot||'Anything that shows: '+(s.text||s.say||'')),say:talk?'':(s.say||''),secs}}}
+  return {facing:talk?'user':'environment',prompt:{bonus,label:(talk?'🗣️ Say':'🎥 Film')+(isHook(i)?' · '+hookName(i):` · scene ${i+1} of ${S.scenes.length}`)+(bonus?' · bonus take':secs<goal?` · ${secs} s left`:''),line:talk?(s.say||s.text||''):(s.shot||'Anything that shows: '+(s.text||s.say||'')),say:talk?'':(s.say||''),secs}}}
 function pickVault(i){VaultPicker.open({title:`Clip for scene ${i+1}`,kinds:['video'],onPick:async it=>{try{toast('Loading '+it.name+'…');addTo(i,[await VaultPicker.file(it)])}catch(e){toast(e.message)}if(!dlg.open)dlg.showModal()}})}
 // Moving one clip to another scene with the menu next to it.
 body.addEventListener('toggle',e=>{const f=e.target.dataset?.fold;if(f)UI[f]=e.target.open},true);
@@ -587,29 +650,81 @@ function alignMarks(scenes,words,dur){const sw=[];scenes.forEach((s,k)=>String(s
   for(let k=1;k<at.length;k++){if(at[k]!=null)continue;let a=k-1,b=k;while(b<at.length&&at[b]==null)b++;
     const tb=b<at.length?at[b]:dur,wa=cnt.slice(a,b).reduce((x,y)=>x+y,0);let w=0;for(let q=a;q<k;q++)w+=cnt[q];at[k]=at[a]+(tb-at[a])*w/wa}
   for(let k=1;k<at.length;k++)at[k]=Math.min(Math.max(at[k],at[k-1]+.4),dur-.3);return at}
-async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))return;busy=true;paint();const t0=Date.now();const say=m=>status(m);
-  try{if(clips.length||graphicTracks.length||extraTracks.length){say('Saving your current video to Recent videos…');if(window.veNewProject)await veNewProject();else{clips=[];graphicTracks=[];extraTracks=[]}}
+// Cutting the voiceover up for several hooks. The take is the script plus the extra hooks read after it (take.list says which
+// line is which); each video gets its own hook followed by the shared rest. Cuts go at the quietest spot around the moment
+// a line starts, and a hook loses the silence around it. Resolves to key → {file, dur, words, marks}.
+const VSR=48000;
+async function pcmOf(file){const b=await new OfflineAudioContext(1,1,VSR).decodeAudioData(await file.arrayBuffer()),n=b.numberOfChannels,x=b.getChannelData(0).slice();
+  for(let c=1;c<n;c++){const y=b.getChannelData(c);for(let i=0;i<x.length;i++)x[i]+=y[i]}if(n>1)for(let i=0;i<x.length;i++)x[i]/=n;return x}
+function wavOf(x,name){const n=x.length,v=new DataView(new ArrayBuffer(44+n*2)),s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,VSR,true);v.setUint32(28,VSR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const a=Math.max(-1,Math.min(1,x[i]));v.setInt16(44+i*2,a<0?a*32768:a*32767,true)}return new File([v.buffer],name,{type:'audio/wav'})}
+const FR=VSR/100,envOf=x=>{const e=new Float32Array(Math.ceil(x.length/FR));for(let i=0;i<e.length;i++){let q=0,n=0;for(let j=i*FR;j<Math.min(x.length,(i+1)*FR);j++,n++)q+=x[j]*x[j];e[i]=Math.sqrt(q/(n||1))}return e};
+const quietAt=(e,a,b)=>{let best=(a+b)/2,low=Infinity;for(let i=Math.max(1,Math.round(a*100));i<=Math.min(e.length-2,Math.round(b*100));i++){const v=e[i-1]+e[i]+e[i+1];if(v<low){low=v;best=i/100+.005}}return best};
+// Start and end of the talking between a and b, with a little air kept on both sides.
+function talkIn(e,a,b){const s=[...e].sort((x,y)=>x-y),lo=Math.max(s[Math.floor(s.length*.15)]*2.5,s[Math.floor(s.length*.95)]*.1,.004);let i=Math.round(a*100),j=Math.min(e.length,Math.round(b*100))-1;
+  while(i<j&&e[i]<lo)i++;while(j>i&&e[j]<lo)j--;return [Math.max(a,i/100-.08),Math.min(b,(j+1)/100+.18)]}
+async function splitVoice(keys,say){const hear=async(file,dur,scr)=>{if(!window.veClipWords)return null;const a={id:uid(),name:'Voiceover',file,duration:dur};assets.push(a);
+    try{let w=await veClipWords({assetId:a.id,in:0,out:dur},say);if(w?.length&&window.veSpellWords)w=veSpellWords(w,scr,[S.brief.product]);return w}catch(e){console.warn('Listening skipped:',e);return null}finally{assets=assets.filter(x=>x!==a)}};
+  const list=take.list||S.scenes.map((s,i)=>({key:i,say:s.say})),n=list.filter(x=>!isH(x.key)).length,x=await pcmOf(take.file),dur=x.length/VSR,e=envOf(x);
+  const words=await hear(take.file,dur,list.map(l=>l.say).join('\n')),heard=words?.length?alignMarks(list,words,dur):null,at=list.map((l,j)=>heard?heard[j]:take.marks?.[j]);
+  // A cut at line j: the words put it within a third of a second; the prompter's own time is looser.
+  const cut=j=>j<=0?0:j>=list.length||at[j]==null?dur:quietAt(e,Math.max(0,at[j]-(heard?.2:.4)),Math.min(dur,at[j]+(heard?.14:.4)));
+  const end=talkIn(e,0,cut(n))[1],rest=n>1&&at[1]!=null?talkIn(e,cut(1),end):null;
+  const wordsIn=(ws,a,b,off)=>(ws||[]).filter(w=>(w.s+w.e)/2>=a&&(w.s+w.e)/2<b).map(w=>({...w,s:Math.max(0,w.s-a)+off,e:Math.min(b,w.e)-a+off}));
+  const out=new Map();
+  for(const k of keys){const v=vkOf(k),scs=S.scenes.map((s,i)=>i?s:sceneAt(k));let hx,hw,h,own=hookTakes.get(v);
+    if(!own&&v===0){// Hook A as it was read: one piece, only without the hooks after it.
+      const y=x.slice(0,Math.round(end*VSR)),ws=words&&wordsIn(words,0,end,0);out.set(k,{file:wavOf(y,'Voiceover.wav'),dur:end,words:ws,marks:ws?.length&&alignMarks(scs,ws,end)||at.slice(0,n)});continue}
+    if(own){let f=own.file;if(take.fx&&window.veVoiceApply)f=await veVoiceApply(f,take.fx);hx=await pcmOf(f);const he=envOf(hx);h=talkIn(he,0,hx.length/VSR);hw=await hear(f,hx.length/VSR,itemAt(k).say)}
+    else{const j=list.findIndex(l=>l.key===v);if(j<0||at[j]==null)throw Error(`${hookName(k)} isn't recorded yet. Record it in the Voice step.`);hx=x;hw=words;h=talkIn(e,cut(j),cut(j+1))}
+    if(h[1]-h[0]<.4)throw Error(`We couldn't hear ${hookName(k)}. Record it again in the Voice step.`);
+    const gap=.12,hl=h[1]-h[0]+(rest?gap:0),total=hl+(rest?rest[1]-rest[0]:0),y=new Float32Array(Math.round(total*VSR));
+    const put=(src,a,b,to)=>{const p=src.subarray(Math.round(a*VSR),Math.round(b*VSR)),o=Math.round(to*VSR),fd=VSR*.006;for(let i=0;i<p.length&&o+i<y.length;i++)y[o+i]=p[i]*Math.min(1,i/fd,(p.length-i)/fd)};
+    put(hx,h[0],h[1],0);if(rest)put(x,rest[0],rest[1],hl);
+    const ws=[...wordsIn(hw,h[0],h[1],0),...(rest?wordsIn(words,rest[0],rest[1],hl):[])];
+    out.set(k,{file:wavOf(y,'Voiceover.wav'),dur:total,words:words||hw?ws:null,marks:ws.length&&alignMarks(scs,ws,total)||S.scenes.map((s,i)=>i?(at[i]==null?null:Math.max(.4,at[i]-rest[0]+hl)):0)})}
+  return out}
+// Lets the phone have its video players back: it only has a few.
+const freeAssets=l=>{for(const a of l){if(assets.includes(a))continue;try{a.video.pause();a.video.removeAttribute('src');a.video.load()}catch{}}};
+// One video, or one per hook: the extra hooks are built and saved to Recent videos first, so Hook A is the one left open.
+async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))return;busy=true;paint();const t0=Date.now(),keys=[...S.extra.map(x=>x.id),0],many=keys.length>1,made=[],loaded=new Map();
+  try{let voices=null;if(S.voice==='record'&&take&&(many||vkOf(0)!==0||take.list?.some(x=>isH(x.key)))){status('Splitting your voiceover…');voices=await splitVoice(keys,m=>status(m))}
+    const looks=chooseLooks();let note='';
+    for(const [n,k] of keys.entries()){const say=m=>status(many?`🎬 Video ${n+1} of ${keys.length} (${hookName(k)}): ${m}`:m);
+      note=await buildOne(k,{say,looks,loaded,many,voice:S.voice==='record'&&take?voices?.get(k)||take:null});
+      if(many){say('saving…');const id=await window.veSaveVideo?.();if(!id)throw Error('there wasn\'t enough space on this device to keep all your videos. Hook versions need Recent videos to work.');
+        made.push({id,name:hookName(k),line:S.scriptMode==='none'?sceneAt(k).text:sceneAt(k).say||sceneAt(k).text,len:total()})}}
+    if(many){made.sort((a,b)=>a.name<b.name?-1:1);freeAssets(new Set(loaded.values()))}
+    S.videos=many?made:null;S.made={len:typeof total==='function'?total():0,clips:[...files.values()].flat().length,work:S.work||0,buildMs:Date.now()-t0};S.built=true;save();status('Done!'+note);toast((many?`🎉 Your ${keys.length} videos are ready!`:'🪄 Your video is ready! Press ▶ to watch it.')+note)}
+  catch(e){console.error(e);status('Couldn\'t build the video: '+(e.message||e)+(made.length?` ${made.map(m=>m.name).join(' and ')} ${made.length>1?'are':'is'} saved in Recent videos.`:''))}
+  finally{busy=false;paint()}}
+async function buildOne(key,{say,looks,loaded,many,voice}){const scenes=S.scenes.map((s,i)=>i?s:sceneAt(key)),filesOf=i=>i===0&&isH(key)&&(files.get(key)||[]).length?files.get(key):files.get(i)||[];
+  {if(clips.length||graphicTracks.length||extraTracks.length){say(many?'getting ready…':'Saving your current video to Recent videos…');if(window.veNewProject)await veNewProject();else{clips=[];graphicTracks=[];extraTracks=[]}}
     const st=byId('veStart');if(st)st.hidden=true;
     const asp=PLATFORMS.find(p=>p[0]===S.brief.platform)?.[2]||'9:16';const sel=byId('aspect');if(sel){sel.value=asp;setAspect()}const W=canvas.width,H=canvas.height;
     // Load every clip first (talking clips set their scene's length).
-    const A=new Map();if(S.footage!=='none'){let n=0,all=[...files.values()].flat().length;
-      for(const [i,list] of files){if(i>=S.scenes.length)continue;const got=[];for(const f of list){say(`Loading clip ${++n} of ${all}…`);try{got.push(await loadAsset(f))}catch(e){toast(e.message)}}A.set(i,got)}}
+    const A=new Map();if(S.footage!=='none'){let n=0,all=scenes.reduce((c,s,i)=>c+filesOf(i).length,0);
+      for(let i=0;i<scenes.length;i++){const got=[];for(const f of filesOf(i)){say(`Loading clip ${++n} of ${all}…`);
+          // Clips already loaded for another hook's video are used again.
+          let a=loaded.get(f);if(a){if(!assets.includes(a))assets.push(a)}else try{a=await loadAsset(f);loaded.set(f,a)}catch(e){toast(e.message)}if(a)got.push(a)}A.set(i,got)}}
     // When each scene starts and how long it lasts: the voiceover's real timing, the clips' own length when talking, else the plan.
-    const talk=S.voice==='talking',voice=S.voice==='record'&&take,spoken=S.scenes.map(s=>s.say.trim()).filter(Boolean).join('\n');
+    const talk=S.voice==='talking',spoken=scenes.map(s=>s.say.trim()).filter(Boolean).join('\n');
     // Listen to the voiceover once: its words line each scene up with when it was really said (the prompter's
     // timer only says when the line was highlighted), and they become the captions later.
-    let vw=null,marks=voice?take.marks:null;if(voice&&window.veClipWords){const a={id:uid(),name:'Voiceover',file:take.file,duration:take.dur};assets.push(a);
-      try{vw=await veClipWords({assetId:a.id,in:0,out:take.dur},m=>say(m))}catch(e){console.warn('Listening skipped:',e)}finally{assets=assets.filter(x=>x!==a)}
+    // (With several hooks splitVoice has listened already.)
+    let vw=voice?.words||null,marks=voice?voice.marks:null;if(voice&&!('words' in voice)&&window.veClipWords){const a={id:uid(),name:'Voiceover',file:voice.file,duration:voice.dur};assets.push(a);
+      try{vw=await veClipWords({assetId:a.id,in:0,out:voice.dur},m=>say(m))}catch(e){console.warn('Listening skipped:',e)}finally{assets=assets.filter(x=>x!==a)}
       if(vw?.length&&window.veSpellWords)vw=veSpellWords(vw,spoken,[S.brief.product]);
-      const al=vw&&alignMarks(S.scenes,vw,take.dur);if(al)marks=al}
+      const al=vw&&alignMarks(scenes,vw,voice.dur);if(al)marks=al}
     const spans=[];let cur=0;
-    S.scenes.forEach((s,i)=>{let start,len;
-      if(voice&&marks[i]!=null){start=marks[i];const nx=marks.slice(i+1).find(x=>x!=null);len=(nx??take.dur)-start}
+    scenes.forEach((s,i)=>{let start,len;
+      if(voice&&marks[i]!=null){start=marks[i];const nx=marks.slice(i+1).find(x=>x!=null);len=(nx??voice.dur)-start}
       else if(talk&&(A.get(i)||[]).length){start=cur;len=A.get(i).reduce((n,a)=>n+a.duration,0)}
-      else{start=voice?Math.max(cur,take.dur):cur;len=Math.max(1.5,s.secs)}
+      else{start=voice?Math.max(cur,voice.dur):cur;len=Math.max(1.5,s.secs)}
       start=Math.round(start*100)/100;len=Math.max(.5,Math.round(len*100)/100);spans.push([start,len]);cur=Math.max(cur,start+len)});
     // Clips: each scene's clips share its time, trimmed from the start or gently slowed if a bit short.
-    let mv=0;S.scenes.forEach((s,i)=>{const list=A.get(i)||[];if(!list.length)return;const [start,len]=spans[i],piece=len/list.length;
+    let mv=0;scenes.forEach((s,i)=>{const list=A.get(i)||[];if(!list.length)return;const [start,len]=spans[i],piece=len/list.length;
       list.forEach((a,j)=>{const cl=makeClip(a),at=start+j*piece;cl.fit=asp==='16:9'?'contain':'cover';
         if(talk){cl.in=0;cl.out=a.duration}
         else{if(a.duration>=piece){const lead=a.duration>piece+.4?Math.min(.2,a.duration-piece):0;cl.in=lead;cl.out=lead+piece}
@@ -618,10 +733,10 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
         cl.offset=talk?Math.round((start+list.slice(0,j).reduce((n,x)=>n+x.duration,0))*100)/100:Math.round(at*100)/100;clips.push(cl)})});
     // The voiceover: the voice everything else ducks under.
     if(voice){say('Adding your voiceover…');addTrack('audio');const t=extraTracks.at(-1);Object.assign(t,{name:'🎙️ Voiceover',duck:false,fadeIn:0,fadeOut:0,voiceover:true,script:spoken,offset:0});targetTrack=t.id;
-      const beat=window.veAutoBeat;window.veAutoBeat=null;try{await loadTrackMedia(take.file)}finally{window.veAutoBeat=beat}t.offset=0}
+      const beat=window.veAutoBeat;window.veAutoBeat=null;try{await loadTrackMedia(voice.file)}finally{window.veAutoBeat=beat}t.offset=0}
     // Words on screen, animated, with their sound effect.
     say('Adding your graphics…');const brand=S.brand&&hasBrand(),fonts=brand&&typeof veBrandFonts==='function'?veBrandFonts():null,cols=brand&&typeof veBrandColors==='function'?veBrandColors():[];
-    const placed=[],looks=chooseLooks();S.scenes.forEach((s,i)=>{const text=s.text.trim();if(!text)return;const [start,len]=spans[i],l=LOOK[s.type]||LOOK['Demo/Solution'],lk=TLOOKS[looks[i]][1];
+    const placed=[];scenes.forEach((s,i)=>{const text=s.text.trim();if(!text)return;const [start,len]=spans[i],l=LOOK[s.type]||LOOK['Demo/Solution'],lk=TLOOKS[looks[i]][1];
       const base={name:s.type+': '+text.slice(0,18),x:50,y:l[2],animation:s.anim||l[0],offset:start,length:Math.max(.8,len)};
       if(lk.s){createGraphicTrack('shape');const g=graphicTracks.at(-1);
         Object.assign(g,base,{...lk.s,text:'',innerBold:true,innerFont:fonts?.heading||BOLD,points:null,outline:false,background:false,textEffect:'shadow'},
@@ -633,7 +748,7 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
     // Music for the whole video, dipping under the voice.
     const mk=musicKey(),len=total();if(mk&&window.veMakeBeat&&len>0){say('Making your music…');try{const file=await veMakeBeat(len,mk,{bare:1});addTrack('audio');const t=extraTracks.at(-1);
       t.name='🎵 '+(veMoods[mk]?.name||'Music');Object.assign(t,window.veMusicTrackMeta?veMusicTrackMeta(mk):{});targetTrack=t.id;await loadTrackMedia(file);t.volume=voice||talk?.6:.8}catch(e){console.warn('Music skipped:',e)}}
-    byId('projectName').value='🪄 '+S.brief.product.slice(0,60);selected=-1;render();renderTracks();renderGraphicTracks();await seekTimeline(0);
+    byId('projectName').value='🪄 '+(many?hookName(key)+' · ':'')+S.brief.product.slice(0,60);selected=-1;render();renderTracks();renderGraphicTracks();await seekTimeline(0);
     // Captions last, from the voiceover or the clips' own sound.
     let capNote='';if(S.voice!=='none'&&S.captions&&(voice||clips.length)){try{let s={};try{s=JSON.parse(localStorage.getItem('tapshop-captions')||'{}')}catch{}localStorage.setItem('tapshop-captions',JSON.stringify({...s,style:S.capStyle}))}catch{}
       try{if(voice&&window.veClipWords){const words=vw||[];
@@ -641,18 +756,28 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
         else if(window.veAutoCaptions){say('Listening for captions…');capNote=await veAutoCaptions(say,spoken,[S.brief.product])?'':' We didn\'t hear any words for captions.'}}
       catch(e){console.warn('Captions skipped:',e);capNote=' Captions didn\'t work here; try ✨ Captions in the toolbar.'}
       renderGraphicTracks();draw()}
-    S.made={len:typeof total==='function'?total():0,clips:[...files.values()].flat().length,work:S.work||0,buildMs:Date.now()-t0};S.built=true;save();status('Done!'+capNote);toast('🪄 Your video is ready! Press ▶ to watch it.'+capNote)}
-  catch(e){console.error(e);status('Couldn\'t build the video: '+(e.message||e))}
-  finally{busy=false;paint()}}
+    return capNote}}
+
+// 💾 Save all: makes each hook's video one after another, then sends them to the Vault or this device together.
+function saveAll(){if(busy||exporting)return;const run=vault=>async()=>{const vids=S.videos.slice(),out=[];dlg.close();window.veCollect=out;
+    try{for(const [n,v] of vids.entries()){const old=assets.slice();if(!await window.veOpenSaved(v.id)){toast(`${v.name} isn't on this device any more.`);return}freeAssets(old);
+        openExport();if(!byId('exportDialog').open)return;byId('exportDialog').querySelector('h2').textContent=`Saving ${v.name} (${n+1} of ${vids.length})`;
+        await exportVideo();for(let i=0;exporting||(out.length<=n&&i<30);i++)await new Promise(r=>setTimeout(r,100));
+        if(byId('exportDialog').open)byId('exportDialog').close();if(out.length<=n){toast('Stopped. Nothing was saved.');return}}
+      window.veCollect=null;if(vault)sendToVault(out);else for(const f of out){download(f.blob,f.name);await new Promise(r=>setTimeout(r,900))}
+      toast(vault?`Sending your ${out.length} videos to your Media Vault…`:`Your ${out.length} videos are saved to this device.`)}
+    catch(e){console.error(e);toast('Couldn’t save them all: '+(e.message||e))}finally{window.veCollect=null;if(byId('exportDialog').open&&!exporting)byId('exportDialog').close()}};
+  if(!inTapShop())return run(false)();
+  askChoice(`Save all ${S.videos.length} videos`,'Each one is made in full, so this can take a few minutes. Keep this page open.',[{label:'⛁ Media Vault',hint:'Open them from any device you sign in on',run:run(true)},{label:'📱 This device',hint:'Downloads every video. Say yes if your browser asks',run:run(false)}])}
 
 // ---------- events ----------
 const secsOf=v=>Math.min(60,Math.max(1,Math.round((+v||1)*2)/2));
 const totalLen=()=>{const t=S.scenes.reduce((a,s)=>a+(+s.secs||0),0);return `Total: <b>${t}s</b>${S.brief?.length?` (you picked ${S.brief.length}s)`:''}`};
-function setK(k,v,i){if(k==='secs'){if(v===''||!(+v>0))return;v=secsOf(v);const t=document.getElementById('agTotal');if(i!=null&&S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true}if(t)t.innerHTML=totalLen();save();return}if(k.startsWith('brief.'))S.brief[k.slice(6)]=v;else if(i!=null&&S.scenes[i]){S.scenes[i][k]=v;if(k==='say'||k==='text'){if(S.scenes[i].claims){delete S.scenes[i].claims;body.querySelectorAll('.ag-sc')[i]?.querySelector('.ag-claim')?.remove()}refit(i,true)}}else S[k]=v;
+function setK(k,v,i){if(k==='secs'){if(v===''||!(+v>0))return;v=secsOf(v);const t=document.getElementById('agTotal');if(i!=null&&itemAt(i)){itemAt(i).secs=v;itemAt(i).own=true}if(t)t.innerHTML=totalLen();save();return}if(k.startsWith('brief.'))S.brief[k.slice(6)]=v;else if(i!=null&&itemAt(i)){const x=itemAt(i);x[k]=v;if(k==='say'&&(i===0||isH(i))&&S.hookOptions.length)S.hookOptions[isH(i)?x.opt:S.hook]=v;if(k==='say'||k==='text'){if(x.claims){delete x.claims;body.querySelector(`.ag-sc [data-k="text"][data-i="${i}"]`)?.closest('.ag-sc').querySelector('.ag-claim')?.remove()}refit(i,true)}}else S[k]=v;
   if(k==='captions')paint();if(k==='music')stopMusic();save()}
-const onField=e=>{const el=e.target;if(!el.dataset?.k)return;setK(el.dataset.k,el.type==='checkbox'?el.checked:el.value,el.dataset.i!=null?+el.dataset.i:null)};
+const onField=e=>{const el=e.target;if(!el.dataset?.k)return;setK(el.dataset.k,el.type==='checkbox'?el.checked:el.value,el.dataset.i!=null?keyOf(el.dataset.i):null)};
 body.addEventListener('input',onField);body.addEventListener('change',onField);
-body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||busy&&b.dataset.act!=='musicPlay')return;const v=b.dataset.v,i=+b.dataset.i;
+body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||busy&&b.dataset.act!=='musicPlay')return;const v=b.dataset.v,i=keyOf(b.dataset.i);
   switch(b.dataset.act){
     case 'platform':S.brief.platform=v;break;case 'length':S.brief.length=+v;break;case 'story':S.story=v;break;case 'group':S.group=v;break;
     case 'mode':S.scriptMode=v;if(v==='none')S.voice='none';else if(S.voice==='none')S.voice='record';break;
@@ -663,13 +788,13 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'newHooks':editScript('hooks');return;
     case 'lineAI':lineEdit(i,v);return;
     case 'closeLine':S.sugg=null;break;
-    case 'useLine':{const o=S.sugg?.options?.[+v],sc=S.scenes[i];if(o&&sc){S.lineUndo={i,say:sc.say,text:sc.text,claims:sc.claims};sc.say=o.say;if(o.text)sc.text=o.text;sc.claims=o.claims?.length?o.claims:undefined;refit(i);if(i===0)S.hookOptions[0]=o.say;S.sugg=null;status(`Scene ${i+1} updated. ↩ puts your old line back.`)}}break;
-    case 'undoLine':{const u=S.lineUndo,sc=S.scenes[i];if(u&&sc&&u.i===i){sc.say=u.say;sc.text=u.text;refit(i);S.lineUndo=null;status('Old line back.')}}break;
+    case 'useLine':{const o=S.sugg?.options?.[+v],sc=S.scenes[i];if(o&&sc){S.lineUndo={i,say:sc.say,text:sc.text,claims:sc.claims};sc.say=o.say;if(o.text)sc.text=o.text;sc.claims=o.claims?.length?o.claims:undefined;refit(i);if(i===0&&S.hookOptions.length)S.hookOptions[S.hook]=o.say;S.sugg=null;status(`Scene ${i+1} updated. ↩ puts your old line back.`)}}break;
+    case 'undoLine':{const u=S.lineUndo,sc=S.scenes[i];if(u&&sc&&u.i===i){sc.say=u.say;sc.text=u.text;if(i===0&&S.hookOptions.length)S.hookOptions[S.hook]=u.say;refit(i);S.lineUndo=null;status('Old line back.')}}break;
     case 'ask':editScript('edit',v);return;
     case 'askGo':editScript('edit',(S.ask||'').trim());return;
     case 'undoAsk':if(S.prev){Object.assign(S,S.prev);S.prev=null;status('Back to how it was.')}break;case 'own':useOwn();return;
-    case 'hook':if(S.hook===0&&+v)S.firstClaims=S.scenes[0]?.claims;S.hook=+v;if(S.scenes[0]){S.scenes[0].claims=+v?undefined:S.scenes[0].claims||S.firstClaims;S.scenes[0].say=S.hookOptions[+v]||S.scenes[0].say;refit(0)}break;
-    case 'rmScene':S.scenes.splice(i,1);{const m=new Map();for(const [k,l] of files)if(k!==i)m.set(k>i?k-1:k,l);files.clear();for(const [k,l] of m)files.set(k,l)}break;
+    case 'hook':tapHook(+v);break;case 'dropHook':dropHook(i);break;case 'ownHook':ownHook();return;case 'recHook':recordHook(i);return;
+    case 'rmScene':if(i===0&&S.extra.length){dropHook(0);break}S.scenes.splice(i,1);{const m=new Map();for(const [k,l] of files)if(k!==i)m.set(!isH(k)&&k>i?k-1:k,l);files.clear();for(const [k,l] of m)files.set(k,l)}break;
     case 'addScene':S.scenes.push({type:'Demo/Solution',secs:3,say:'',text:'',shot:'',anim:'',sfx:null});pickParts(false);break;
     case 'footage':S.footage=v;break;
     case 'sortClips':sortClips();return;
@@ -677,12 +802,12 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'vault':pickVault(i);return;
     // Reshoot one clip: the same camera with the scene's line on screen; the new take replaces this clip in place.
     case 'retake':{const j=+b.dataset.j;VideoCamera.open(list=>{const v=[...(list||[])].find(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name));const l=(files.get(i)||[]).slice();
-        if(!v||j>=l.length)return;dropTake(l[j]);l[j]=v;files.set(i,l);paint();status(`↺ New take is in scene ${i+1}.`)},toast,{only:'video',inApp:touch(),...camPrompt(i,j)});return}
+        if(!v||j>=l.length)return;dropTake(l[j]);l[j]=v;files.set(i,l);paint();status(`↺ New take is in ${sceneName(i)}.`)},toast,{only:'video',inApp:touch(),...camPrompt(i,j)});return}
     case 'filmLine':if(window.VideoCamera){VideoCamera.open(list=>addTo(i,list),toast,{only:'video',inApp:true,...camPrompt(i)});return}
     // falls through: no in-page camera here
-    case 'film':if(window.VideoCamera&&!touch()){VideoCamera.open(list=>addTo(i,list),toast,{only:'video',...camPrompt(i)});return}toast(`🎬 Film about ${filmSecs(S.scenes[i]||{})} seconds for this scene.`);if(window.VideoCamera)VideoCamera.open(list=>addTo(i,list),toast,{only:'video'});else{fileTarget=i;fileIn.click()}return;
+    case 'film':if(window.VideoCamera&&!touch()){VideoCamera.open(list=>addTo(i,list),toast,{only:'video',...camPrompt(i)});return}toast(`🎬 Film about ${filmSecs(sceneAt(i)||{})} seconds for this scene.`);if(window.VideoCamera)VideoCamera.open(list=>addTo(i,list),toast,{only:'video'});else{fileTarget=i;fileIn.click()}return;
     case 'rmFile':{const l=(files.get(i)||[]).slice();dropTake(l.splice(+b.dataset.j,1)[0]);files.set(i,l)}break;
-    case 'phone':{const opening=!PH.open.has(i);if(opening){PH.open.add(i);phoneStart()}else PH.open.delete(i);const y=body.scrollTop;paint();body.scrollTop=y;if(opening)body.querySelectorAll('.ag-scene')[i]?.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
+    case 'phone':{const opening=!PH.open.has(i);if(opening){PH.open.add(i);phoneStart()}else PH.open.delete(i);const y=body.scrollTop;paint();body.scrollTop=y;if(opening)body.querySelectorAll('.ag-scene')[allKeys().indexOf(i)]?.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
     case 'voice':S.voice=v;break;case 'record':record();return;
     case 'phoneVo':PH.vo=!PH.vo;if(PH.vo)phoneStart();{const y=body.scrollTop;paint();body.scrollTop=y;if(PH.vo)body.querySelector('.ag-qr')?.scrollIntoView({block:'nearest',behavior:'smooth'})}return;
     case 'pick':pickParts(true);S.music='auto';status('A fresh mix, picked for you. Tap again for another, or change anything you like.');break;
@@ -690,13 +815,16 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'musicPlay':playMusic();return;
     case 'watch':dlg.close();seekTimeline(0).then(()=>{try{if(!playing)togglePlay()}catch{}});return;
     case 'edit':dlg.close();return;
-    case 'restart':S=fresh();files.clear();take=null;status('');break}
+    case 'watchVid':case 'editVid':{const go=b.dataset.act==='watchVid';dlg.close();window.veOpenSaved?.(v).then(async ok=>{if(!ok)return;await seekTimeline(0);if(go&&!playing)togglePlay()}).catch(x=>toast('Couldn’t open that video: '+(x.message||x)))}return;
+    case 'saveAll':saveAll();return;
+    case 'restart':S=fresh();files.clear();hookTakes.clear();take=null;status('');break}
   save();paint()});
 byId('agSteps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled)go(+b.dataset.step)});
 nextBtn.onclick=()=>{if(S.step!==STEPS.length-1)return go(S.step+1);
   // A draft reopened after a reload has its words but not its clips or voice take, which live in memory only.
   if(!S.scenes.length){S.step=2;paint();return status('Your script is missing. Write or paste it first.')}
   if(S.voice==='record'&&!take){S.step=STEPS.findIndex(x=>x[0]==='voice');paint();return status('Tap 🎙️ Open the teleprompter to record your voiceover, or pick another option.')}
+  const g=hookGap();if(g){S.step=STEPS.findIndex(x=>x[0]===g.step);paint();return status(g.msg)}
   build()};
 backBtn.onclick=()=>go(S.step-1);
 dlg.querySelector('.ag-x').onclick=()=>dlg.close();
@@ -718,9 +846,10 @@ document.addEventListener('visibilitychange',()=>{if(dlg.open)setTimeout(fitScre
 dlg.addEventListener('close',()=>fitScreen());
 
 window.veBuildMyVideo=function(){if(typeof exporting!=='undefined'&&exporting)return;
-  if(S.built){S=fresh();files.clear();take=null}
+  // With several videos made, the maker opens on them, so each one stays a tap away; 🪄 Make another starts over.
+  if(S.built&&S.videos?.length>1)S.step=S.max=STEPS.length-1;else if(S.built){S=fresh();files.clear();hookTakes.clear();take=null}
   const st=byId('veStart');if(st&&!st.hidden){st.hidden=true;try{render();draw()}catch{}}
-  status(S.step||S.brief.product?'Picked up where you left off.':'');paint();if(!dlg.open)dlg.showModal();fitScreen();setTimeout(fitScreen,400)};
+  status(S.built?'':S.step||S.brief.product?'Picked up where you left off.':'');paint();if(!dlg.open)dlg.showModal();fitScreen();setTimeout(fitScreen,400)};
 
 // Clips and a voice recording that aren't on the timeline yet, so a page refresh would lose them.
 window.veAgentHeld=()=>!S.built&&!!(take||[...files.values()].flat().length);
