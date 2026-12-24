@@ -223,8 +223,8 @@ function fixNames(words,names){const N=[...new Set(names.flatMap(x=>String(x||''
 window.veSpellWords=(words,script,names=[])=>{try{return fixNames(fromScript(words,script),names)}catch(e){console.warn('Spelling from the script skipped:',e);return words}};
 // The script this video was read from: kept on the voiceover and on the Captions track, so both saves and Redo captions have it.
 const scriptNow=()=>[...new Set([...extraTracks.filter(t=>t.voiceover&&t.script).sort((a,b)=>(a.offset||0)-(b.offset||0)).map(t=>t.script),...(extraTracks.some(t=>t.voiceover&&t.script)?[]:[graphicTracks.find(isCap)?.script])])].filter(Boolean).join('\n');
-// Build My Video names the project "🪄 <product>".
-const namesNow=()=>{const p=document.getElementById('projectName')?.value||'',c=graphicTracks.find(isCap);return [...(c?.names||[]),...(p.startsWith('🪄 ')?[p.slice(3).trim()]:[])]};
+// Build My Video names the project "🪄 <product>" ("🪄 Hook B · <product>" when it made one per hook).
+const namesNow=()=>{const p=document.getElementById('projectName')?.value||'',c=graphicTracks.find(isCap);return [...(c?.names||[]),...(p.startsWith('🪄 ')?[p.slice(3).replace(/^Hook [ABC] · /,'').trim()]:[])]};
 
 // ---------- dialog ----------
 let chosen='pop';

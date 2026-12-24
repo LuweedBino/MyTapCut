@@ -157,6 +157,9 @@ dlg.addEventListener('close',()=>{stop();if(S.done){const d=S.done;S.done=null;d
 q('vfxUse').onclick=async()=>{if(!(await build()))return;const plain=S.set.noise==='off'&&S.set.fx==='none';
   close({file:plain?S.file:new File([S.editBlob],(S.file.name||'voiceover').replace(/\.[^.]+$/,'')+' (edited).wav',{type:'audio/wav'}),settings:{...S.set},plain})};
 
+// The same edit without the dialog, for another recording of the same voice (Build My Video's extra hooks).
+window.veVoiceApply=async function(file,set){let x=await decode(file);if(set.noise!=='off'&&window.veDenoise)x=await veDenoise(x,()=>{},set.noise==='strong');
+  return new File([wav(finish(await render(x,set.fx,set.amount)))],file.name||'voiceover.wav',{type:'audio/wav'})};
 window.veVoiceStudio=async function(file,settings){if(!file)return null;
   if(S.file!==file){S.file=file;S.x=null;S.cache.clear();S.editKey='';if(S.origUrl)URL.revokeObjectURL(S.origUrl);S.origUrl=URL.createObjectURL(file)}
   S.set={noise:'light',fx:'podcast',amount:1,...(settings||{})};paint();status('');
