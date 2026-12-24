@@ -173,6 +173,7 @@ function pieces(audio){const SR=16000,MAX=28*SR,MIN=18*SR,F=SR/10,out=[];let pos
 // Turn engine output into words with times inside a clip of length dur.
 // Whisper writes markers like [BLANK_AUDIO], [Music] or (silence) when it hears no speech; they're never words.
 const NOT_SPEECH=/[\[\]()♪*]|^_*(BLANK|AUDIO|BLANK_AUDIO|MUSIC|SILENCE|APPLAUSE|INAUDIBLE|NO_SPEECH)_*$/;
+window.veHeardText=t=>String(t||'').replace(/\[[^\]]*\]|\([^)]*\)|[♪*]+/g,' ').replace(/\s+/g,' ').trim();
 function toWords(r,dur){return rawWords(r,dur).filter(w=>!NOT_SPEECH.test(String(w.w).trim()))}
 function rawWords(r,dur){let words=[];
   if(r.mode==='word')for(let c of r.chunks){let w=String(c.text).trim();if(!w)continue;let [s,e]=c.ts||[];s=Number.isFinite(s)?s:null;e=Number.isFinite(e)?e:null;words.push({w,s,e})}
@@ -183,6 +184,47 @@ function rawWords(r,dur){let words=[];
   for(let sg of segs){let ws=String(sg.text).trim().split(/\s+/).filter(Boolean);if(!ws.length)continue;let [s,e]=sg.ts||[0,dur];s=Number.isFinite(s)?s:0;e=Number.isFinite(e)&&e>s?e:Math.min(dur,s+ws.length*.35);
     let total=ws.reduce((n,w)=>n+w.length+1,0),at=s;for(let w of ws){let len=(e-s)*(w.length+1)/total;out.push({w,s:at,e:at+len});at+=len}}
   out.est=true;return out}
+
+// ---------- spelling from the script ----------
+// The speech engine writes what it thinks it heard ("villa mix", "milling"). When the words were read from a script, the
+// script knows better. veSpellWords lines the heard words up with it and swaps in the script's spelling where the two sound
+// alike and sit next to words that match exactly; words the creator really said differently stay as heard. `names` (the
+// product) are put right on their own too, script or not. Times never change.
+const flat=w=>String(w).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+function likeness(a,b){if(a===b)return 1;const n=a.length,m=b.length;if(!n||!m||Math.min(n,m)<Math.max(n,m)*.5)return 0;let p=Array.from({length:m+1},(_,i)=>i);
+  for(let i=1;i<=n;i++){let last=i-1;p[0]=i;for(let j=1;j<=m;j++){const t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,last+(a[i-1]===b[j-1]?0:1));last=t}}return 1-p[m]/Math.max(n,m)}
+// A different form of the same word ("fit" / "fits", "I'm" / "I am", "can" / "can't") is the creator's choice, not a mishearing.
+const sameRoot=(a,b)=>{const [s,l]=a.length<b.length?[a,b]:[b,a];return l.startsWith(s)&&/^(s|es|d|ed|r|er|ing|ly|t|nt|m|ll|ve|re)$/.test(l.slice(s.length))};
+const skeleton=w=>flat(w).replace(/[aeiouyhw]/g,'').replace(/(.)\1+/g,'$1');
+const spread=(group,text)=>{const s=group[0].s,e=Math.max(group.at(-1).e,s+.05),sum=text.reduce((n,w)=>n+w.length+1,0);let at=s;return text.map(w=>{const len=(e-s)*(w.length+1)/sum,x={...group[0],w,s:Math.round(at*100)/100,e:Math.round((at+len)*100)/100};at+=len;return x})};
+function fromScript(words,script){const T=String(script||'').split(/\s+/).filter(w=>flat(w)),t=T.map(flat),h=words.map(w=>flat(w.w)),n=h.length,m=t.length;if(!n||!m||n*m>1.5e6)return words;
+  const memo=new Map(),near=(a,b,raw)=>{if(Math.max(a.length,b.length)<4||sameRoot(a,b)||/['’]/.test(raw))return 0;const k=a+'|'+b;let v=memo.get(k);if(v==null){v=likeness(a,b);memo.set(k,v=v>=.55?v:0)}return v};
+  // Every way to move on: skip a word on either side, or match [heard, script] words 1:1, 2:1, 3:1 or 1:2.
+  const W=m+1,best=new Float32Array((n+1)*W),step=new Uint8Array((n+1)*W),WAYS=[[1,1],[2,1],[3,1],[1,2]];
+  for(let i=n;i>=0;i--)for(let j=m;j>=0;j--){let v=-1,s=0;if(i<n){v=best[(i+1)*W+j];s=1}if(j<m&&best[i*W+j+1]>v){v=best[i*W+j+1];s=2}if(i===n&&j===m)v=0;
+    if(i<n&&j<m)WAYS.forEach(([a,b],q)=>{if(i+a>n||j+b>m)return;const x=h.slice(i,i+a).join(''),y=t.slice(j,j+b).join(''),raw=words.slice(i,i+a).map(w=>w.w).join('')+T.slice(j,j+b).join('');
+      const g=x===y?2*Math.max(a,b):1.4*near(x,y,raw);if(g&&g+best[(i+a)*W+j+b]>v){v=g+best[(i+a)*W+j+b];s=3+q}});
+    best[i*W+j]=v;step[i*W+j]=s}
+  const run=[];let i=0,j=0,exact=0;while(i<n||j<m){const s=step[i*W+j];if(s===1||j===m){run.push({h:[i,i+1]});i++}else if(s===2||i===n)j++;
+    else{const [a,b]=WAYS[s-3],same=h.slice(i,i+a).join('')===t.slice(j,j+b).join('');if(same)exact+=a;run.push({h:[i,i+a],t:[j,j+b],same});i+=a;j+=b}}
+  if(exact<Math.max(3,n*.4))return words;// these words weren't read from this script
+  return run.flatMap((r,k)=>{const g=words.slice(...r.h);if(!r.t)return g;const say=T.slice(...r.t);
+    if(r.same){if(g.length===say.length){const w=g[0].w,x=say[0];return /\p{Lu}/u.test(x)&&!/\p{Lu}/u.test(w)&&r.t[0]&&!/[.!?…]["”’)]*$/.test(T[r.t[0]-1])?[{...g[0],w:x}]:g}return spread(g,say)}
+    // Next to a word that matches in both places: the line really was at this point.
+    const by=[[run[k-1],1],[run[k+1],0]].some(([o,end])=>o?.same&&(end?o.t[1]===r.t[0]:o.t[0]===r.t[1]));return by?spread(g,say):g})}
+// Product names: up to three heard words whose consonants are the name's own ("villa mix" = v-l-m-x = "Velomix").
+function fixNames(words,names){const N=[...new Set(names.flatMap(x=>String(x||'').split(/\s+/)))].filter(w=>skeleton(w).length>=4);if(!N.length)return words;const out=[];
+  for(let i=0;i<words.length;){let hit=null;for(const a of [3,2,1]){if(i+a>words.length)continue;const g=words.slice(i,i+a),x=g.map(w=>flat(w.w)).join('');
+      if(a>1&&(g.slice(0,-1).some(w=>/[.!?,;:]$/.test(w.w))||g.at(-1).s-g[0].e>.5))continue;
+      const name=N.find(w=>flat(w)!==x&&!sameRoot(flat(w),x)&&skeleton(w)===skeleton(x)&&likeness(flat(w),x)>=.6)||(a>1&&N.find(w=>flat(w)===x));
+      if(name){hit=[a,name.replace(/[^\p{L}\p{N}]+$/u,'')+(String(g.at(-1).w).match(/[.!?,;:]+$/)||[''])[0]];break}}
+    if(hit){out.push(...spread(words.slice(i,i+hit[0]),[hit[1]]));i+=hit[0]}else out.push(words[i++])}
+  return out}
+window.veSpellWords=(words,script,names=[])=>{try{return fixNames(fromScript(words,script),names)}catch(e){console.warn('Spelling from the script skipped:',e);return words}};
+// The script this video was read from: kept on the voiceover and on the Captions track, so both saves and Redo captions have it.
+const scriptNow=()=>[...new Set([...extraTracks.filter(t=>t.voiceover&&t.script).sort((a,b)=>(a.offset||0)-(b.offset||0)).map(t=>t.script),...(extraTracks.some(t=>t.voiceover&&t.script)?[]:[graphicTracks.find(isCap)?.script])])].filter(Boolean).join('\n');
+// Build My Video names the project "🪄 <product>".
+const namesNow=()=>{const p=document.getElementById('projectName')?.value||'',c=graphicTracks.find(isCap);return [...(c?.names||[]),...(p.startsWith('🪄 ')?[p.slice(3).trim()]:[])]};
 
 // ---------- dialog ----------
 let chosen='pop';
@@ -228,8 +270,8 @@ async function listenAll(lang,q,say){let files={},all=[],list=clips.map((c,i)=>(
       for(let w of toWords(r,dur)){let s=start+(c.ramp?VePro.localOf(c,c.in+part.at+Math.min(w.s,dur)):(part.at+Math.min(w.s,dur))/c.speed),e=start+(c.ramp?VePro.localOf(c,c.in+part.at+Math.min(w.e,dur)):(part.at+Math.min(w.e,dur))/c.speed);const len=c.track?(c.out-c.in)/c.speed:duration(c);if(s<start+len-.02)all.push({w:w.w,s:Math.round(s*100)/100,e:Math.round(Math.min(e,start+len)*100)/100})}}}
   return cancelled?null:all.sort((a,b)=>a.s-b.s)}
 // Puts the words on the timeline as the one Captions track, replacing an old one (its style is kept when the preset matches).
-function placeCaptions(all,preset){snapshot();let old=graphicTracks.find(isCap),keepStyle=old&&old.style?.preset===preset?old.style:null;graphicTracks=graphicTracks.filter(t=>!isCap(t));
-  let t={id:uid(),type:'captions',name:'Captions',offset:0,length:Math.max(total(),all.at(-1).e+.6),hidden:false,words:all,style:keepStyle||presetStyle(preset)};
+function placeCaptions(all,preset,script,names){snapshot();script=script||scriptNow();names=[...new Set([...(names||[]),...namesNow()])];all=veSpellWords(all,script,names);let old=graphicTracks.find(isCap),keepStyle=old&&old.style?.preset===preset?old.style:null;graphicTracks=graphicTracks.filter(t=>!isCap(t));
+  let t={id:uid(),type:'captions',name:'Captions',offset:0,length:Math.max(total(),all.at(-1).e+.6),hidden:false,words:all,style:keepStyle||presetStyle(preset),...(script?{script}:{}),...(names.length?{names}:{})};
   graphicTracks.push(t);renderGraphicTracks();draw();return t}
 async function run(){let d=dialog(),status=d.querySelector('#capStatus'),prog=d.querySelector('#capProg'),err=d.querySelector('#capErr');err.textContent='';
   let lang=d.querySelector('#capLang').value,q=d.querySelector('#capModel').value;try{localStorage.setItem('tapshop-captions',JSON.stringify({style:chosen,lang,model:q}))}catch{}
@@ -246,9 +288,9 @@ async function run(){let d=dialog(),status=d.querySelector('#capStatus'),prog=d.
 // dialog (or Pop, English, Fast). say(text) reports progress. Resolves to the number of words added (0 = none heard).
 const lastSettings=()=>{let s={};try{s=JSON.parse(localStorage.getItem('tapshop-captions')||'{}')}catch{}
   return {preset:hasPreset(s.style)?s.style:'pop',lang:s.lang!=null?s.lang:'english',q:MODELS[s.model]?s.model:'fast'}};
-window.veAutoCaptions=async function(say=()=>{}){if(busy||exporting||(!clips.length&&!voiceTracks().length))return 0;
+window.veAutoCaptions=async function(say=()=>{},script,names){if(busy||exporting||(!clips.length&&!voiceTracks().length))return 0;
   let {preset,lang,q}=lastSettings();
-  busy=true;cancelled=false;try{let all=await listenAll(lang,q,t=>say(t));if(!all||!all.length)return 0;placeCaptions(all,preset);return all.length}
+  busy=true;cancelled=false;try{let all=await listenAll(lang,q,t=>say(t));if(!all||!all.length)return 0;placeCaptions(all,preset,script,names);return all.length}
   catch(x){worker?.terminate();worker=null;throw x}finally{busy=false}};
 
 // Words in one stretch of a video file ({assetId, in, out}, seconds), with times in the file's own seconds.
@@ -312,7 +354,7 @@ window.capRedo=async function(id){if(busy||exporting||(!clips.length&&!voiceTrac
   catch(e){worker?.terminate();worker=null;toast('Couldn’t redo the captions: '+(e.message||e))}
   finally{busy=false;btns().forEach(b=>{b.textContent='🔄 Redo captions';b.disabled=false})}};
 // Adds ready-made timeline words as the Captions track, in the last style used. Returns the number of words.
-window.vePlaceCaptions=function(words){if(!words?.length)return 0;placeCaptions([...words].sort((a,b)=>a.s-b.s),lastSettings().preset);return words.length};
+window.vePlaceCaptions=function(words,script,names){if(!words?.length)return 0;placeCaptions([...words].sort((a,b)=>a.s-b.s),lastSettings().preset,script,names);return words.length};
 
 // ---------- styles and toolbar ----------
 let css=document.createElement('style');css.textContent=`.duration-strip[data-kind="captions"]{background:linear-gradient(#c2557a,#8a3354);border-color:#f19bbb}

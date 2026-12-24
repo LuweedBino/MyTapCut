@@ -3,6 +3,7 @@ import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { FIRST_WORDS_MS, isBusyGeminiError, isPassingGeminiError, readGemini, WRITE_LIMIT_MS } from "@/lib/gemini";
+import { countWords, freshLines, HONEST_RULE, isTooLong, madeUpClaims, spokenSeconds, wordBudget } from "@/lib/scriptChecks";
 import {
   DURATIONS,
   FRAMEWORK_LABELS,
@@ -37,13 +38,13 @@ VOICE
 - Write like a real person talking into their phone camera: first person, contractions, short sentences, natural pauses, the occasional "okay so" or "honestly".
 - Never sound like an ad. Banned: "game-changer", "revolutionary", "elevate", "unlock", "seamless", "must-have", "look no further", "in today's fast-paced world", and any corporate fluff.
 - Be specific and sensory. Concrete details beat adjectives ("it dried in like 40 seconds" beats "it dries fast").
-- Never invent claims, statistics, certifications, reviews, or prices that were not provided. Social proof should be the creator's own experience or generic, honest framing ("my sister stole mine").
+- ${HONEST_RULE} Social proof should be the creator's own experience or generic, honest framing ("my sister stole mine").
 
 STRUCTURE
 - Scene 1 MUST be a "Hook" that lands in the first 3 seconds (durationSeconds <= 3). It must create curiosity, call out the viewer, or show a surprising visual. No intros, no "hey guys".
 - The final scene MUST be a "CTA" that is natural and specific (e.g. "tap the orange cart", "link's in my bio") — not pushy.
 - Scene durations must add up to the requested total duration (within ±2 seconds).
-- Voiceover lines must be speakable in their scene duration (~2.5 words per second max).
+- Voiceover lines must be speakable in their scene duration (~2.5 words per second max). The request gives a word limit for the whole script: count your words and stay under it.
 - onScreenText is a short caption overlay (max ~8 words). Use an empty string if none is needed.
 - visualDirection tells the creator exactly what to film: framing, action, b-roll, and product placement.
 
@@ -58,7 +59,7 @@ TONES
 - "Storytime": narrative arc, personal anecdote, "so this happened…".
 
 OUTPUT
-- Provide exactly 3 hookVariations: each a different angle (e.g. curiosity, pain call-out, bold claim/visual) for A/B testing. Each must work as a drop-in replacement for scene 1's voiceover.
+- Provide exactly 5 hookVariations: each a different angle (e.g. curiosity, pain call-out, bold statement, question, visual) for A/B testing. None may repeat or reword scene 1's voiceover. Each must work as a drop-in replacement for it.
 - Respond only with JSON matching the provided schema.`;
 
 // ---------------------------------------------------------------------------
@@ -70,7 +71,7 @@ const RESPONSE_SCHEMA: Schema = {
     title: { type: Type.STRING, description: "Short internal title for this script." },
     hookVariations: {
       type: Type.ARRAY,
-      description: "Exactly 3 alternative opening hook lines for A/B testing.",
+      description: "Exactly 5 alternative opening hook lines for A/B testing, all different from scene 1's voiceoverLine.",
       items: { type: Type.STRING },
     },
     estimatedTotalSeconds: { type: Type.INTEGER, description: "Sum of all scene durations." },
@@ -206,12 +207,13 @@ function buildPrompt(input: GenerateScriptRequest): string {
       : []),
     ``,
     `Use ${sceneGuidance(input.durationSeconds)}. Scene durations must total ${input.durationSeconds} seconds.`,
+    ...(input.textOnly ? [] : [`Word limit: all voiceover lines together must be at most ${wordBudget(input.durationSeconds)} words.`]),
     `Scene 1 is the Hook (≤3s). Final scene is the CTA.`,
   ].join("\n");
 }
 
 /** Defensive check + cleanup so the client always gets a well-formed script. */
-function normalizeScript(raw: unknown, target: number): GeneratedUGCScript | null {
+function normalizeScript(raw: unknown, target: number, source: string): GeneratedUGCScript | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.scenes) || r.scenes.length === 0) return null;
@@ -236,18 +238,39 @@ function normalizeScript(raw: unknown, target: number): GeneratedUGCScript | nul
   const hooks = Array.isArray(r.hookVariations)
     ? r.hookVariations.filter((h): h is string => typeof h === "string" && h.trim() !== "").map((h) => h.trim())
     : [];
-  // Guarantee exactly 3 hooks: trim extras, pad with scene 1's line if the model came up short.
-  while (hooks.length < 3) hooks.push(scenes[0].voiceoverLine);
-  hooks.length = 3;
+  scenes.forEach((s) => (s.claims = madeUpClaims(`${s.voiceoverLine} \n ${s.onScreenText}`, source)));
 
   const total = scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
 
   return {
     title: typeof r.title === "string" && r.title.trim() ? r.title.trim() : "Untitled UGC Script",
-    hookVariations: hooks,
+    hookVariations: freshLines(hooks, (h) => h, [scenes[0].voiceoverLine], source),
     estimatedTotalSeconds: total || target,
     scenes,
   };
+}
+
+const spoken = (script: GeneratedUGCScript) => script.scenes.map((s) => s.voiceoverLine);
+
+/** What's wrong with a script, in words for the AI. */
+function problems(script: GeneratedUGCScript, input: GenerateScriptRequest): string[] {
+  const out = script.scenes.flatMap((s) =>
+    s.claims?.length ? [`Scene ${s.sceneNumber} says ${s.claims.map((c) => `"${c}"`).join(" and ")}, which isn't in the product details. Say it without that claim.`] : []);
+  if (!input.textOnly && isTooLong(spoken(script), input.durationSeconds)) {
+    out.push(`The voiceover is ${countWords(spoken(script))} words and takes ${spokenSeconds(spoken(script))} seconds to say. Cut it to at most ${wordBudget(input.durationSeconds)} words in total so it fits ${input.durationSeconds} seconds: shorter lines, one idea each.`);
+  }
+  return out;
+}
+
+/** One number for how far off a script is, to tell whether a fixed one is really better. */
+function faults(script: GeneratedUGCScript, input: GenerateScriptRequest) {
+  const over = input.textOnly ? 0 : Math.max(0, spokenSeconds(spoken(script)) - input.durationSeconds * 1.12);
+  return over + 5 * script.scenes.reduce((n, s) => n + (s.claims?.length ?? 0), 0);
+}
+
+function fixPrompt(input: GenerateScriptRequest, script: GeneratedUGCScript, todo: string[]) {
+  const draft = { ...script, scenes: script.scenes.map((s) => ({ ...s, claims: undefined })) };
+  return [buildPrompt(input), ``, `Your draft: ${JSON.stringify(draft)}`, ``, `Fix only these problems and keep the rest as it is:`, ...todo.map((t) => `- ${t}`)].join("\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -289,10 +312,11 @@ export async function POST(req: Request) {
   // while it thinks, so phones and proxies don't drop a quiet connection), then one "result" line
   // shaped like GenerateScriptResponse. Validation errors above stay plain JSON.
   const deadline = Date.now() + WRITE_LIMIT_MS;
-  const call = (model: string, withSchema: boolean, signal: AbortSignal) =>
+  const source = [input.productName, input.keyBenefits, input.targetAudience].filter(Boolean).join("\n");
+  const call = (model: string, withSchema: boolean, signal: AbortSignal, contents: string) =>
     ai.models.generateContentStream({
       model,
-      contents: buildPrompt(input),
+      contents,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
         responseMimeType: "application/json",
@@ -303,13 +327,13 @@ export async function POST(req: Request) {
       },
     });
 
-  const tryModel = async (model: string, signal: AbortSignal) => {
+  const tryModel = async (model: string, signal: AbortSignal, contents = buildPrompt(input)) => {
     try {
-      return await call(model, true, signal);
+      return await call(model, true, signal, contents);
     } catch (err) {
       if ((err as { status?: number })?.status !== 400 || isKeyError(err)) throw err;
       console.warn(`[generate-script] ${model}: retrying without responseSchema:`, (err as Error)?.message);
-      return await call(model, false, signal);
+      return await call(model, false, signal, contents);
     }
   };
 
@@ -336,14 +360,35 @@ export async function POST(req: Request) {
             ? "The AI declined this request. Try rewording the product details."
             : "The AI returned an empty response. Please try again." });
         }
+        const parse = (t: string): unknown => JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, ""));
         let parsed: unknown;
         try {
-          parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+          parsed = parse(text);
         } catch {
           console.error("[generate-script] Non-JSON response:", finishReason, text.slice(0, 500));
           return result({ ok: false, error: "The AI returned an unexpected format. Please try again." });
         }
-        const script = normalizeScript(parsed, input.durationSeconds);
+        let script = normalizeScript(parsed, input.durationSeconds, source);
+        // Too long to say, or claiming things nobody told it: ask once for just that to be put right. The first
+        // version is kept when that fails, and any claim still there is marked for the creator to check.
+        const todo = script ? problems(script, input) : [];
+        if (script && todo.length && deadline - Date.now() > 15_000) {
+          try {
+            const again = await readGemini({
+              tag: "generate-script-fix", deadline: Math.min(deadline, Date.now() + 20_000), firstWordsMs: FIRST_WORDS_MS, models: MODELS,
+              start: (model, signal) => tryModel(model, signal, fixPrompt(input, script!, todo)),
+              onChars: () => {},
+              onProgress: () => send({ type: "progress", chars, busy }),
+            });
+            const fixed = normalizeScript(parse(again.text), input.durationSeconds, source);
+            if (fixed && faults(fixed, input) < faults(script, input)) {
+              if (fixed.hookVariations.length < 3) fixed.hookVariations = freshLines([...fixed.hookVariations, ...script.hookVariations], (h) => h, [fixed.scenes[0].voiceoverLine], source);
+              script = fixed;
+            }
+          } catch (err) {
+            console.warn("[generate-script] Kept the first version:", (err as Error)?.message);
+          }
+        }
         result(script ? { ok: true, script } : { ok: false, error: "The AI returned an incomplete script. Please try again." });
       } catch (err: unknown) {
         const e = err as { status?: number; name?: string; message?: string };

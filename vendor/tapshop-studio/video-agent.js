@@ -91,7 +91,9 @@ const fresh=()=>({order:2,step:0,max:0,brief:{product:'',benefits:'',audience:''
 let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.mix)o.mix=0;if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
 const files=new Map();let take=null,busy=false,musicPlayer=null;
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},300)};
-const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:null};n.secs=fitSecs(n);return n};
+const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:null,claims:x.claims?.length?x.claims:undefined};n.secs=fitSecs(n);return n};
+// Something the AI claimed that isn't in the product details (found by src/lib/scriptChecks.ts); gone once the line is changed.
+const claimNote=x=>x.claims?.length?`<p class="ag-claim" role="note">⚠️ Check this: ${x.claims.map(c=>`“${esc(c)}”`).join(', ')} isn't in your product details. Keep it only if it's true.</p>`:'';
 const refit=(i,live)=>{const x=S.scenes[i];if(!x||x.own)return;x.secs=fitSecs(x);if(live){const el=body.querySelector(`input[data-k="secs"][data-i="${i}"]`),t=document.getElementById('agTotal');if(el&&document.activeElement!==el)el.value=x.secs;if(t)t.innerHTML=totalLen()}};
 // ✨ Pick for me: an animation and a sound effect for every scene, chosen at random from the ones that suit its type
 // (MIX), or the calm ones for a calm video. Words on the scene can call for a sound (CUES, about half the time). Nothing
@@ -152,7 +154,7 @@ css.textContent=`#agDialog{width:min(720px,96vw);padding:14px 16px}
 .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.ag-chips button{border-radius:999px!important;padding:5px 12px!important;font-size:13px}
 .ag-chips button.on{background:#ff3ea5!important;color:#fff!important;border-color:#ff3ea5!important}
 .ag-sec{border:1px solid #8884;border-radius:16px;padding:12px;margin:14px 0;background:#ffffff06}
-.ag-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px}.ag-sh b{flex:1}
+.ag-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px}.ag-sh b{flex:1}.ag-sh{flex-wrap:wrap}.ag-sh>b{flex:1 1 55%;min-width:0}.ag-sh .ag-sum{margin:0;padding:0;white-space:normal}.ag-claim{margin:8px 0 0;padding:8px 10px;border-radius:10px;border:1px solid #f59e0b;background:#f59e0b1f;font-size:13px;line-height:1.4}
 .ag-num{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff3ea5;color:#fff;font-weight:800;font-size:13px}
 .ag-opt .ag-num{background:#8888}.ag-sum{font-size:12px;opacity:.75;white-space:nowrap}.ag-sum b{color:#ff3ea5}
 .ag-sc{border:1px solid #8886!important;border-radius:14px!important;padding:0 12px 10px!important;margin:12px 0!important;overflow:hidden}
@@ -270,7 +272,7 @@ script(){const m=S.scriptMode,n=S.scenes.length;
     <span class="ag-len" title="How long this scene lasts"><button type="button" data-act="secs" data-i="${i}" data-v="-0.5" aria-label="Shorter">−</button><input type="number" inputmode="decimal" min="1" max="60" step="0.5" data-k="secs" data-i="${i}" value="${s.secs}" aria-label="Scene ${i+1} length in seconds">s<button type="button" data-act="secs" data-i="${i}" data-v="0.5" aria-label="Longer">+</button></span>
     <button type="button" class="ag-rm" data-act="rmScene" data-i="${i}" aria-label="Remove scene ${i+1}" title="Remove this scene">🗑</button></div>
     ${m==='none'?'':`<label class="ag-fl">🗣️ What you say<textarea data-k="say" data-i="${i}" rows="2">${esc(s.say)}</textarea></label>`}
-    <label class="ag-fl">🔤 Words on screen<input data-k="text" data-i="${i}" maxlength="120" value="${esc(s.text)}"></label>${lineAI(i)}</div>`).join('')+
+    <label class="ag-fl">🔤 Words on screen<input data-k="text" data-i="${i}" maxlength="120" value="${esc(s.text)}"></label>${claimNote(s)}${lineAI(i)}</div>`).join('')+
   `<div class="ag-btns ag-addrow"><button type="button" data-act="addScene">＋ Add a scene</button></div></section>`;
   h+=`<section class="ag-sec ag-opt"><div class="ag-sh"><span class="ag-num">3</span><b>Extra AI help</b><span class="ag-sum">optional</span></div>`;
   if(m!=='none'){const cur=S.hook?'Hook '+String.fromCharCode(64+S.hook):'Original';
@@ -438,7 +440,7 @@ async function lineEdit(i,style){if(busy||!S.scenes[i])return;const st=LINE_STYL
     const data=(res.headers.get('content-type')||'').includes('ndjson')&&res.body?await readStream(res,(ch,b)=>{chars=ch;busyAI=b}):await res.json().catch(()=>null);
     if(!data){status('The connection dropped before the AI finished. Please try again.');S.sugg=null;return}
     if(!data.ok){status(data.error||'Couldn’t rewrite that line. Please try again.');S.sugg=null;return}
-    S.sugg={i,style,options:data.options};status(`✨ 3 options for scene ${i+1}. Tap one to use it.`)}
+    S.sugg={i,style,options:data.options};status(`✨ ${data.options.length} option${data.options.length===1?'':'s'} for scene ${i+1}. Tap one to use it.`)}
   catch(e){S.sugg=null;status(e?.name==='AbortError'?'The AI is very busy right now. Your script hasn’t changed. Try again in a minute.':'Network error. Check your connection and try again.')}
   finally{clearInterval(timer);clearTimeout(limit);busy=false;paint()}}
 const ASKS=['Make the hook punchier','Make it shorter','More casual and fun','Stronger call to action','Add a little humor','More about the benefits'];
@@ -451,7 +453,7 @@ async function editScript(mode,request){if(busy||!S.scenes.length)return;if(mode
     if(!data){status('The connection dropped before the AI finished. Please try again.');return}
     if(!data.ok){status(data.error||'Couldn’t change the script. Please try again.');return}
     const sc=data.script;S.prev={scenes:S.scenes.map(x=>({...x})),hookOptions:S.hookOptions.slice(),hook:S.hook,title:S.title};
-    if(mode==='hooks'){S.hookOptions=[S.scenes[0]?.say||'',...sc.hookVariations].filter(Boolean);S.hook=0;status('🎣 3 fresh hooks. Tap one to use it.')}
+    if(mode==='hooks'){S.hookOptions=[S.scenes[0]?.say||'',...sc.hookVariations].filter(Boolean);S.hook=0;status(`🎣 ${sc.hookVariations.length} fresh hook${sc.hookVariations.length===1?'':'s'}. Tap one to use it.`)}
     else{const old=S.scenes;S.scenes=sc.scenes.map((x,i)=>{const n=scene(x),o=old[i];if(o&&o.type===n.type){n.anim=o.anim;n.sfx=o.sfx;n.look=o.look}return n});
       if(sc.title)S.title=sc.title;S.hookOptions=[S.scenes[0]?.say||'',...(sc.hookVariations||[])].filter(Boolean);S.hook=0;pickParts(false);S.ask='';
       for(const k of [...files.keys()])if(k>=S.scenes.length)files.delete(k);status('✨ '+(data.summary||'Done.')+' Tap ↩ Undo last change if you liked it better before.')}}
@@ -593,11 +595,12 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
     const A=new Map();if(S.footage!=='none'){let n=0,all=[...files.values()].flat().length;
       for(const [i,list] of files){if(i>=S.scenes.length)continue;const got=[];for(const f of list){say(`Loading clip ${++n} of ${all}…`);try{got.push(await loadAsset(f))}catch(e){toast(e.message)}}A.set(i,got)}}
     // When each scene starts and how long it lasts: the voiceover's real timing, the clips' own length when talking, else the plan.
-    const talk=S.voice==='talking',voice=S.voice==='record'&&take;
+    const talk=S.voice==='talking',voice=S.voice==='record'&&take,spoken=S.scenes.map(s=>s.say.trim()).filter(Boolean).join('\n');
     // Listen to the voiceover once: its words line each scene up with when it was really said (the prompter's
     // timer only says when the line was highlighted), and they become the captions later.
     let vw=null,marks=voice?take.marks:null;if(voice&&window.veClipWords){const a={id:uid(),name:'Voiceover',file:take.file,duration:take.dur};assets.push(a);
       try{vw=await veClipWords({assetId:a.id,in:0,out:take.dur},m=>say(m))}catch(e){console.warn('Listening skipped:',e)}finally{assets=assets.filter(x=>x!==a)}
+      if(vw?.length&&window.veSpellWords)vw=veSpellWords(vw,spoken,[S.brief.product]);
       const al=vw&&alignMarks(S.scenes,vw,take.dur);if(al)marks=al}
     const spans=[];let cur=0;
     S.scenes.forEach((s,i)=>{let start,len;
@@ -614,7 +617,7 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
           cl.motion=mv++%2?'slowOut':'slowIn';cl.volume=voice?0:.5}
         cl.offset=talk?Math.round((start+list.slice(0,j).reduce((n,x)=>n+x.duration,0))*100)/100:Math.round(at*100)/100;clips.push(cl)})});
     // The voiceover: the voice everything else ducks under.
-    if(voice){say('Adding your voiceover…');addTrack('audio');const t=extraTracks.at(-1);Object.assign(t,{name:'🎙️ Voiceover',duck:false,fadeIn:0,fadeOut:0,voiceover:true,offset:0});targetTrack=t.id;
+    if(voice){say('Adding your voiceover…');addTrack('audio');const t=extraTracks.at(-1);Object.assign(t,{name:'🎙️ Voiceover',duck:false,fadeIn:0,fadeOut:0,voiceover:true,script:spoken,offset:0});targetTrack=t.id;
       const beat=window.veAutoBeat;window.veAutoBeat=null;try{await loadTrackMedia(take.file)}finally{window.veAutoBeat=beat}t.offset=0}
     // Words on screen, animated, with their sound effect.
     say('Adding your graphics…');const brand=S.brand&&hasBrand(),fonts=brand&&typeof veBrandFonts==='function'?veBrandFonts():null,cols=brand&&typeof veBrandColors==='function'?veBrandColors():[];
@@ -634,8 +637,8 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
     // Captions last, from the voiceover or the clips' own sound.
     let capNote='';if(S.voice!=='none'&&S.captions&&(voice||clips.length)){try{let s={};try{s=JSON.parse(localStorage.getItem('tapshop-captions')||'{}')}catch{}localStorage.setItem('tapshop-captions',JSON.stringify({...s,style:S.capStyle}))}catch{}
       try{if(voice&&window.veClipWords){const words=vw||[];
-          capNote=words.length&&vePlaceCaptions(words.map(w=>({w:w.w,s:Math.round(w.s*100)/100,e:Math.round(w.e*100)/100})))?'':' We didn\'t hear any words for captions.'}
-        else if(window.veAutoCaptions){say('Listening for captions…');capNote=await veAutoCaptions(say)?'':' We didn\'t hear any words for captions.'}}
+          capNote=words.length&&vePlaceCaptions(words.map(w=>({w:w.w,s:Math.round(w.s*100)/100,e:Math.round(w.e*100)/100})),spoken,[S.brief.product])?'':' We didn\'t hear any words for captions.'}
+        else if(window.veAutoCaptions){say('Listening for captions…');capNote=await veAutoCaptions(say,spoken,[S.brief.product])?'':' We didn\'t hear any words for captions.'}}
       catch(e){console.warn('Captions skipped:',e);capNote=' Captions didn\'t work here; try ✨ Captions in the toolbar.'}
       renderGraphicTracks();draw()}
     S.made={len:typeof total==='function'?total():0,clips:[...files.values()].flat().length,work:S.work||0,buildMs:Date.now()-t0};S.built=true;save();status('Done!'+capNote);toast('🪄 Your video is ready! Press ▶ to watch it.'+capNote)}
@@ -645,7 +648,7 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
 // ---------- events ----------
 const secsOf=v=>Math.min(60,Math.max(1,Math.round((+v||1)*2)/2));
 const totalLen=()=>{const t=S.scenes.reduce((a,s)=>a+(+s.secs||0),0);return `Total: <b>${t}s</b>${S.brief?.length?` (you picked ${S.brief.length}s)`:''}`};
-function setK(k,v,i){if(k==='secs'){if(v===''||!(+v>0))return;v=secsOf(v);const t=document.getElementById('agTotal');if(i!=null&&S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true}if(t)t.innerHTML=totalLen();save();return}if(k.startsWith('brief.'))S.brief[k.slice(6)]=v;else if(i!=null&&S.scenes[i]){S.scenes[i][k]=v;if(k==='say'||k==='text')refit(i,true)}else S[k]=v;
+function setK(k,v,i){if(k==='secs'){if(v===''||!(+v>0))return;v=secsOf(v);const t=document.getElementById('agTotal');if(i!=null&&S.scenes[i]){S.scenes[i].secs=v;S.scenes[i].own=true}if(t)t.innerHTML=totalLen();save();return}if(k.startsWith('brief.'))S.brief[k.slice(6)]=v;else if(i!=null&&S.scenes[i]){S.scenes[i][k]=v;if(k==='say'||k==='text'){if(S.scenes[i].claims){delete S.scenes[i].claims;body.querySelectorAll('.ag-sc')[i]?.querySelector('.ag-claim')?.remove()}refit(i,true)}}else S[k]=v;
   if(k==='captions')paint();if(k==='music')stopMusic();save()}
 const onField=e=>{const el=e.target;if(!el.dataset?.k)return;setK(el.dataset.k,el.type==='checkbox'?el.checked:el.value,el.dataset.i!=null?+el.dataset.i:null)};
 body.addEventListener('input',onField);body.addEventListener('change',onField);
@@ -660,12 +663,12 @@ body.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||
     case 'newHooks':editScript('hooks');return;
     case 'lineAI':lineEdit(i,v);return;
     case 'closeLine':S.sugg=null;break;
-    case 'useLine':{const o=S.sugg?.options?.[+v],sc=S.scenes[i];if(o&&sc){S.lineUndo={i,say:sc.say,text:sc.text};sc.say=o.say;if(o.text)sc.text=o.text;refit(i);if(i===0)S.hookOptions[0]=o.say;S.sugg=null;status(`Scene ${i+1} updated. ↩ puts your old line back.`)}}break;
+    case 'useLine':{const o=S.sugg?.options?.[+v],sc=S.scenes[i];if(o&&sc){S.lineUndo={i,say:sc.say,text:sc.text,claims:sc.claims};sc.say=o.say;if(o.text)sc.text=o.text;sc.claims=o.claims?.length?o.claims:undefined;refit(i);if(i===0)S.hookOptions[0]=o.say;S.sugg=null;status(`Scene ${i+1} updated. ↩ puts your old line back.`)}}break;
     case 'undoLine':{const u=S.lineUndo,sc=S.scenes[i];if(u&&sc&&u.i===i){sc.say=u.say;sc.text=u.text;refit(i);S.lineUndo=null;status('Old line back.')}}break;
     case 'ask':editScript('edit',v);return;
     case 'askGo':editScript('edit',(S.ask||'').trim());return;
     case 'undoAsk':if(S.prev){Object.assign(S,S.prev);S.prev=null;status('Back to how it was.')}break;case 'own':useOwn();return;
-    case 'hook':S.hook=+v;if(S.scenes[0]){S.scenes[0].say=S.hookOptions[+v]||S.scenes[0].say;refit(0)}break;
+    case 'hook':if(S.hook===0&&+v)S.firstClaims=S.scenes[0]?.claims;S.hook=+v;if(S.scenes[0]){S.scenes[0].claims=+v?undefined:S.scenes[0].claims||S.firstClaims;S.scenes[0].say=S.hookOptions[+v]||S.scenes[0].say;refit(0)}break;
     case 'rmScene':S.scenes.splice(i,1);{const m=new Map();for(const [k,l] of files)if(k!==i)m.set(k>i?k-1:k,l);files.clear();for(const [k,l] of m)files.set(k,l)}break;
     case 'addScene':S.scenes.push({type:'Demo/Solution',secs:3,say:'',text:'',shot:'',anim:'',sfx:null});pickParts(false);break;
     case 'footage':S.footage=v;break;
