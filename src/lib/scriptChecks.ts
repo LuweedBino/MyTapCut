@@ -85,5 +85,16 @@ export const countWords = (lines: string[]) => lines.join(" ").split(/\s+/).filt
 export const wordBudget = (seconds: number) => Math.round(seconds * 2.5);
 export const isTooLong = (lines: string[], seconds: number) => spokenSeconds(lines) > seconds * 1.12;
 
+const CART = /\b(?:(in|inside|from)\s+)?(?:(?:the|that|this|your|my|an?)\s+)?(?:(?:little|tiny|small|big|bright)\s+)*(?:orange|yellow)[\s-]+(?:shopping\s+)?(?:cart|basket)\b(?:\s+(?:icon|button|link)\b)?/gi;
+/** Scripts say "the link", never "the orange cart": swaps it when the AI writes it anyway. */
+export const noCart = (text: string) =>
+  text.replace(CART, (m, inside?: string) => {
+    const to = inside ? "at the link" : "the link";
+    return m === m.toUpperCase() ? to.toUpperCase() : /^[A-Z]/.test(m) ? to[0].toUpperCase() + to.slice(1) : to;
+  });
+
+/** How a script asks people to buy. Both script prompts share it. */
+export const CTA_RULE = `When you tell people where to buy, say it's linked ("tap the link to grab yours", "it's linked right here"). Never mention an orange cart, a yellow basket or any other cart or basket icon, even if the current script does.`;
+
 /** The rule both script prompts share. */
 export const HONEST_RULE = `Never invent facts. If it isn't in the product details or the request, don't say it: no made-up numbers, times or speed ("ten seconds", "in seconds", "instantly"), prices, discounts, stock or deadlines ("before they sell out", "today only"), awards, certifications, reviews, materials or features (e.g. "dishwasher safe").`;

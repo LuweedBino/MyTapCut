@@ -9,8 +9,8 @@ export const STORY_TYPES = [
     structure: "Hook → Problem (name the pain) → Agitate (why it's worse than they think) → Demo/Solution → optional Social Proof → CTA." },
   { id: "3_REASONS", group: "Sell it", label: "3 Reasons Why", blurb: "Three fast, punchy reasons to buy.",
     structure: "Hook (\"3 reasons I'm obsessed with…\") → three Demo/Solution scenes, one reason each → CTA." },
-  { id: "TIKTOK_SHOP_HOOK", group: "Sell it", label: "TikTok Shop Hook", blurb: "Deal-driven, urgent, orange-cart energy.",
-    structure: "Pattern-interrupt Hook → quick Demo/Solution → value/urgency framing → CTA pointing to the orange cart / TikTok Shop." },
+  { id: "TIKTOK_SHOP_HOOK", group: "Sell it", label: "TikTok Shop Hook", blurb: "Deal-driven, urgent, grab-it-now energy.",
+    structure: "Pattern-interrupt Hook → quick Demo/Solution → value/urgency framing → CTA to tap the link / TikTok Shop." },
   { id: "BEFORE_AFTER", group: "Sell it", label: "Before / After", blurb: "Life without it, then with it.",
     structure: "Hook teasing the result → Problem (the before) → Demo/Solution (the change) → Social Proof (the after) → CTA." },
   { id: "THIS_VS_THAT", group: "Sell it", label: "This vs That", blurb: "Beat the usual way of doing it.",
@@ -92,7 +92,7 @@ export interface GenerateScriptRequest {
   framework: ScriptFramework;
   durationSeconds: ScriptDuration;
   tone: ScriptTone;
-  /** Where it will be posted, so the CTA fits ("orange cart" on TikTok, "link in bio" on Reels…). */
+  /** Where it will be posted, so the CTA fits ("tap the link" on TikTok, "link in bio" on Reels…). */
   platform?: ScriptPlatform;
   /** No talking: the words live in on-screen text, voiceover lines stay very short. */
   textOnly?: boolean;

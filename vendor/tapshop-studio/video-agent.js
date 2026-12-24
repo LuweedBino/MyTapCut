@@ -16,7 +16,7 @@ const TONES=['Casual & Authentic','High Energy','ASMR / Calm','Storytime'];
 const STORIES=[['AUTO','','✨ Pick for me','The AI picks the best story for your product.','auto'],
   ['PAS','Sell it','Problem → Agitate → Solve','Name the pain, twist the knife, reveal the fix.','hook'],
   ['3_REASONS','Sell it','3 Reasons Why','Three fast, punchy reasons to buy.','haul'],
-  ['TIKTOK_SHOP_HOOK','Sell it','TikTok Shop Hook','Deal-driven, urgent, orange-cart energy.','flash'],
+  ['TIKTOK_SHOP_HOOK','Sell it','TikTok Shop Hook','Deal-driven, urgent, grab-it-now energy.','flash'],
   ['BEFORE_AFTER','Sell it','Before / After','Life without it, then with it.','reveal'],
   ['THIS_VS_THAT','Sell it','This vs That','Beat the usual way of doing it.','fitness'],
   ['PRICE_REVEAL','Sell it','Price Reveal','Build value, then reveal the price.','flash'],
@@ -87,8 +87,10 @@ const readTime=t=>{const n=String(t||'').split(/\s+/).filter(Boolean).length;ret
 function fitSecs(x,mode){const v=(mode||(typeof S!=="undefined"&&S?S.scriptMode:"ai"))!=='none'&&sayTime(x.say)||readTime(x.text)||3;return Math.min(60,Math.max(1.5,Math.ceil(v*2)/2))}
 const fresh=()=>({order:2,step:0,max:0,brief:{product:'',benefits:'',audience:'',platform:'tiktok',length:30,tone:'Casual & Authentic'},
   story:'AUTO',group:'',scriptMode:'ai',ownLines:'',title:'',hookOptions:[],hook:0,extra:[],scenes:[],
-  footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0,fit:1,mix:1});
-let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.mix)o.mix=0;if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
+  footage:'clips',voice:'record',captions:true,capStyle:'pop',brand:true,music:'auto',built:false,work:0,fit:1,mix:1,noCart:1});
+// Drafts from before the AI stopped saying "orange cart" are cleaned once (the routes do it with noCart in lib/scriptChecks.ts).
+const noCart=t=>typeof t==='string'?t.replace(/\b((in|inside|from)\s+)?((the|that|this|your|my|an?)\s+)?((little|tiny|small|big|bright)\s+)*(orange|yellow)[\s-]+(shopping\s+)?(cart|basket)\b(\s+(icon|button|link)\b)?/gi,(m,x)=>{const to=x?'at the link':'the link';return m===m.toUpperCase()?to.toUpperCase():/^[A-Z]/.test(m)?to[0].toUpperCase()+to.slice(1):to}):t;
+let S=(()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.brief)return fresh();if(d.order!==2){if(d.step===3||d.step===4)d.step=7-d.step;d.order=2}const o={...fresh(),...d,footage:'clips'};if(!d.mix)o.mix=0;if(!d.noCart){o.noCart=1;for(const x of [...(o.scenes||[]),...(o.extra||[])])for(const k of ['say','text','shot'])x[k]=noCart(x[k]);o.hookOptions=(o.hookOptions||[]).map(noCart);o.prev=null}if(!d.fit){o.fit=1;for(const x of o.scenes||[])if(!x.own)x.secs=fitSecs(x,o.scriptMode)}return o}catch{return fresh()}})();
 const files=new Map(),hookTakes=new Map();let take=null,busy=false,musicPlayer=null;
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},300)};
 const scene=x=>{const n={type:x.sectionType||'Demo/Solution',secs:3,say:String(x.voiceoverLine||''),text:String(x.onScreenText||''),shot:String(x.visualDirection||''),anim:'',sfx:null,claims:x.claims?.length?x.claims:undefined};n.secs=fitSecs(n);return n};
@@ -284,7 +286,7 @@ const EXAMPLES={
   'Agitate':[['A slow close-up of the worst part: the stain, the smell, the clutter','Film it twice in a row, a little closer each time, so it feels like it keeps happening'],['Count on your fingers as you list what goes wrong','Say it a little louder and faster, like you\'ve had enough']],
   'Demo/Solution':[['Show {P} working from start to finish, hands only, close up','Film the before and after in the same spot, so the change is easy to see'],['Hold {P} up and show the one thing you love most while you talk','Use {P} on camera and talk us through it as you go']],
   'Social Proof':[['Scroll through real reviews or messages on your phone screen','Show {P} being used at home: on the shelf, in your bag, every day'],['Say it like a friend sharing a real result, with a smile','Point at {P} and say your line with total confidence']],
-  'CTA':[['Hold {P} toward the camera, then point down to the cart or link','End on {P} sitting nicely in the frame, with space for the words'],['Smile, point down at the link and say your line clearly','Hold {P} next to your face, nod and say your line']]};
+  'CTA':[['Hold {P} toward the camera, then point down to the link','End on {P} sitting nicely in the frame, with space for the words'],['Smile, point down at the link and say your line clearly','Hold {P} next to your face, nod and say your line']]};
 const example=(s,i)=>{const t=EXAMPLES[s.type]||EXAMPLES['Demo/Solution'],l=t[S.voice==='talking'?1:0][i%2],p=(S.brief.product||'').trim();return l.replace(/\{P\}/g,p||'it')};
 // Voice step: every extra hook with whether it's recorded, and a button to record just that one.
 const hookRows=()=>S.extra.map(x=>{const n=hookName(x.id),ok=hasVoice(x.id),own=hookTakes.get(vkOf(x.id));return `<div class="ag-hookrow"><div><b>${ok?'✅':'🎣'} ${n}</b><small>${esc(x.say)}</small>${own?`<audio controls src="${esc(own.url)}" class="ag-audio"></audio>`:''}</div><button type="button" class="${ok?'':'primary'}" data-act="recHook" data-i="${x.id}">${ok?'↺ Redo':'🎙️ Record'}</button></div>`}).join('');
@@ -306,7 +308,7 @@ script(){const m=S.scriptMode,n=S.scenes.length;
   let h=`<h3>Your script</h3><p class="ag-help">What you'll say in each scene. Write it, check your scenes, then tap <b>Next</b>.</p>
   <section class="ag-sec"><div class="ag-sh"><span class="ag-num">1</span><b>How do you want your script?</b></div>
   <div class="ag-cards">${card('mode','ai',m==='ai','✨ Write it for me','AI writes it from your product')}${card('mode','own',m==='own','I have my own','Paste your lines')}${card('mode','none',m==='none','No talking','Words on screen only')}</div>`;
-  if(m==='own')h+=`<label class="ag-f">One line per scene. The first is your hook, the last your call to action.<textarea data-k="ownLines" rows="6" placeholder="Stop scrolling if your shakes are chalky.&#10;Mine always were…&#10;Then I found this bottle.&#10;Tap the orange cart.">${esc(S.ownLines)}</textarea></label><div class="ag-btns"><button type="button" class="primary" data-act="own">Use my lines</button></div>`;
+  if(m==='own')h+=`<label class="ag-f">One line per scene. The first is your hook, the last your call to action.<textarea data-k="ownLines" rows="6" placeholder="Stop scrolling if your shakes are chalky.&#10;Mine always were…&#10;Then I found this bottle.&#10;Tap the link to get yours.">${esc(S.ownLines)}</textarea></label><div class="ag-btns"><button type="button" class="primary" data-act="own">Use my lines</button></div>`;
   else h+=`<div class="ag-btns"><button type="button" class="primary" data-act="write" ${busy?'disabled':''}>${busy?'Writing…':n?'↻ Write a new one':'✨ Write my script'}</button></div>`;
   h+=`</section>`;
   if(!n)return h;
