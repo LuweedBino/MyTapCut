@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "MyTapCut: video editor with AI",
-  description: "Edit videos in your browser with an AI helper, B-roll builder, auto captions, free music and a private Media Vault.",
+  description: "Make videos the easy way. Build My Video With AI walks you through it, from script to teleprompter to finished video. Plus a B-roll builder, auto captions, free music and a private Media Vault.",
   applicationName: "MyTapCut",
   appleWebApp: { capable: true, title: "MyTapCut", statusBarStyle: "default" },
   icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-180.png" },
