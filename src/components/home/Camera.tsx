@@ -6,7 +6,7 @@ import { clock, countdown, useTicker } from "./useTicker";
 import styles from "./home.module.css";
 
 const SHOTS = [
-  { clip: "creator", tag: "Hook", shot: "Hold the bottle up to the camera", say: "My whole morning routine is two drops.", secs: 5 },
+  { clip: "creator", tag: "Hook", shot: "Hold up the dropper and let it drip", say: "My whole morning routine is two drops.", secs: 5 },
   { clip: "serum", tag: "Solution", shot: "Move in close on the bottle", say: "This one is light, not sticky, and takes seconds.", secs: 6 },
 ];
 const TOTAL = SHOTS.reduce((n, s) => n + s.secs, 0);

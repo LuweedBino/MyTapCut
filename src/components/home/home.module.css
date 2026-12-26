@@ -172,7 +172,7 @@
 .pad8 button { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 17px; font-weight: 800; line-height: 1.15; }
 .pad8 span { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 36px; box-shadow: var(--out); transition: box-shadow .2s; }
 .pad8 img { width: 70%; transition: transform .25s; }
-.pad8 img[data-tall=true] { width: 54%; }
+.pad8 img[data-tall=true] { width: 68%; }
 .pad8 [aria-pressed=true] span { box-shadow: var(--in); }
 .pad8 [aria-pressed=true] img { transform: scale(.86); }
 .display { border-radius: 48px; box-shadow: var(--in); padding: 44px; display: flex; flex-direction: column; justify-content: center; }
