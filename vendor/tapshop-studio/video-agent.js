@@ -64,13 +64,16 @@ const BOLD='TapFont17',TLOOKS={
   classic:['⬛ Simple box',{t:{color:'#ffffff',boxColor:'#000000',boxOpacity:.55,boxPad:24,boxRadius:16}}]};
 const SUIT={Hook:['pill','sticker','sunset','comic','shout','neon','fire'],Problem:['marker','shout','comic','neon','retro'],Agitate:['fire','shout','marker','comic','retro'],
   'Demo/Solution':['glass','speech','ocean','pill','gold','banner'],'Social Proof':['gold','speech','banner','seal','glass'],CTA:['burst','tag','seal','pill','banner']};
-// Size a shape so its words fit inside at a readable size: long words go on two balanced lines, then the shape is made
+// Break words into up to n lines as even as they get.
+function inLines(text,n){const words=text.split(/\s+/),k=Math.min(n,words.length);if(k<2)return [text];const memo=new Map();
+  const go=(i,left)=>{if(left===1)return [words.slice(i).join(' ')];const key=i+'|'+left;if(memo.has(key))return memo.get(key);let best=null,low=Infinity;
+    for(let j=i+1;j<=words.length-left+1;j++){const l=[words.slice(i,j).join(' '),...go(j,left-1)],m=l.reduce((n,x)=>n+x.length**2,0);if(m<low){low=m;best=l}}memo.set(key,best);return best};return go(0,k)}
+// Size a shape so its words fit inside at a readable size: long words go on two balanced lines (more if they'd be tiny), then the shape is made
 // big and wide enough for its own text area (veTextBox, SHAPE_ASPECT in video.js) to hold them, within the frame.
-function shapeFit(g,text,W,H){const words=text.split(/\s+/);let lines=[text];
-  if(text.length>11&&words.length>1){let best=null;for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),m=Math.max(a.length,b.length);if(!best||m<best[0])best=[m,[a,b]]}lines=best[1]}
-  const tb=(typeof veTextBox==='function'&&veTextBox(g))||[.15,.15,.85,.85],bw=tb[2]-tb[0],bh=tb[3]-tb[1],ar=(typeof SHAPE_ASPECT!=='undefined'&&SHAPE_ASPECT[g.shape])||1,m=Math.max(...lines.map(l=>l.length),1);
-  const F=.075*W;let sw=m*.58*F/bw,sh=lines.length*1.2*F/bh;const k=Math.min(1,.94*W/sw,.3*H/sh);sw*=k;sh*=k;
-  Object.assign(g,{inner:lines.join('\n'),size:sh*1280/(2*W),sx:Math.max(.6,Math.min(4,sw/(sh*ar))),sy:1})}
+function shapeFit(g,text,W,H){const tb=(typeof veTextBox==='function'&&veTextBox(g))||[.15,.15,.85,.85],bw=tb[2]-tb[0],bh=tb[3]-tb[1],ar=(typeof SHAPE_ASPECT!=='undefined'&&SHAPE_ASPECT[g.shape])||1,F=.075*W;
+  const fit=lines=>{const m=Math.max(...lines.map(l=>l.length),1),sw=m*.58*F/bw,sh=lines.length*1.2*F/bh,k=Math.min(1,.86*W/sw,.3*H/sh);return {lines,sw:sw*k,sh:sh*k,k}};
+  let best=fit(inLines(text,text.length>11?2:1));for(const n of [3,4])if(best.k<.8){const f=fit(inLines(text,n));if(f.k>best.k)best=f}
+  const {lines,sw,sh}=best;Object.assign(g,{inner:lines.join('\n'),size:sh*1280/(2*W),sx:Math.max(.6,Math.min(4,sw/(sh*ar))),sy:1})}
 // Resolve "🎲 Surprise me" scenes: a look that fits the scene type, never the same as the one before it.
 function chooseLooks(){let last='';return S.scenes.map(s=>{let k=s.look;if(!TLOOKS[k]){const pool=(SUIT[s.type]||Object.keys(TLOOKS).filter(x=>x!=='classic')).filter(x=>x!==last);k=pool[Math.floor(Math.random()*pool.length)]}last=k;return k})}
 const LOOK={Hook:['pop','whoosh',30],Problem:['shake','buzz',22],Agitate:['wobble','scratch',22],'Demo/Solution':['slide','ding',22],'Social Proof':['bounce','sparkle',22],CTA:['elastic','click',72]};
@@ -636,6 +639,8 @@ async function sortClips(){if(busy||!window.veClipReader)return;const R=veClipRe
   catch(e){console.warn(e);busy=false;paint();status('The clip reader couldn’t run here ('+(e.message||e)+'). Your clips stay where they are.')}}
 // ---------- building ----------
 const textSize=(s,W,H)=>{let f=.055,px=f*H,w=s.length*.6*px;if(w>W*.84)f=W*.84/(s.length*.6)/H;return Math.max(24,f*H*1280/W)};
+// Words too long for one readable line (under 6% of the frame's width) go on two to four lines.
+const textLines=(s,W,H)=>{const size=n=>{const l=inLines(s,n);return [l.join('\n'),Math.min(...l.map(x=>textSize(x,W,H)))]};let best=size(1);for(const n of [2,3,4])if(best[1]<.06*1280){const b=size(n);if(b[1]>best[1])best=b}return best};
 // Each scene's start in the voiceover, from the words heard (w.s in seconds): the script's words are matched to the
 // heard ones in order (longest common run), a scene starts at its first matched word, less the words before it that
 // weren't caught. Scenes with no match sit between their neighbours by word count. Null when too little matched.
@@ -742,10 +747,10 @@ async function buildOne(key,{say,looks,loaded,many,voice}){const scenes=S.scenes
       const base={name:s.type+': '+text.slice(0,18),x:50,y:l[2],animation:s.anim||l[0],offset:start,length:Math.max(.8,len)};
       if(lk.s){createGraphicTrack('shape');const g=graphicTracks.at(-1);
         Object.assign(g,base,{...lk.s,text:'',innerBold:true,innerFont:fonts?.heading||BOLD,points:null,outline:false,background:false,textEffect:'shadow'},
-          brand&&cols.length?{color:cols[1]||cols[0],innerColor:cols[1]?cols[0]:'#ffffff'}:{});shapeFit(g,text,W,H);placed.push([g,s.sfx]);return}
+          brand&&cols.length?{color:cols[1]||cols[0],innerColor:cols[1]?cols[0]:'#ffffff'}:{});shapeFit(g,text,W,H);window.veAutoSpot?.(g);placed.push([g,s.sfx]);return}
       createGraphicTrack('text');const g=graphicTracks.at(-1);
-      Object.assign(g,base,{text,size:textSize(text,W,H),bold:true,background:false,textEffect:'plain'},lk.t,
-        brand&&cols.length?{color:cols[0],...(lk.t.boxColor?{boxColor:cols[1]||lk.t.boxColor}:{})}:{},fonts?{font:fonts.heading}:{});placed.push([g,s.sfx])});
+      const [lines,size]=textLines(text,W,H);Object.assign(g,base,{text:lines,size,bold:true,background:false,textEffect:'plain'},lk.t,
+        brand&&cols.length?{color:cols[0],...(lk.t.boxColor?{boxColor:cols[1]||lk.t.boxColor}:{})}:{},fonts?{font:fonts.heading}:{});window.veAutoSpot?.(g);placed.push([g,s.sfx])});
     if(window.TapSFX)for(const [g,k] of placed)if(k)try{await TapSFX.add(k,{at:g.offset,forId:g.id,noSnap:1,quiet:1})}catch{}
     // Music for the whole video, dipping under the voice.
     const mk=musicKey(),len=total();if(mk&&window.veMakeBeat&&len>0){say('Making your music…');try{const file=await veMakeBeat(len,mk,{bare:1});addTrack('audio');const t=extraTracks.at(-1);
@@ -758,6 +763,8 @@ async function buildOne(key,{say,looks,loaded,many,voice}){const scenes=S.scenes
         else if(window.veAutoCaptions){say('Listening for captions…');capNote=await veAutoCaptions(say,spoken,[S.brief.product])?'':' We didn\'t hear any words for captions.'}}
       catch(e){console.warn('Captions skipped:',e);capNote=' Captions didn\'t work here; try ✨ Captions in the toolbar.'}
       renderGraphicTracks();draw()}
+    // Words on screen step out of the captions' way (video-captions.js), before anything is saved.
+    await window.veKeepClear?.();draw();
     return capNote}}
 
 // 💾 Save all: makes each hook's video one after another, then sends them to the Vault or this device together.

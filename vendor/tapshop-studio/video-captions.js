@@ -62,11 +62,24 @@ function groups(t){let st=style(t),ws=t.words.filter(w=>w.w&&String(w.w).trim())
 const backOut=p=>1+2.70158*Math.pow(p-1,3)+1.70158*Math.pow(p-1,2);
 const bounceOut=p=>p<1/2.75?7.5625*p*p:p<2/2.75?7.5625*(p-=1.5/2.75)*p+.75:p<2.5/2.75?7.5625*(p-=2.25/2.75)*p+.9375:7.5625*(p-=2.625/2.75)*p+.984375;
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)}
+// Where the words of one caption go: {px, lines: [[{w, ww}]], lw (line widths), widest, k (squeeze for very long words), lh, blockH}.
+// Measured at 100 px and scaled, so lines break at the same words in the small preview and the full-size export.
+const capText=(st,w)=>{let s=st.caps?String(w.w).toUpperCase():String(w.w),e=st.emoji==='after'&&emojiFor(w);return e?s+' '+e:s};
+function layoutOf(g,st,words,W,H){let px=Math.max(4,st.size*H),q=px/100;g.save();g.font=fontCss(st,100);
+  let space=g.measureText(' ').width*q*(st.emph?1.6:1),maxW=W*.86,lines=[[]],lw=[0];
+  for(let w of words){let ww=g.measureText(capText(st,w)).width*q,cur=lines.at(-1);if(cur.length&&lw.at(-1)+space+ww>maxW){lines.push([]);lw.push(0)}let ln=lines.at(-1);lw[lw.length-1]+=(ln.length?space:0)+ww;ln.push({w,ww})}
+  g.restore();let widest=Math.max(...lw),lh=px*1.22;return {px,space,lines,lw,widest,k:widest>maxW?maxW/widest:1,lh,blockH:lines.length*lh}}
+// The strip of the frame each caption covers while it shows: [{s, e, top, bottom}], timeline seconds and pixels, with room for
+// its box, outline, emoji and the start of its animation. veKeepClear (below) keeps the words on screen out of it.
+window.veCaptionBands=function(W,H){const out=[],g=ctx;for(const t of graphicTracks){if(!isCap(t)||t.hidden)continue;const st=style(t);
+    for(const x of groups(t)){const {px,k,blockH}=layoutOf(g,st,x.words,W,H),pad=Math.max(st.boxOpacity>0?px*.175:0,st.strokeW*px/2,st.shadow==='glow'?px*.3:0),sc=k*(st.anim==='pop'?1.05:1);
+      let up=blockH/2+pad,down=up;if(st.emoji==='above'&&x.words.some(emojiFor))up=Math.max(up,blockH/2+px*1.55);
+      up*=sc;down*=sc;if(st.anim==='bounce')up+=px*1.2;if(st.anim==='slide')down+=px*.7;
+      const y=H*st.y/100,s=t.offset+x.s,e=Math.min(t.offset+x.e,t.offset+t.length);if(e>s)out.push({s,e,top:y-up,bottom:y+down})}}
+  return out};
+const capFonts=()=>graphicTracks.filter(isCap).map(t=>fontCss(style(t),64));
 function drawOn(g,t,L,W,H){let st=style(t),grp=groups(t).find(x=>L>=x.s&&L<x.e);if(!grp)return;
-  let px=Math.max(4,st.size*H),txt0=w=>st.caps?String(w.w).toUpperCase():String(w.w),txt=w=>{let e=st.emoji==='after'&&emojiFor(w);return e?txt0(w)+' '+e:txt0(w)};g.save();g.font=fontCss(st,px);g.textBaseline='middle';g.textAlign='left';
-  let space=g.measureText(' ').width*(st.emph?1.6:1),maxW=W*.86,lines=[[]],lw=[0];
-  for(let w of grp.words){let ww=g.measureText(txt(w)).width,cur=lines.at(-1);if(cur.length&&lw.at(-1)+space+ww>maxW){lines.push([]);lw.push(0)}let ln=lines.at(-1);lw[lw.length-1]+=(ln.length?space:0)+ww;ln.push({w,ww})}
-  let widest=Math.max(...lw),k=widest>maxW?maxW/widest:1,lh=px*1.22,blockH=lines.length*lh;
+  let {px,space,lines,lw,widest,k,lh,blockH}=layoutOf(g,st,grp.words,W,H),txt=w=>capText(st,w);g.save();g.font=fontCss(st,px);g.textBaseline='middle';g.textAlign='left';
   let p=Math.min(1,Math.max(0,(L-grp.s)/.22)),sc=1,dy=0,al=1;
   if(st.anim==='pop')sc=.6+.4*backOut(p);else if(st.anim==='bounce')dy=-(1-bounceOut(Math.min(1,(L-grp.s)/.45)))*px*1.2;else if(st.anim==='fade')al=p;else if(st.anim==='slide'){dy=(1-p)*(1-p)*px*.7;al=p}
   g.globalAlpha*=al;g.translate(W/2,H*st.y/100+dy);g.scale(sc*k,sc*k);
@@ -83,6 +96,43 @@ function drawOn(g,t,L,W,H){let st=style(t),grp=groups(t).find(x=>L>=x.s&&L<x.e);
   g.restore()}
 const drawNoCaptions=draw;draw=function(){drawNoCaptions();let W=canvas.width,H=canvas.height;for(let t of graphicTracks){if(!isCap(t)||t.hidden)continue;let L=playhead-t.offset;if(L<0||L>=t.length)continue;drawOn(ctx,t,L,W,H)}};
 const exportNoCaptions=exportVideo;exportVideo=async function(...a){try{await Promise.all(graphicTracks.filter(isCap).map(t=>document.fonts.load(fontCss(style(t),64))))}catch{}return exportNoCaptions.apply(this,a)};
+
+// ---------- captions and words on screen never overlap ----------
+// Words placed by a maker (not by hand) carry `spot`: where the maker wanted them (y0, size0) and where veKeepClear put them.
+// It gives each one the place nearest to that where no caption touches it at any moment, its animation included: where it
+// was if that's free, else just above the captions, else just below, smaller only when nothing fits. It runs again when the
+// captions, the words or the frame shape change. As soon as someone moves, resizes or turns the words themselves, `spot` no
+// longer matches: it's dropped, and they're never touched again.
+const SPOT=['x','y','size','sx','sy','rotation'],GAP=.022,EDGE=[.05,.93],SIDE=.9;
+window.veAutoSpot=t=>{t.spot={y0:t.y,size0:t.size,...Object.fromEntries(SPOT.map(k=>[k,t[k]??null]))}};
+const isAuto=t=>{if(!t.spot)return false;if(!t.kf?.length&&!t.path&&!t.warp&&SPOT.every(k=>(t[k]??null)===t.spot[k]))return true;delete t.spot;return false};
+// Size of the words as they rest on screen (half width and half height, turned as they are), box and outline included.
+function restBox(t,W){let w,h;if(t.type==='shape'){const s=shapeSize(t,W);w=s.w;h=s.h}
+  else{const px=t.size*W/1280,lines=t.text.split('\n'),box=t.boxColor||(t.boxBorder&&t.boxBorder!=='none'),pad=box?(t.boxPad??30)*px/100:px*.15;ctx.save();ctx.font=fontForTrack(t,px);
+    w=(Math.max(...lines.map(l=>Math.min(fitW(t,W),ctx.measureText(l).width)))+pad*2)*(t.sx||1);h=(lines.length*px*(+t.lineH||1.25)+pad*2)*(t.sy||1);ctx.restore()}
+  const a=(t.rotation||0)*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return {hw:(w*c+h*s)/2,hh:(w*s+h*c)/2}}
+// How far the words reach above and below their y at each moment of their animation: [{at, up, down}], read from the
+// animation itself, so every one in the list (and any added later) counts.
+function reach(t,box,W,H){const out=[];for(let L=0;L<t.length;L+=1/60){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;applyTextMotion(t,L,W,H);const m=ctx.getTransform(),al=ctx.globalAlpha;ctx.restore();if(al<.03)continue;
+    const cx=W*t.x/100,cy=H*t.y/100,dy=m.b*cx+m.d*cy+m.f-cy+(t.animation==='slide'?Math.max(0,1-L/.4)*H*.07:0),hh=Math.abs(m.b)*box.hw+Math.abs(m.d)*box.hh;out.push({at:t.offset+L,up:hh-dy,down:hh+dy})}return out}
+function findSpot(t,bands,W,H){const near=bands.filter(b=>b.e>t.offset&&b.s<t.offset+t.length),y0=t.spot.y0/100*H,gap=GAP*H;
+  for(let k=1;k>.44;k-=.05){t.size=t.spot.size0*k;t.y=t.spot.y0;const box=restBox(t,W);if(box.hw*2>W*SIDE&&k>.5)continue;
+    // Highest and lowest y that keep the words inside the frame, then the limits the captions set.
+    const lo=EDGE[0]*H+box.hh,hi=EDGE[1]*H-box.hh;let above=Infinity,below=-Infinity;if(lo>hi)continue;
+    if(near.length)for(const r of reach(t,box,W,H))for(const b of near)if(r.at>b.s-.05&&r.at<b.e+.05){above=Math.min(above,b.top-gap-r.down);below=Math.max(below,b.bottom+gap+r.up)}
+    const y=Math.min(hi,Math.max(lo,y0));if(y<=above||y>=below)return [y,k];
+    if(above>=lo)return [Math.min(above,hi),k];if(below<=hi)return [Math.max(below,lo),k]}
+  return null}
+function keepClear(){const W=canvas.width,H=canvas.height,list=graphicTracks.filter(t=>(t.type==='text'||t.type==='shape')&&isAuto(t));if(!list.length)return;const bands=veCaptionBands(W,H);
+  for(const t of list){if(t.hidden)continue;const got=findSpot(t,bands,W,H),{y0,size0}=t.spot;
+    t.y=got?Math.round(got[0]/H*1e4)/100:y0;t.size=got&&got[1]<1?Math.round(size0*got[1]*10)/10:size0;t.spot={...t.spot,y:t.y,size:t.size}}}
+// Sizes are only right once the fonts are in, so wait for those that aren't yet.
+let clearing=null;
+window.veKeepClear=function(){if(exporting)return clearing;const need=[...capFonts(),...graphicTracks.filter(t=>t.spot&&t.type==='text').map(t=>fontForTrack(t,64))].filter(f=>{try{return !document.fonts.check(f)}catch{return false}});
+  if(!need.length){keepClear();return null}
+  return clearing=clearing||Promise.all(need.map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>{clearing=null;if(!exporting){keepClear();draw()}})};
+{const base=renderGraphicTracks;renderGraphicTracks=function(){if(!textGesture)veKeepClear();return base.apply(this,arguments)}}
+{const base=setAspect;setAspect=function(){const r=base.apply(this,arguments);if(!exporting){veKeepClear();draw()}return r}}
 
 // Sample words for the style previews.
 const SAMPLE={type:'captions',offset:0,length:9,words:[['This',0,.3],['is',.3,.5],['so',.5,.75],['good',.75,1.2]].map(([w,s,e])=>({w,s,e}))};
