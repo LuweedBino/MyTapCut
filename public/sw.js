@@ -1,7 +1,7 @@
 // MyTapCut's helper for the installed app. It does two things only: shows a friendly page when there's no
 // internet, and catches videos shared from the phone's gallery. Nothing else is kept or changed, so people
 // always get the newest version and signed-in pages are never stored on the device.
-const CACHE = "mytapcut-v2", SHARED = "mytapcut-shared";
+const CACHE = "mytapcut-v3", SHARED = "mytapcut-shared";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
