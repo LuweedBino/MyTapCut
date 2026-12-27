@@ -31,7 +31,6 @@
 .screen > div { position: relative; border-radius: 26px; overflow: hidden; aspect-ratio: 9/16; background: #3b1a24; color: #fff; }
 .output { position: absolute; inset: 0; background: #3b1a24d9; padding: 22px; display: flex; flex-direction: column; gap: 12px; justify-content: center; font-size: clamp(17px, 1.35vw, 20px); font-weight: 800; line-height: 1.25; }
 .output b { display: block; color: #ff9dbd; font-weight: 800; font-size: 16px; }
-.caption { position: absolute; left: 7%; right: 7%; bottom: 20%; text-align: center; color: #fff; font-size: 26px; font-weight: 950; line-height: 1.08; letter-spacing: -.02em; text-shadow: 0 2px 10px #0009, 0 0 3px #0006; }
 .bars { position: absolute; left: 18px; bottom: 16px; display: flex; gap: 3px; height: 22px; align-items: end; }
 .bars i { width: 4px; height: 100%; border-radius: 4px; background: #fff; transform-origin: bottom; animation: bar .6s infinite alternate; }
 .bars i:nth-child(2) { animation-delay: -.3s; }
@@ -125,6 +124,8 @@
 .wide { grid-column: span 4; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
 .finished { position: relative; border: 10px solid var(--g); border-radius: 28px; overflow: hidden; box-shadow: var(--sm); background: #3b1a24; }
+.finished .cap { bottom: 9%; }
+.finished .capLoud { bottom: 14%; }
 
 /* Steps 4 and 5: the teleprompter and the camera, big and working */
 .feature { grid-column: 1 / -1; display: grid; gap: 0 72px; align-items: start; grid-template: "words demo" auto "list demo" 1fr / minmax(0, 1fr) minmax(0, 1.25fr); padding-block: 64px; }
@@ -278,7 +279,11 @@
   .pair .shotframe { padding: 7px; }
   .pair img { aspect-ratio: .56; }
   .finished { border-width: 7px; }
-  .finished .caption { font-size: 21px; }
+  .finished .cap { inset: auto 4% 17%; font-size: 19px; }
+  .finished .capBox { font-size: 16px; }
+  .finished .capBox > span { padding: 3px 8px; border-radius: 9px; }
+  .finished .capLoud { bottom: 20%; font-size: 22px; -webkit-text-stroke-width: 5px; }
+  .finished .capSoft { font-size: 20px; }
   .device { border-radius: 40px; padding: 16px 14px 22px; margin-inline: -6px; }
   .prompter { height: min(470px, 62svh); border-radius: 28px; }
   .prompter ol { padding: 10px 8px 60%; }
