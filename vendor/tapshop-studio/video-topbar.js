@@ -19,14 +19,14 @@ html body header.top.vt-bar .vt-row2 .vt-lab{font-size:10px}}
 html body header.top.vt-bar .vt-row button{flex:none;white-space:nowrap;height:30px;padding:0 11px!important;font-size:12px!important;line-height:1;min-height:0;border-radius:999px!important;display:inline-flex;align-items:center;gap:4px}
 html body header.top.vt-bar .vt-row .theme-toggle{height:30px}
 html body header.top.vt-bar .vt-name{position:relative;flex:1;min-width:0;display:flex!important;align-items:center;height:30px;margin:0!important;padding:0!important;cursor:text;max-width:520px}
-.vt-name-lab{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:800;color:#ff3ea5;white-space:nowrap;pointer-events:none;display:none;z-index:1}
+.vt-name-lab{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:800;color:var(--ts-pt,#bf0b4b);white-space:nowrap;pointer-events:none;display:none;z-index:1}
 .vt-name.untitled .vt-name-lab{display:block}
 .vt-name-box{position:relative;display:flex;align-items:center;width:100%;height:30px}
 .vt-name-box .vt-pen{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none;opacity:.8}
 html body header.top.vt-bar #projectName{margin:0!important;width:100%!important;max-width:none!important;height:30px;flex:none;box-sizing:border-box;padding:0 10px 0 30px!important;font-size:14px!important;font-weight:700;border:1.5px dashed var(--ts-border-strong,#999)!important;border-radius:999px!important;background:var(--ts-hover,#f2f2f2)!important;transition:border-color .15s,box-shadow .15s}
 .vt-name.untitled #projectName{padding-right:92px!important}
 html body header.top.vt-bar #projectName:hover{border-color:var(--ts-text,#111)!important}
-html body header.top.vt-bar #projectName:focus{border-style:solid!important;border-color:#ff3ea5!important;box-shadow:0 0 0 3px #ff3ea533!important;background:var(--ts-surface,#fff)!important}
+html body header.top.vt-bar #projectName:focus{border-style:solid!important;border-color:var(--ts-pink,#e3125c)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ts-pink,#e3125c) 20%,transparent)!important;background:var(--ts-surface,#fff)!important}
 html body header.top.vt-bar #projectName::placeholder{color:inherit;opacity:.45;font-weight:600}
 .vt-row2{flex:none;gap:0}
 .vt-sec{display:flex;align-items:center;gap:6px;flex:none;padding:0 10px;border-left:1px solid var(--ts-border,#8a7aa855);height:30px}

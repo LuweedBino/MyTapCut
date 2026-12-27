@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Nunito } from "next/font/google";
 import "./globals.css";
+
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-soft" });
 
 export const metadata: Metadata = {
   title: "MyTapCut: video editor with AI",
@@ -10,11 +13,11 @@ export const metadata: Metadata = {
 };
 
 // Pinch zoom must keep working on every page: never lower maximumScale or set userScalable: false here.
-export const viewport: Viewport = { width: "device-width", initialScale: 1, minimumScale: 1, maximumScale: 5, userScalable: true, themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, minimumScale: 1, maximumScale: 5, userScalable: true, themeColor: "#f1d8dc" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={nunito.variable}>
       <body className="antialiased">{children}</body>
     </html>
   );

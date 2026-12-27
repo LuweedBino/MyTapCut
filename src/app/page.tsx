@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import type { Viewport } from "next";
 import Link from "next/link";
-import { Nunito } from "next/font/google";
 import { getCreator } from "@/lib/auth";
 import { InstallApp } from "@/components/InstallApp";
 import { Camera } from "@/components/home/Camera";
@@ -10,10 +8,6 @@ import { Keypad } from "@/components/home/Keypad";
 import { Machine } from "@/components/home/Machine";
 import { Prompter } from "@/components/home/Prompter";
 import styles from "@/components/home/home.module.css";
-
-const nunito = Nunito({ subsets: ["latin"], variable: "--font-soft" });
-
-export const viewport: Viewport = { themeColor: "#f1d8dc" };
 
 /** A real screenshot of one step of Build My Video With AI. */
 function Shot({ name, alt }: { name: string; alt: string }) {
@@ -39,7 +33,7 @@ export default async function Home() {
   const signedIn = !!(await getCreator());
   const start = signedIn ? "/dashboard/studio" : "/signup";
   return (
-    <main className={`${nunito.variable} ${styles.page}`}>
+    <main className={styles.page}>
       <header className={`${styles.top} ${styles.pad}`}>
         <span className={styles.logo}>
           {/* eslint-disable-next-line @next/next/no-img-element -- the app icon */}

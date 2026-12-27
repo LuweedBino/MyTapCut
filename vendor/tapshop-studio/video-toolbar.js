@@ -13,7 +13,7 @@ const st=document.createElement('style');st.textContent=`
 html .timebar .tb-btns button.tb-btn{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;flex:none;padding:1px 0 0!important;margin:0;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:inherit;min-height:0;cursor:pointer}
 .tb-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:16px;line-height:1;background:var(--ts-hover,#3a3a44);border:1px solid var(--ts-border,#8a7aa855);transition:background .15s,transform .1s}
 html .timebar button.tb-btn:hover:not(:disabled) .tb-ic{background:var(--ts-border-strong,#55505f)}html .timebar button.tb-btn:active:not(:disabled) .tb-ic{transform:scale(.92)}
-html .timebar button.tb-btn:disabled{opacity:.4;cursor:default}html .timebar button.tb-btn:focus-visible{outline:none}html .timebar button.tb-btn:focus-visible .tb-ic{outline:2px solid #ff3ea5;outline-offset:2px}
+html .timebar button.tb-btn:disabled{opacity:.4;cursor:default}html .timebar button.tb-btn:focus-visible{outline:none}html .timebar button.tb-btn:focus-visible .tb-ic{outline:2px solid var(--ts-pink,#e3125c);outline-offset:2px}
 .tb-tx{display:block;width:100%;overflow:hidden;white-space:nowrap;font-size:10px;font-weight:600;line-height:1.2;text-align:center}.tb-tx>span{display:inline-block}
 .tb-tx.run{text-align:left;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .tb-tx.run>span{padding:0 3px;animation:tb-tick var(--dur,5s) ease-in-out infinite alternate}
@@ -128,9 +128,9 @@ const ABOUT={
  'Move left':'Move the selected item a little earlier. Hold to keep moving.',
  'Move right':'Move the selected item a little later. Hold to keep moving.'};
 const st=document.createElement('style');st.textContent=`
-.tool-tip{position:fixed;z-index:9997;left:0;top:0;box-sizing:border-box;width:max-content;max-width:min(260px,calc(100vw - 16px));padding:10px 13px;border-radius:14px;border:1.5px solid #ff3ea5;background:var(--ts-surface,#1b1922);color:var(--ts-text,#f4f1f7);box-shadow:0 12px 32px #0006;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;pointer-events:none;animation:toolTipIn .14s ease-out}
+.tool-tip{position:fixed;z-index:9997;left:0;top:0;box-sizing:border-box;width:max-content;max-width:min(260px,calc(100vw - 16px));padding:10px 13px;border-radius:14px;border:1.5px solid var(--ts-pink,#e3125c);background:var(--ts-surface,#1b1922);color:var(--ts-text,#f4f1f7);box-shadow:0 12px 32px #0006;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;pointer-events:none;animation:toolTipIn .14s ease-out}
 .tool-tip[hidden]{display:none}.tool-tip b{display:block;font-size:14px;margin-bottom:2px}
-.tool-tip i{position:absolute;left:var(--ax,50%);bottom:-7px;width:11px;height:11px;margin-left:-6px;transform:rotate(45deg);background:inherit;border:solid #ff3ea5;border-width:0 1.5px 1.5px 0}
+.tool-tip i{position:absolute;left:var(--ax,50%);bottom:-7px;width:11px;height:11px;margin-left:-6px;transform:rotate(45deg);background:inherit;border:solid var(--ts-pink,#e3125c);border-width:0 1.5px 1.5px 0}
 .tool-tip.under i{bottom:auto;top:-7px;border-width:1.5px 0 0 1.5px}
 @keyframes toolTipIn{from{opacity:0}}@media(prefers-reduced-motion:reduce){.tool-tip{animation:none}}
 .timebar button.tb-btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`;document.head.appendChild(st);

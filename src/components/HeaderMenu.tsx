@@ -22,8 +22,8 @@ export function HeaderMenu({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <details ref={box} className="relative ml-auto md:hidden">
-      <summary aria-label="Menu" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-lg hover:bg-neutral-100 [&::-webkit-details-marker]:hidden">☰</summary>
-      <div className="absolute right-0 top-full z-30 mt-1 flex w-52 flex-col items-stretch gap-2 rounded-2xl border border-neutral-200 bg-white p-3 text-sm font-semibold shadow-xl">{children}</div>
+      <summary aria-label="Menu" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full text-lg [&::-webkit-details-marker]:hidden">☰</summary>
+      <div className="absolute right-0 top-full z-30 mt-1 flex w-60 flex-col items-stretch gap-3 rounded-[26px] neu-pop p-4 text-sm font-bold">{children}</div>
     </details>
   );
 }

@@ -99,18 +99,18 @@ function show(t){expandedStrip=null;hideSplit();if(!(playhead>=t.offset&&playhea
 const st=document.createElement('style');st.textContent=`.em{font-size:13px}.em [hidden]{display:none!important}
 .em-tabs{position:sticky;top:-4px;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--ts-soft,#25252c)}
 html body .em .em-tabs button:not(#_):not(#_){min-height:44px;padding:4px 2px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font-weight:700;font-size:13px;white-space:nowrap}
-html body .em .em-tabs button[aria-selected=true]:not(#_):not(#_){background:#ff3ea5!important;color:#fff!important}
+html body .em .em-tabs button[aria-selected=true]:not(#_):not(#_){background:var(--ts-pink,#e3125c)!important;color:#fff!important}
 .em-g{margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid var(--ts-border,#8a7aa833)}.em-g:last-child{border-bottom:0;margin-bottom:0;padding-bottom:4px}
-.em-g>h4,.em-g>summary{margin:0 0 9px;font-size:14px;font-weight:800;line-height:1.3}.em-g>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0}.em-g>summary::before{content:'▸';margin-right:8px;color:#ff3ea5}.em-g[open]>summary::before{content:'▾'}
+.em-g>h4,.em-g>summary{margin:0 0 9px;font-size:14px;font-weight:800;line-height:1.3}.em-g>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0}.em-g>summary::before{content:'▸';margin-right:8px;color:var(--ts-pt,#bf0b4b)}.em-g[open]>summary::before{content:'▾'}
 .em-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}.em-grid>.em-wide{grid-column:1/-1}
 html body .em-grid>label{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px 8px;width:auto;min-width:0;margin:0;font-size:12.5px;line-height:1.3;color:inherit}
 html body .em-grid>label>:is(input,select,textarea,button,span){flex:1 0 100%;width:100%;min-width:0;box-sizing:border-box;margin:0}
 html body .em-grid>label>:is(input:not([type=range]):not([type=checkbox]),select,button){height:44px;min-height:44px;font-size:16px}html body .em-grid>label>button{font-size:14px}
 html body .em-grid textarea{width:100%;min-height:64px;margin:0;font-size:16px;box-sizing:border-box}
-html body .em-grid>label>input[type=range]{height:32px;accent-color:#ff3ea5}.em-grid output{font-weight:700;color:var(--ts-muted,#a1a1ad)}
+html body .em-grid>label>input[type=range]{height:32px;accent-color:var(--ts-pink,#e3125c)}.em-grid output{font-weight:700;color:var(--ts-muted,#a1a1ad)}
 html body .em-grid>label>.em-seg,html body .em-grid .ve-gbtns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 html body .em-grid :is(.em-seg,.ve-gbtns) button{min-height:44px;margin:0;padding:4px!important;font-size:13px;border-radius:10px!important}
-html body .em-grid :is(.em-seg button[aria-pressed=true],.ve-gb.on,label>.graphic-toggle[aria-pressed=true]):not(#_):not(#_){background:#ff3ea526!important;border-color:#ff3ea5!important;box-shadow:inset 0 0 0 1px #ff3ea5!important}
+html body .em-grid :is(.em-seg button[aria-pressed=true],.ve-gb.on,label>.graphic-toggle[aria-pressed=true]):not(#_):not(#_){background:color-mix(in srgb,var(--ts-pink,#e3125c) 15%,transparent)!important;border-color:var(--ts-pink,#e3125c)!important;box-shadow:inset 0 0 0 1px var(--ts-pink,#e3125c)!important}
 html body .em-grid .ve-posrow>span:not(.em-seg){display:grid;grid-template-columns:repeat(6,1fr);gap:6px}html body .em-grid .ve-posrow button{min-height:44px;margin:0;padding:0!important;font-size:18px}
 html body .em .extra-track-head{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0}html body .em .extra-track-head button{min-height:44px;margin:0;font-size:13px}
 .em .sfx-pick{border:0;padding:0;margin:0}.em .sfx-pick select,html body .em .sfx-pick button{height:44px;min-height:44px}html body .em .sfx-pick button{width:48px}.em .sfx-pick select{font-size:16px}.em .pro-quick{margin:0}html body .em .pro-quick button{min-height:44px}

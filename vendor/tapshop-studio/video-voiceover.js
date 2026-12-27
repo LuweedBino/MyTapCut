@@ -40,14 +40,14 @@ css.textContent=`#voDialog{width:min(640px,94vw);padding:14px 16px}
 /* A small "how this works" card over the script when the recorder opens. */
 @property --vo-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 #voTip{--vo-bg:#1f1b24;position:absolute;left:14px;right:14px;bottom:10px;z-index:4;padding:12px 14px;border-radius:14px;border:3px solid transparent;
-  background:linear-gradient(var(--vo-bg),var(--vo-bg)) padding-box,conic-gradient(from var(--vo-a),#ec489955,#ec4899 18%,#fff 25%,#ec4899 32%,#ec489955 50%,#ec489955) border-box;
+  background:linear-gradient(var(--vo-bg),var(--vo-bg)) padding-box,conic-gradient(from var(--vo-a),color-mix(in srgb,var(--ts-pink,#e3125c) 33%,transparent),var(--ts-pink,#e3125c) 18%,#fff 25%,var(--ts-pink,#e3125c) 32%,color-mix(in srgb,var(--ts-pink,#e3125c) 33%,transparent) 50%,color-mix(in srgb,var(--ts-pink,#e3125c) 33%,transparent)) border-box;
   animation:vo-spin 2.6s linear infinite;color:#fff;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px #0009}#voTip[hidden]{display:none}
 @keyframes vo-spin{to{--vo-a:360deg}}@media (prefers-reduced-motion:reduce){#voTip{animation:none}}
 #voTip b{display:block;font-size:15px;margin-bottom:6px}#voTip ul{margin:0;padding-left:18px}#voTip li{margin:3px 0}
 #voTip .vo-tipbar{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#voTip .vo-tipbar button{padding:7px 14px;border-radius:999px;font:700 13px system-ui,sans-serif;cursor:pointer;border:1px solid #ffffff55;background:transparent;color:#fff}
-#voTip .vo-tipbar .vo-ok{background:#ec4899!important;border-color:#ec4899!important;color:#fff!important}
+#voTip .vo-tipbar .vo-ok{background:var(--ts-pink,#e3125c)!important;border-color:var(--ts-pink,#e3125c)!important;color:#fff!important}
 html.ts:not(.ts-dark) #voTip{--vo-bg:#fff;color:#1f1b24}html.ts:not(.ts-dark) #voTip .vo-tipbar button{color:#1f1b24;border-color:#0003}html.ts:not(.ts-dark) #voTip .vo-tipbar .vo-ok{color:#fff}
-.vo-line.on{opacity:1;background:#ff5b8322;box-shadow:inset 3px 0 0 #ff5b83}
+.vo-line.on{opacity:1;background:color-mix(in srgb,var(--ts-pink,#e3125c) 13%,transparent);box-shadow:inset 3px 0 0 var(--ts-pink,#e3125c)}
 .vo-line.done{opacity:.3}
 /* Countdown under the highlighted line: seconds left for that line, in a ring that fills green clockwise. */
 /* Words light up like a progress bar: read ones turn green, the one to say now sits in a plain green box, the rest wait dimmed. */
@@ -63,10 +63,10 @@ html.ts:not(.ts-dark) .vo-prompter{background:#141416;color:#fff;border:1px soli
 html.ts:not(.ts-dark) .vo-line.on{background:#26262b}
 html.ts:not(.ts-dark) #voPrompter .vo-len button,html.ts:not(.ts-dark) #voPrompter .vo-len button:hover{background:#2c2c31!important;color:#fff!important;border:1px solid #44444b!important}
 .vo-write{color:#fff!important}
-.vo-empty{font-size:15px!important;opacity:.75;margin:0}.vo-write{margin-top:12px;padding:10px 16px;border-radius:12px;border:2px solid #ec4899!important;background:#ec489926!important;color:inherit;font:700 15px system-ui,sans-serif;cursor:pointer}
+.vo-empty{font-size:15px!important;opacity:.75;margin:0}.vo-write{margin-top:12px;padding:10px 16px;border-radius:12px;border:2px solid var(--ts-pink,#e3125c)!important;background:color-mix(in srgb,var(--ts-pink,#e3125c) 15%,transparent)!important;color:inherit;font:700 15px system-ui,sans-serif;cursor:pointer}
 .vo-set summary{cursor:pointer;font-size:14px;font-weight:600}
 .vo-set summary span{font-weight:400;opacity:.7}
-.vo-set-tip{display:block;margin:2px 0 0 18px;font-size:12px;font-weight:600;color:#ec4899}.vo-set[open] .vo-set-tip{display:none}
+.vo-set-tip{display:block;margin:2px 0 0 18px;font-size:12px;font-weight:600;color:var(--ts-pt,#bf0b4b)}.vo-set[open] .vo-set-tip{display:none}
 .vo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:8px 0 4px}
 .vo-grid label{display:flex;flex-direction:column;gap:2px;font-size:13px}
 .vo-grid input{width:100%}
@@ -80,12 +80,12 @@ html.ts:not(.ts-dark) #voPrompter .vo-len button,html.ts:not(.ts-dark) #voPrompt
 .vo-lab{display:block;margin:10px 0 5px;font-size:13px;font-weight:700;opacity:.85}.vo-prompter .vo-lab{color:#fff!important}
 .vo-aiw textarea,#voAsk{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid #8a7aa877;background:transparent;color:inherit;font:15px system-ui,sans-serif}
 .vo-chips{display:flex;flex-wrap:wrap;gap:6px}.vo-chips button{padding:6px 11px!important;border-radius:999px!important;font:600 13px system-ui,sans-serif!important;border:1px solid #8a7aa877!important;background:transparent!important;color:inherit!important;cursor:pointer}
-.vo-chips button.on{background:#ec4899!important;border-color:#ec4899!important;color:#fff!important}
+.vo-chips button.on{background:var(--ts-pink,#e3125c)!important;border-color:var(--ts-pink,#e3125c)!important;color:#fff!important}
 .vo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}.vo-row input{flex:1 1 160px}
-.vo-gen{padding:10px 16px!important;border-radius:12px!important;border:0!important;background:#ec4899!important;color:#fff!important;font:700 15px system-ui,sans-serif!important;cursor:pointer}.vo-gen:disabled{opacity:.5}
+.vo-gen{padding:10px 16px!important;border-radius:12px!important;border:0!important;background:var(--ts-pink,#e3125c)!important;color:#fff!important;font:700 15px system-ui,sans-serif!important;cursor:pointer}.vo-gen:disabled{opacity:.5}
 #voChatWrap{margin-top:8px}#voChatWrap summary{font-weight:700}
 .vo-log{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:160px;overflow:auto}
-.vo-log p{margin:0;padding:7px 11px;border-radius:12px;font-size:13px;max-width:88%}.vo-log .me{align-self:flex-end;background:#ec489933}.vo-log .ai{align-self:flex-start;background:#8a7aa82e}
+.vo-log p{margin:0;padding:7px 11px;border-radius:12px;font-size:13px;max-width:88%}.vo-log .me{align-self:flex-end;background:color-mix(in srgb,var(--ts-pink,#e3125c) 20%,transparent)}.vo-log .ai{align-self:flex-start;background:#8a7aa82e}
 #voEdit{width:100%;margin:6px 0}
 #voAudio{width:100%;height:40px}
 .vo-status{margin:0;font-size:13px;min-height:1.2em;opacity:.8}
@@ -116,7 +116,7 @@ dlg.innerHTML=`<div class="vo-head"><h2 id="voTitle">🎙️ Voiceover</h2><butt
 <label class="vo-check"><input type="checkbox" id="voManual"> Only move when I tap Next scene</label>
 <details id="voEditWrap"><summary>✏️ Edit script</summary><textarea id="voEdit" rows="5" placeholder="Type what you'll say, one line per scene"></textarea><button type="button" id="voApply">Use these lines</button></details>
 <details id="voChatWrap" hidden><summary>💬 Ask AI to change it</summary><div id="voChatLog" class="vo-log"></div><div class="vo-chips" id="voAsks"></div>
-<div class="vo-row"><input id="voAsk" type="text" maxlength="300" placeholder="e.g. make it funnier, or shorten the hook"><button type="button" class="vo-gen" style="background:#ec4899" id="voSend">Send</button><button type="button" id="voUndo" hidden>↩ Undo</button></div></details></details>
+<div class="vo-row"><input id="voAsk" type="text" maxlength="300" placeholder="e.g. make it funnier, or shorten the hook"><button type="button" class="vo-gen" style="background:var(--ts-pink,#e3125c)" id="voSend">Send</button><button type="button" id="voUndo" hidden>↩ Undo</button></div></details></details>
 <div id="voTake" hidden><audio id="voAudio" controls></audio>
 <label class="vo-check" id="voTextWrap"><input type="checkbox" id="voText" checked> Put each scene's on-screen text on the timeline</label></div>
 <p id="voStatus" class="vo-status" role="status"></p>
@@ -136,7 +136,7 @@ const small=()=>window.matchMedia('(max-width:700px),(pointer:coarse)').matches;
 if(!small())q('voSet').open=true;
 
 function paint(){
-  if(!S.scenes.length)prompter.innerHTML=aiOK()?aiForm():'<p class="vo-empty">No script yet. Type what you want to say below, one line per scene, then tap Use these lines.</p><button type="button" class="vo-write" style="background:#ec489926">✏️ Write my script</button>';
+  if(!S.scenes.length)prompter.innerHTML=aiOK()?aiForm():'<p class="vo-empty">No script yet. Type what you want to say below, one line per scene, then tap Use these lines.</p><button type="button" class="vo-write" style="background:color-mix(in srgb,var(--ts-pink,#e3125c) 15%,transparent)">✏️ Write my script</button>';
   else prompter.innerHTML=S.scenes.map((s,i)=>`<div class="vo-line${i===S.idx?' on':''}${i<S.idx?' done':''}" data-i="${i}"><small><span>${esc(s.sectionType||'Scene '+(i+1))}</span><span class="vo-len"><button type="button" data-len="-0.5" data-i="${i}" aria-label="Shorter">−</button><b>${Math.round(plan(s)*10)/10}s</b><button type="button" data-len="0.5" data-i="${i}" aria-label="Longer">+</button></span></small><p>${i===S.idx?words(s.voiceoverLine):esc(s.voiceoverLine)}</p>${i===S.idx?CD:''}</div>`).join('');
   prompter.style.fontSize=q('voSize').value+'px';q('voChatWrap').hidden=!aiOK()||!S.scenes.length;
   q('voTextWrap').hidden=!!S.onTake||!S.scenes.some(s=>s.onScreenText);
@@ -305,7 +305,7 @@ function aiForm(){return `<div class="vo-aiw"><p class="vo-empty">No script yet.
 <label class="vo-lab" for="voTopic">What's your video about?</label><textarea id="voTopic" rows="2" maxlength="500" placeholder="e.g. my new blender bottle, no more lumpy shakes, link in bio">${esc(AI.topic)}</textarea>
 <span class="vo-lab">Style</span><div class="vo-chips">${STYLES.map(([k,l])=>`<button type="button" style="background:transparent" data-style="${k}" class="${AI.style===k?'on':''}" aria-pressed="${AI.style===k}">${l}</button>`).join('')}</div>
 <span class="vo-lab">Length</span><div class="vo-chips">${[15,30,60].map(n=>`<button type="button" style="background:transparent" data-len="${n}" class="${AI.len===n?'on':''}" aria-pressed="${AI.len===n}">${n} seconds</button>`).join('')}</div>
-<div class="vo-row"><button type="button" class="vo-gen" style="background:#ec4899" data-ai="write" ${AI.busy?'disabled':''}>✨ Write my script</button><button type="button" class="vo-write" style="background:#ec489926">✏️ I'll type my own</button></div></div>`}
+<div class="vo-row"><button type="button" class="vo-gen" style="background:var(--ts-pink,#e3125c)" data-ai="write" ${AI.busy?'disabled':''}>✨ Write my script</button><button type="button" class="vo-write" style="background:color-mix(in srgb,var(--ts-pink,#e3125c) 15%,transparent)">✏️ I'll type my own</button></div></div>`}
 function chatPaint(){q('voChatLog').innerHTML=AI.log.map(m=>`<p class="${m.me?'me':'ai'}">${esc(m.text)}</p>`).join('');q('voChatLog').scrollTop=1e9;
   q('voAsks').innerHTML=ASKS.map(a=>`<button type="button" style="background:transparent" data-ask="${esc(a)}" ${AI.busy?'disabled':''}>${a}</button>`).join('')+STYLES.filter(x=>x[0]!==AI.style).slice(0,3).map(([k,l])=>`<button type="button" style="background:transparent" data-ask="Change the style: ${STYLES.find(x=>x[0]===k)[2]}" data-to="${k}" ${AI.busy?'disabled':''}>→ ${l}</button>`).join('');
   q('voSend').disabled=AI.busy;q('voUndo').hidden=!AI.prev||AI.busy}

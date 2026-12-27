@@ -52,12 +52,12 @@ window.veResetVideoFrame=k=>{const it=item(k);if(!it)return;pause();snapshot();i
 // The strip's own options block is moved into the pop-up while it's open (moved back on every re-render), so
 // nothing is duplicated and every control keeps working.
 let pop=null,popFor=null,canvasTap={t:0,x:0,y:0};
-{const st=document.createElement('style');st.textContent=`.pv-pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:9990;width:min(620px,calc(100vw - 16px));max-height:min(62vh,640px);display:flex;flex-direction:column;background:var(--ts-surface,#1b1922);color:var(--ts-text,#f4f1f7);border:2px solid #ff3ea5;border-radius:18px;box-shadow:0 18px 48px #0007;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:pvIn .18s ease-out}
+{const st=document.createElement('style');st.textContent=`.pv-pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:9990;width:min(620px,calc(100vw - 16px));max-height:min(62vh,640px);display:flex;flex-direction:column;background:var(--ts-surface,#1b1922);color:var(--ts-text,#f4f1f7);border:2px solid var(--ts-pink,#e3125c);border-radius:18px;box-shadow:0 18px 48px #0007;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:pvIn .18s ease-out}
 html:not(.ts-dark) .pv-pop{background:#fff;color:#16141c;box-shadow:0 18px 48px #0003}
 .pv-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ts-border,#8a7aa833)}.pv-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .pv-body{overflow:auto;padding:4px 4px 8px;overscroll-behavior:contain}.pv-body .strip-options{display:block!important;padding:8px!important;max-width:none!important;animation:none!important}
 .pv-foot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--ts-border,#8a7aa833)}
-html body .pv-pop .pv-apply{flex:1;min-height:44px;border-radius:999px!important;background:#ff3ea5!important;border-color:#ff3ea5!important;color:#fff!important;font-weight:800;font-size:15px}
+html body .pv-pop .pv-apply{flex:1;min-height:44px;border-radius:999px!important;background:var(--ts-pink,#e3125c)!important;border-color:var(--ts-pink,#e3125c)!important;color:#fff!important;font-weight:800;font-size:15px}
 html body .pv-pop .pv-x{width:34px;height:34px;padding:0!important;border-radius:50%!important}
 @keyframes pvIn{from{opacity:0;transform:translate(-50%,14px)}}@media(prefers-reduced-motion:reduce){.pv-pop{animation:none}}`;document.head.appendChild(st)}
 const rowOf=f=>document.querySelector(`${f.kind==='main'?'#clips':f.kind==='extra'?'#extraTracks':'#graphicTracks'} .strip-row[data-trackid="${f.id}"]`);

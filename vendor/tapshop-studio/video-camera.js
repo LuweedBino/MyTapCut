@@ -17,7 +17,7 @@ const css=`.vc-menu{width:min(340px,92vw);border:1px solid var(--ts-border-stron
 .vc-modes[hidden]{display:none}.vc-modes{display:flex;justify-content:center;gap:4px;grid-column:1/-1}
 .vc-line{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 16px;background:linear-gradient(transparent,#000d 30%);font:600 clamp(17px,2.6vw,26px)/1.35 system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000}.vc-line small{display:block;font-size:13px;font-weight:500;opacity:.8;margin-bottom:4px}
 /* The scene's script under the shot, as a second guide: smaller, in a soft pink box. */
-.vc-say{display:block;margin:10px auto 0;max-width:640px;padding:8px 12px;border-radius:12px;background:#ff3ea533;border:1px solid #ff3ea588;font:italic 500 clamp(14px,2vw,19px)/1.35 system-ui,sans-serif;text-align:center}.vc-say[hidden]{display:none}.vc-say b{display:block;font:700 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:3px}
+.vc-say{display:block;margin:10px auto 0;max-width:640px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--ts-pink,#e3125c) 20%,transparent);border:1px solid color-mix(in srgb,var(--ts-pink,#e3125c) 53%,transparent);font:italic 500 clamp(14px,2vw,19px)/1.35 system-ui,sans-serif;text-align:center}.vc-say[hidden]{display:none}.vc-say b{display:block;font:700 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:3px}
 .vc-rec.vc-ok{background:#16a34a}
 /* Countdown towards the suggested length: a big ring of seconds left, then a flashing green "Stop" light. */
 .vc-rec.vc-side-pill{left:14px;transform:none}

@@ -19,9 +19,9 @@ export function StorageMeter({ items }: { items: { kind: string; size: number }[
   const kinds = (Object.keys(COLORS) as VaultKind[]).filter((k) => byKind[k]);
 
   return (
-    <section aria-label="Storage" className="mb-5 rounded-xl border border-neutral-200 p-3">
+    <section aria-label="Storage" className="mb-5 neu-card rounded-3xl p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-        <p className="font-semibold">
+        <p className="font-extrabold">
           {formatBytes(used)} of {formatBytes(VAULT_QUOTA_BYTES)} used
         </p>
         <p className={full || nearlyFull ? "font-semibold text-red-600" : "text-neutral-500"}>
@@ -35,7 +35,7 @@ export function StorageMeter({ items }: { items: { kind: string; size: number }[
         aria-valuemax={100}
         aria-valuenow={percent}
         aria-valuetext={`${percent}% used`}
-        className="flex h-3 overflow-hidden rounded-full bg-neutral-200"
+        className="neu-in flex h-4 overflow-hidden rounded-full p-[3px]"
       >
         {kinds.map((k) => (
           <span key={k} className={COLORS[k]} style={{ width: `${Math.max(0.5, (byKind[k] / VAULT_QUOTA_BYTES) * 100)}%` }} title={`${VAULT_KINDS[k]}: ${formatBytes(byKind[k])}`} />
