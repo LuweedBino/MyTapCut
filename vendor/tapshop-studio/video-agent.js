@@ -703,7 +703,7 @@ async function build(){if(busy||(typeof exporting!=='undefined'&&exporting))retu
       if(many){say('saving…');const id=await window.veSaveVideo?.();if(!id)throw Error('there wasn\'t enough space on this device to keep all your videos. Hook versions need Recent videos to work.');
         made.push({id,name:hookName(k),line:S.scriptMode==='none'?sceneAt(k).text:sceneAt(k).say||sceneAt(k).text,len:total()})}}
     if(many){made.sort((a,b)=>a.name<b.name?-1:1);freeAssets(new Set(loaded.values()))}
-    S.videos=many?made:null;S.made={len:typeof total==='function'?total():0,clips:[...files.values()].flat().length,work:S.work||0,buildMs:Date.now()-t0};S.built=true;save();status('Done!'+note);toast((many?`🎉 Your ${keys.length} videos are ready!`:'🪄 Your video is ready! Press ▶ to watch it.')+note)}
+    S.videos=many?made:null;S.made={len:typeof total==='function'?total():0,clips:[...files.values()].flat().length,work:S.work||0,buildMs:Date.now()-t0};S.built=true;save();status('Done!'+note);toast((many?`🎉 Your ${keys.length} videos are ready!`:'🪄 Your video is ready! Tap ▶ to watch it.')+note)}
   catch(e){console.error(e);status('Couldn\'t build the video: '+(e.message||e)+(made.length?` ${made.map(m=>m.name).join(' and ')} ${made.length>1?'are':'is'} saved in Recent videos.`:''))}
   finally{busy=false;paint()}}
 async function buildOne(key,{say,looks,loaded,many,voice}){const scenes=S.scenes.map((s,i)=>i?s:sceneAt(key)),filesOf=i=>i===0&&isH(key)&&(files.get(key)||[]).length?files.get(key):files.get(i)||[];

@@ -164,6 +164,6 @@ addEventListener('pointercancel',()=>{if(hold&&!held)hint();letGo()},true);
 bar.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 bar.addEventListener('contextmenu',e=>{if(held||hold)e.preventDefault()});
 // The first two times someone swipes along the tools on a touch screen, a message tells them about it.
-function hint(){let n=0;try{n=+localStorage.getItem('tapshop-tool-hint')||0;if(n<2)localStorage.setItem('tapshop-tool-hint',String(n+1))}catch{return}if(n<2)toast('Tip: press and hold any tool to see what it does.')}
+function hint(){let n=0;try{n=+localStorage.getItem('tapshop-tool-hint')||0;if(n<2)localStorage.setItem('tapshop-tool-hint',String(n+1))}catch{return}if(n<2)toast('Tip: tap and hold any tool to see what it does.')}
 bar.querySelectorAll('button.tb-btn').forEach(about);
 })();

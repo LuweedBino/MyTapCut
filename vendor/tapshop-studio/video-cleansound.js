@@ -96,7 +96,7 @@ window.veRecleanSound=async function(){const list=assets.filter(a=>!a.cleanFile&
   box.before(card);const out=card.querySelector('#cleanResult');
   card.querySelector('#cleanGo').onclick=async e=>{if(exporting)return;const used=assets.filter(a=>clips.some(c=>c.assetId===a.id));if(!used.length){out.textContent='Add a video first.';return}
     pause();e.target.disabled=true;let ok=0;try{for(let i=0;i<used.length;i++){ok+=await veCleanSound(used[i],p=>out.textContent=`Cleaning video ${i+1} of ${used.length}… ${p}%`)?1:0}
-      out.textContent=ok?`Done! ${ok} video${ok>1?'s':''} cleaned. Press ▶ to hear it.`:'We couldn’t read the sound in these clips.'}finally{e.target.disabled=false}};
+      out.textContent=ok?`Done! ${ok} video${ok>1?'s':''} cleaned. Tap ▶ to hear it.`:'We couldn’t read the sound in these clips.'}finally{e.target.disabled=false}};
   card.querySelector('#cleanUndo').onclick=()=>{let n=0;for(const a of assets)if(a.cleanFile){veOriginalSound(a);n++}out.textContent=n?'Back to the original sound.':'The sound wasn’t cleaned.'}}}
 // For the voice studio (video-voicefx.js): mono 48 kHz samples in, cleaned samples out.
 window.veDenoise=(x,say,strong)=>denoise(x,say,strong);

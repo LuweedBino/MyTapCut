@@ -5,7 +5,7 @@ import { LoopVideo } from "./LoopVideo";
 import styles from "./home.module.css";
 
 const PRODUCTS = [
-  { id: "serum", name: "Skin care", lines: ["Two drops. That’s my whole routine.", "Press one drop into each cheek."], caption: "Two drops and done" },
+  { id: "serum", name: "Skin care", lines: ["Two drops. That’s my whole routine.", "Tap one drop into each cheek."], caption: "Two drops and done" },
   { id: "coffee", name: "Iced coffee", lines: ["I stopped buying this every morning.", "Pour slowly so the layers show."], caption: "Made this at home" },
   { id: "headphones", name: "Headphones", lines: ["My flatmate is singing right now.", "Put them on and nod along."], caption: "Can’t hear a thing" },
   { id: "lipstick", name: "Make-up", lines: ["I ate noodles in this.", "Show the clean glass."], caption: "Still on. Somehow" },
@@ -15,7 +15,7 @@ const LENGTHS = [{ label: "15 s", turn: -70 }, { label: "30 s", turn: 0 }, { lab
 const LABELS = ["Build it", "Writing", "Cutting", "Adding music", "Build again"];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** The toy video machine at the top: pick a product, press the big button, and a small video gets "built". */
+/** The toy video machine at the top: pick a product, tap the big button, and a small video gets "built". */
 export function Machine() {
   const [at, setAt] = useState(0);
   const [stage, setStage] = useState(0); // an index in LABELS
@@ -87,7 +87,7 @@ export function Machine() {
           ) : (
             <div className={styles.output}>
               <p><b>{stage ? "Hook" : "Showing"}</b>{stage ? typed[0] : product.name}</p>
-              {(!stage || typed[1]) && <p><b>{stage ? "Shot" : "Next"}</b>{stage ? typed[1] : "Press Build it"}</p>}
+              {(!stage || typed[1]) && <p><b>{stage ? "Shot" : "Next"}</b>{stage ? typed[1] : "Tap Build it"}</p>}
             </div>
           )}
         </div>

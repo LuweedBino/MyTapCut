@@ -108,7 +108,7 @@ dlg.addEventListener('paste',e=>{let f=[...(e.clipboardData?.files||[])].filter(
 document.addEventListener('paste',e=>{if(dlg.open&&!dlg.contains(e.target)){let f=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(f.length){e.preventDefault();add(f)}}});
 dlg.addEventListener('close',()=>cancelAnimationFrame(raf));
 function build(){if(!work.imgs.length)return toast('Add at least one review first.');if(typeof snapshot==='function')snapshot();
-  let t=editing||{id:uid(),offset:Math.max(0,Math.round(playhead*10)/10),hidden:false};Object.assign(t,work,{id:t.id,offset:t.offset,hidden:t.hidden,type:'gfx',gfx:'reviews'});t.length=lengthOf(t);dlg.close();veGfxInsert(t);toast(editing?'Review video updated.':'Review video added. Press ▶ to watch it.');sounds(t)}
+  let t=editing||{id:uid(),offset:Math.max(0,Math.round(playhead*10)/10),hidden:false};Object.assign(t,work,{id:t.id,offset:t.offset,hidden:t.hidden,type:'gfx',gfx:'reviews'});t.length=lengthOf(t);dlg.close();veGfxInsert(t);toast(editing?'Review video updated.':'Review video added. Tap ▶ to watch it.');sounds(t)}
 // Sounds tied to the review video (they move with it and go when it's deleted): a whoosh on the opening line, a pop as each review lands,
 // a sparkle (with confetti) or a tap on the ending line, and music as long as the video. Remade when the review video is updated.
 async function sounds(t){if(typeof extraTracks==='undefined')return;for(const x of extraTracks.filter(x=>x.sfxFor===t.id))deleteTrack(x.id);
