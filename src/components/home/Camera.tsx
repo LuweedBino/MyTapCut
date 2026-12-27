@@ -6,8 +6,9 @@ import { clock, countdown, useTicker } from "./useTicker";
 import styles from "./home.module.css";
 
 const SHOTS = [
-  { clip: "creator", tag: "Hook", shot: "Hold up the dropper and let it drip", say: "My whole morning routine is two drops.", secs: 5 },
-  { clip: "serum", tag: "Solution", shot: "Move in close on the bottle", say: "This one is light, not sticky, and takes seconds.", secs: 6 },
+  { clip: "take-1", tag: "Hook", shot: "Dab it on, nice and close", say: "My whole morning routine is two drops.", secs: 4 },
+  { clip: "take-2", tag: "Problem", shot: "Step back to the mirror", say: "I used to skip skin care because I was always late.", secs: 5 },
+  { clip: "take-3", tag: "Solution", shot: "Pat it in, right up close", say: "Now I dab it on, pat it in, and I’m out the door.", secs: 5 },
 ];
 const TOTAL = SHOTS.reduce((n, s) => n + s.secs, 0);
 const LONGEST = 20; // a forgotten recording stops itself
@@ -28,7 +29,7 @@ function step(s: State, a: Action): State {
   return t > LONGEST ? save({ ...s, t }) : { ...s, t };
 }
 
-/** Try-out of the shot list and the in-app camera (video-agent.js, video-camera.js) on two example clips. The visitor's camera is never used. */
+/** Try-out of the shot list and the in-app camera (video-agent.js, video-camera.js) on three example clips. The visitor's camera is never used. */
 export function Camera() {
   const [s, act] = useReducer(step, START);
   useTicker(s.phase !== "ready", (dt) => act({ do: "tick", dt }));

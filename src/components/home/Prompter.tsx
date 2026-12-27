@@ -7,7 +7,7 @@ import styles from "./home.module.css";
 const LINES = [
   { tag: "Hook", text: "My whole morning routine is two drops.", secs: 3 },
   { tag: "Problem", text: "I used to skip skin care because I was always late.", secs: 3.5 },
-  { tag: "Solution", text: "This one is light, not sticky, and takes seconds.", secs: 3.5 },
+  { tag: "Solution", text: "Now I dab it on, pat it in, and I’m out the door.", secs: 3.5 },
   { tag: "Call to action", text: "It’s at the link if you want to try it.", secs: 2.5 },
 ];
 // Each word gets a share of its line's time by its length, like the real teleprompter.

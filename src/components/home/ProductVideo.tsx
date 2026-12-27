@@ -7,10 +7,10 @@ const EACH = 2; // seconds per shot
 const LOOKS = [styles.capPop, styles.capBox, styles.capLoud, styles.capSoft];
 
 /**
- * The machine's finished video: four real shots of the product (/home/v-<name>.mp4), with a new caption in a new style
- * on every cut. It loads while the machine is "building", then plays from the start, only while it's on screen.
+ * A finished video (the machine's, and the example's in step 7): four real shots of the product (/home/v-<name>.mp4), with a new caption in a new style
+ * on every cut. It loads while the machine is "building", then plays from the start, only while it's on screen; `lazy` waits until it's on screen to load.
  */
-export function ProductVideo({ name, words, look, captions, playing }: { name: string; words: string[]; look: number; captions: boolean; playing: boolean }) {
+export function ProductVideo({ name, words, look, captions, playing, lazy }: { name: string; words: string[]; look: number; captions: boolean; playing: boolean; lazy?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [shot, setShot] = useState(0);
   useEffect(() => {
@@ -34,7 +34,7 @@ export function ProductVideo({ name, words, look, captions, playing }: { name: s
 
   return (
     <>
-      <video ref={ref} className={styles.fill} src={`/home/v-${name}.mp4`} poster={`/home/v-${name}.webp`} muted loop playsInline preload="auto" aria-hidden="true" />
+      <video ref={ref} className={styles.fill} src={`/home/v-${name}.mp4`} poster={`/home/v-${name}.webp`} muted loop playsInline preload={lazy ? "none" : "auto"} aria-hidden="true" />
       {playing && captions && (
         <p key={shot} className={`${styles.cap} ${LOOKS[(shot + look) % LOOKS.length]}`}>
           <span>
