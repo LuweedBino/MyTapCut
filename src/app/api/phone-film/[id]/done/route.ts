@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { liveShoot, MAX_TAKES, parseShootScenes, PHONE_FOLDER } from "@/lib/phoneShoot";
+import { vaultQuota } from "@/lib/settings";
 import { deleteObject, ownKey } from "@/lib/storage";
-import { VAULT_MAX_BYTES, VAULT_QUOTA_BYTES } from "@/lib/vault";
+import { VAULT_MAX_BYTES } from "@/lib/vault";
 
 const Meta = z.object({
   marks: z.array(z.number().min(0).max(3600)).max(30).default([]),
@@ -33,8 +34,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (scene < -1 || (kind === "clip" && scene < 0) || scene >= parseShootScenes(shoot.scenes).length) return NextResponse.json({ error: "That scene doesn't exist any more" }, { status: 400 });
   if ((await db.phoneTake.count({ where: { shootId: shoot.id } })) >= MAX_TAKES)
     return NextResponse.json({ error: "That's a lot of takes! Open a new QR code on your computer." }, { status: 429 });
+  const quota = await vaultQuota();
   const used = (await db.vaultItem.aggregate({ where: { creatorId: shoot.creatorId }, _sum: { size: true } }))._sum.size ?? 0;
-  if (used + size > VAULT_QUOTA_BYTES) {
+  if (used + size > quota) {
     await deleteObject(key).catch(() => {});
     return NextResponse.json({ error: "Your Media Vault is full. Delete some files to make room." }, { status: 413 });
   }

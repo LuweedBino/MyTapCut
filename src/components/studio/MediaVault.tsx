@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { uploadFile } from "@/lib/upload";
 import { addVaultItems, createVaultFolder, deleteVaultFolder, deleteVaultItem, moveVaultItems, renameVaultFolder, renameVaultItem } from "@/app/actions/vault";
 import { StorageMeter } from "./StorageMeter";
-import { formatBytes, splitFileName, VAULT_KINDS, VAULT_MAX_BYTES, VAULT_QUOTA_BYTES, type VaultKind } from "@/lib/vault";
+import { formatBytes, splitFileName, VAULT_KINDS, VAULT_MAX_BYTES, type VaultKind } from "@/lib/vault";
 
 export type VaultItemView = { id: string; name: string; kind: string; size: number; contentType: string; source: string; folderId: string | null; createdAt: string };
 export type VaultFolderView = { id: string; name: string };
@@ -15,9 +15,10 @@ const ICONS: Record<string, string> = { video: "▶", image: "🖼", audio: "♫
 const SOURCE_LABEL: Record<string, string> = { upload: "Uploaded", design: "From the editor", video: "From the editor" };
 
 /** Uploads files privately and records them in the Vault. Shared by the Vault and Studio exports. */
-export async function saveToVault(files: { file: File; source: "upload" | "design" | "video" }[], onProgress?: (done: number, percent?: number) => void, folderId?: string | null, used = 0) {
+/** `quota`: the space each account gets (lib/settings.ts). */
+export async function saveToVault(quota: number, files: { file: File; source: "upload" | "design" | "video" }[], onProgress?: (done: number, percent?: number) => void, folderId?: string | null, used = 0) {
   const adding = files.reduce((n, f) => n + f.file.size, 0);
-  if (used + adding > VAULT_QUOTA_BYTES) throw new Error(`Not enough space: ${formatBytes(adding)} won't fit in the ${formatBytes(Math.max(0, VAULT_QUOTA_BYTES - used))} you have left. Delete some files to make room.`);
+  if (used + adding > quota) throw new Error(`Not enough space: ${formatBytes(adding)} won't fit in the ${formatBytes(Math.max(0, quota - used))} you have left. Delete some files to make room.`);
   const items = [];
   const saved: SavedItem[] = [];
   let done = 0;
@@ -45,7 +46,7 @@ const SORTS = {
   big: { label: "Biggest first", by: (a: VaultItemView, b: VaultItemView) => b.size - a.size },
 };
 
-export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItemView[]; folders: VaultFolderView[]; onBack: () => void; onUse: (item: VaultItemView) => void }) {
+export function MediaVault({ items, folders, quota, onBack, onUse }: { items: VaultItemView[]; folders: VaultFolderView[]; quota: number; onBack: () => void; onUse: (item: VaultItemView) => void }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<"all" | VaultKind>("all");
@@ -125,7 +126,7 @@ export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItem
     setError("");
     try {
       setBusy(`Uploading 0 of ${files.length}…`);
-      await saveToVault(files.map((file) => ({ file, source: "upload" as const })), (d) => setBusy(`Uploading ${d} of ${files.length}…`), folder?.id ?? null, total);
+      await saveToVault(quota, files.map((file) => ({ file, source: "upload" as const })), (d) => setBusy(`Uploading ${d} of ${files.length}…`), folder?.id ?? null, total);
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
@@ -166,7 +167,7 @@ export function MediaVault({ items, folders, onBack, onUse }: { items: VaultItem
         </div>
       </div>
 
-      <StorageMeter items={items} />
+      <StorageMeter items={items} quota={quota} />
 
       <div className="-mx-3 mb-1 flex gap-3 overflow-x-auto px-3 pb-4 pt-2" aria-label="Folders">
         {chip(ALL, `🗂 All files (${items.length})`, place === ALL)}

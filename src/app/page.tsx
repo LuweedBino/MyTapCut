@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { getCreator } from "@/lib/auth";
+import { countVisit } from "@/lib/usage";
 import { InstallApp } from "@/components/InstallApp";
 import { Camera } from "@/components/home/Camera";
 import { Finished } from "@/components/home/Finished";
@@ -31,6 +33,7 @@ function Step({ n, name, title, children }: { n: number; name: string; title: st
 
 export default async function Home() {
   const signedIn = !!(await getCreator());
+  await countVisit(await headers());
   const start = signedIn ? "/dashboard/studio" : "/signup";
   return (
     <main className={styles.page}>
