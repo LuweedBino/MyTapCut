@@ -7,6 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  user
+  admin
+}
+
 // A MyTapCut account. (Called Creator in the code because the editor code came from TapShopUGC.)
 model Creator {
   id           String        @id @default(cuid())
@@ -19,11 +24,62 @@ model Creator {
   verifySentAt    DateTime?
   // Last time a "reset your password" email was sent, so the form can't be used to flood an inbox.
   resetSentAt     DateTime?
+  // "admin" opens /dashboard/admin. Only an admin (actions/admin.ts) or scripts/make-admin.mjs can set it.
+  role         Role          @default(user)
+  // Set while an admin has paused the account: it can't sign in or use anything.
+  pausedAt     DateTime?
+  // Sign-ins from before this moment no longer count ("Sign out everywhere", password resets).
+  signedOutAt  DateTime?
+  lastSeenAt   DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+  usageDays    UsageDay[]
   vaultItems   VaultItem[]
   vaultFolders VaultFolder[]
   phoneShoots  PhoneShoot[]
+
+  @@index([createdAt])
+}
+
+// One row per account per UTC day it was used, with how many times it asked the AI for something.
+model UsageDay {
+  creatorId String
+  creator   Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  ai        Int      @default(0)
+
+  @@id([creatorId, day])
+  @@index([day])
+}
+
+// Homepage visits per UTC day. Only a number: nothing about who visited.
+model VisitDay {
+  day    DateTime @id @db.Date
+  visits Int      @default(0)
+}
+
+// The admin page's site settings: one row, id 1 (see lib/settings.ts). No row = the defaults.
+model SiteSettings {
+  id          Int      @id @default(1)
+  signupsOpen Boolean  @default(true)
+  aiOn        Boolean  @default(true)
+  // AI requests per account per day; 0 = no limit
+  aiPerDay    Int      @default(0)
+  vaultGb     Int      @default(5)
+  // Shown in a bar at the top of the app; empty = no bar
+  notice      String   @default("")
+  updatedAt   DateTime @updatedAt
+}
+
+// What admins did. Names are copied in, so a line still makes sense after an account is deleted.
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminName String
+  action    String
+  target    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model VaultItem {

@@ -84,7 +84,7 @@ export function NewVersion() {
   if (!ready) return null;
   return (
     <>
-      <div data-new-version="" role="status" className="sticky top-[var(--hdr)] z-20 flex h-[var(--note)] items-center justify-center gap-1 bg-(--p2) px-2 text-sm text-white">
+      <div data-new-version="" role="status" className="sticky top-[var(--hdr)] z-20 flex h-11 items-center justify-center gap-1 bg-(--p2) px-2 text-sm text-white">
         <span className="mr-2 min-w-0 truncate font-semibold">✨ New version ready</span>
         <button type="button" disabled={saving} onClick={() => refresh()} className="flex h-11 items-center disabled:opacity-60">
           <span className="rounded-full bg-white px-3 py-1.5 font-bold text-[#3b1a24]">{saving ? "Saving…" : "Refresh"}</span>

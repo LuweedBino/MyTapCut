@@ -33,6 +33,6 @@ export function parseShootScenes(value: unknown): ShootScene[] {
 /** A shoot that hasn't expired, or null. */
 export async function liveShoot(id: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(id)) return null;
-  const shoot = await db.phoneShoot.findUnique({ where: { id } });
-  return shoot && shoot.expiresAt > new Date() ? shoot : null;
+  const shoot = await db.phoneShoot.findUnique({ where: { id }, include: { creator: { select: { pausedAt: true } } } });
+  return shoot && !shoot.creator.pausedAt && shoot.expiresAt > new Date() ? shoot : null;
 }

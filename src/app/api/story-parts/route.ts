@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
+import { countAi } from "@/lib/usage";
 import { getGemini, streamGeminiJson } from "@/lib/gemini";
 
 export const runtime = "nodejs";
@@ -59,7 +60,8 @@ function readClips(v: unknown): Clip[] | null {
 }
 
 export async function POST(req: Request) {
-  if (!(await getCreator())) return fail(401, "Please sign in.");
+  const creator = await getCreator();
+  if (!creator) return fail(401, "Please sign in.");
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -71,6 +73,8 @@ export async function POST(req: Request) {
   if (!stories || !clips) return fail(400, "Nothing to read yet.");
   const ai = getGemini();
   if (!ai) return fail(500, "The AI is not configured.");
+  const refused = await countAi(creator);
+  if (refused) return fail(429, refused);
 
   const contents = [
     "Story templates:",

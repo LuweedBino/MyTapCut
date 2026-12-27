@@ -7,3 +7,8 @@ if [ -n "$DATABASE_URL_UNPOOLED" ]; then
 else
   npx prisma migrate deploy
 fi
+
+# Only on the live site's build: previews share its database.
+if [ "$VERCEL_ENV" = "production" ]; then
+  node scripts/make-admin.mjs
+fi

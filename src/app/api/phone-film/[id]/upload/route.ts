@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { liveShoot } from "@/lib/phoneShoot";
+import { vaultQuota } from "@/lib/settings";
 import { newKey, uploadUrl } from "@/lib/storage";
-import { formatBytes, VAULT_MAX_BYTES, VAULT_QUOTA_BYTES } from "@/lib/vault";
+import { formatBytes, VAULT_MAX_BYTES } from "@/lib/vault";
 
 const Body = z.object({
   filename: z.string().min(1).max(200),
@@ -22,8 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const ok = kind === "voice" ? contentType.startsWith("audio/") || /\.(wav|m4a|mp3|webm|ogg)$/i.test(filename) : contentType.startsWith("video/") || /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(filename);
   if (!ok) return NextResponse.json({ error: kind === "voice" ? "Only recordings can be sent" : "Only videos can be sent" }, { status: 400 });
   if (size > VAULT_MAX_BYTES) return NextResponse.json({ error: `That video is too big (over ${formatBytes(VAULT_MAX_BYTES)})` }, { status: 413 });
+  const quota = await vaultQuota();
   const used = (await db.vaultItem.aggregate({ where: { creatorId: shoot.creatorId }, _sum: { size: true } }))._sum.size ?? 0;
-  if (used + size > VAULT_QUOTA_BYTES) return NextResponse.json({ error: "Your Media Vault is full. Delete some files to make room." }, { status: 413 });
+  if (used + size > quota) return NextResponse.json({ error: "Your Media Vault is full. Delete some files to make room." }, { status: 413 });
   const key = newKey("private", shoot.creatorId, filename);
   return NextResponse.json({ key, url: await uploadUrl(key, contentType || (kind === "voice" ? "audio/wav" : "video/mp4")) });
 }

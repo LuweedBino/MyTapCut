@@ -1,4 +1,4 @@
-import { formatBytes, VAULT_KINDS, VAULT_QUOTA_BYTES, type VaultKind } from "@/lib/vault";
+import { formatBytes, VAULT_KINDS, type VaultKind } from "@/lib/vault";
 
 const COLORS: Record<VaultKind, string> = {
   video: "bg-violet-500",
@@ -10,10 +10,10 @@ const COLORS: Record<VaultKind, string> = {
 };
 
 /** How much of the creator's Vault space is used, split by file type. */
-export function StorageMeter({ items }: { items: { kind: string; size: number }[] }) {
+export function StorageMeter({ items, quota }: { items: { kind: string; size: number }[]; quota: number }) {
   const byKind = items.reduce<Record<string, number>>((m, i) => ((m[i.kind in COLORS ? i.kind : "other"] = (m[i.kind in COLORS ? i.kind : "other"] ?? 0) + i.size), m), {});
   const used = items.reduce((n, i) => n + i.size, 0);
-  const share = Math.min(1, used / VAULT_QUOTA_BYTES);
+  const share = Math.min(1, used / quota);
   const percent = used === 0 ? 0 : Math.max(1, Math.round(share * 100));
   const full = share >= 1, nearlyFull = share >= 0.9;
   const kinds = (Object.keys(COLORS) as VaultKind[]).filter((k) => byKind[k]);
@@ -22,10 +22,10 @@ export function StorageMeter({ items }: { items: { kind: string; size: number }[
     <section aria-label="Storage" className="mb-5 neu-card rounded-3xl p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
         <p className="font-extrabold">
-          {formatBytes(used)} of {formatBytes(VAULT_QUOTA_BYTES)} used
+          {formatBytes(used)} of {formatBytes(quota)} used
         </p>
         <p className={full || nearlyFull ? "font-semibold text-red-600" : "text-neutral-500"}>
-          {full ? "Your Vault is full" : `${formatBytes(VAULT_QUOTA_BYTES - used)} free${nearlyFull ? " · almost full" : ""}`}
+          {full ? "Your Vault is full" : `${formatBytes(quota - used)} free${nearlyFull ? " · almost full" : ""}`}
         </p>
       </div>
       <div
@@ -38,7 +38,7 @@ export function StorageMeter({ items }: { items: { kind: string; size: number }[
         className="neu-in flex h-4 overflow-hidden rounded-full p-[3px]"
       >
         {kinds.map((k) => (
-          <span key={k} className={COLORS[k]} style={{ width: `${Math.max(0.5, (byKind[k] / VAULT_QUOTA_BYTES) * 100)}%` }} title={`${VAULT_KINDS[k]}: ${formatBytes(byKind[k])}`} />
+          <span key={k} className={COLORS[k]} style={{ width: `${Math.max(0.5, (byKind[k] / quota) * 100)}%` }} title={`${VAULT_KINDS[k]}: ${formatBytes(byKind[k])}`} />
         ))}
       </div>
       {kinds.length > 0 && (

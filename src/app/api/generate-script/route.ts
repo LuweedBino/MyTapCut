@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
+import { countAi } from "@/lib/usage";
 import { env } from "@/lib/env";
 import { FIRST_WORDS_MS, isBusyGeminiError, isPassingGeminiError, readGemini, WRITE_LIMIT_MS } from "@/lib/gemini";
 import { countWords, CTA_RULE, freshLines, HONEST_RULE, isTooLong, madeUpClaims, noCart, spokenSeconds, wordBudget } from "@/lib/scriptChecks";
@@ -286,7 +287,8 @@ function getClient(): GoogleGenAI | null {
 
 export async function POST(req: Request) {
   // Only signed-in creators, so nobody else can spend the Gemini quota.
-  if (!(await getCreator())) return fail(401, "Please sign in to use the Script Writer.");
+  const creator = await getCreator();
+  if (!creator) return fail(401, "Please sign in to use the Script Writer.");
 
   let body: unknown;
   try {
@@ -304,6 +306,8 @@ export async function POST(req: Request) {
     console.error("[generate-script] GEMINI_API_KEY is not set.");
     return fail(500, "Script generator is not configured. Please try again later.");
   }
+  const refused = await countAi(creator);
+  if (refused) return fail(429, refused);
 
   // Some API keys and regions reject the JSON schema with a 400; the same request without it
   // still returns JSON, and normalizeScript() checks its shape either way.

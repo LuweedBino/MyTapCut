@@ -20,7 +20,7 @@ function vaultFile(x: unknown): VaultFile | null {
 // The static video editor runs in an iframe so its CSS and global scripts stay out of the app.
 // Keep src stable: remounting the iframe drops unsaved in-memory edits, so the Media Vault is
 // shown beside it (with the iframe hidden) rather than replacing it.
-export function StudioFrame({ vault, folders, startInVault = false }: { vault: VaultItemView[]; folders: VaultFolderView[]; startInVault?: boolean }) {
+export function StudioFrame({ vault, folders, quota, startInVault = false }: { vault: VaultItemView[]; folders: VaultFolderView[]; quota: number; startInVault?: boolean }) {
   const router = useRouter();
   const frame = useRef<HTMLIFrameElement>(null);
   const [view, setView] = useState<"studio" | "vault">(startInVault ? "vault" : "studio");
@@ -122,7 +122,7 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
     try {
       const progress = (done: number, percent?: number) => setSaving({ text: files.length > 1 ? `Saving ${done} of ${files.length} to your Media Vault…` : `Saving to your Media Vault…${percent === undefined ? "" : ` ${percent}%`}` });
       progress(0);
-      const saved = await saveToVault(files, progress, null, vault.reduce((n, i) => n + i.size, 0));
+      const saved = await saveToVault(quota, files, progress, null, vault.reduce((n, i) => n + i.size, 0));
       const now = new Date().toISOString();
       setJustSaved((old) => [
         ...saved.flatMap((s) => {
@@ -184,7 +184,7 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         // Fills the screen under the header exactly (dvh follows the browser's own bars), so the page itself never scrolls.
         className={`h-[calc(100dvh-var(--hdr)-var(--note,0px))] w-full bg-(--g) md:h-[calc(100dvh-var(--hdr)-var(--note,0px)-1rem)] md:rounded-3xl [@media(max-height:520px)]:h-[calc(100dvh-var(--hdr)-var(--note,0px))] [@media(max-height:520px)]:rounded-none ${view === "studio" ? "block" : "hidden"}`}
       />
-      {view === "vault" && <MediaVault items={items} folders={folders} onBack={() => setView("studio")} onUse={useInEditor} />}
+      {view === "vault" && <MediaVault items={items} folders={folders} quota={quota} onBack={() => setView("studio")} onUse={useInEditor} />}
       {leaving && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setLeaving(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6">

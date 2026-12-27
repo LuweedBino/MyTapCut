@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Type, type Schema } from "@google/genai";
 import { getCreator } from "@/lib/auth";
+import { countAi } from "@/lib/usage";
 import { EDIT_LIMIT_MS, FIRST_WORDS_MS, getGemini, streamGeminiJson } from "@/lib/gemini";
 import { countWords, CTA_RULE, freshLines, HONEST_RULE, madeUpClaims, noCart, wordBudget } from "@/lib/scriptChecks";
 import { SECTION_TYPES, TONES } from "@/types/script";
@@ -94,7 +95,8 @@ function readScenes(v: unknown): Scene[] | null {
 }
 
 export async function POST(req: Request) {
-  if (!(await getCreator())) return fail(401, "Please sign in to change your script.");
+  const creator = await getCreator();
+  if (!creator) return fail(401, "Please sign in to change your script.");
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -113,6 +115,8 @@ export async function POST(req: Request) {
   if (mode === "line" && !(index >= 0 && index < scenes.length)) return fail(400, "Pick a scene to change.");
   const ai = getGemini();
   if (!ai) return fail(500, "The script AI is not configured. Please try again later.");
+  const refused = await countAi(creator);
+  if (refused) return fail(429, refused);
 
   const tone = TONES.includes(body.tone as never) ? String(body.tone) : "";
   const contents = [

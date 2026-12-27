@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { emailOn } from "@/lib/env";
 import { createSession, destroySession, getSessionCreator, needsConfirming } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
 import { RESEND_SECONDS, sendVerifyEmail } from "@/lib/verify";
 import { readResetToken, RESET_EVERY_SECONDS, sendResetEmail } from "@/lib/reset";
 
@@ -26,6 +27,7 @@ const Signup = z.object({
 export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const parsed = Signup.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await getSettings()).signupsOpen) return { error: "New sign-ups are closed right now. Please try again later." };
   const { displayName, email, password } = parsed.data;
   if (await db.creator.findUnique({ where: { email } })) return { error: "An account with that email exists" };
   const creator = await db.creator.create({
@@ -46,6 +48,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const password = String(form.get("password") ?? "");
   const creator = await db.creator.findUnique({ where: { email } });
   if (!creator || !(await bcrypt.compare(password, creator.passwordHash))) return { error: "Wrong email or password" };
+  if (creator.pausedAt) return { error: "This account is paused. Please contact MyTapCut." };
   await createSession(creator.id);
   redirect(nextPath(form));
 }
@@ -108,8 +111,9 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   // Opening the emailed link proves the email works, so it counts as confirmed too.
   await db.creator.update({
     where: { id: creator.id },
-    data: { passwordHash: await bcrypt.hash(password, 10), emailVerifiedAt: creator.emailVerifiedAt ?? new Date() },
+    data: { passwordHash: await bcrypt.hash(password, 10), emailVerifiedAt: creator.emailVerifiedAt ?? new Date(), signedOutAt: new Date() },
   });
+  if (creator.pausedAt) return { error: "Your password is changed, but this account is paused. Please contact MyTapCut." };
   await createSession(creator.id);
   redirect("/dashboard/studio");
 }
