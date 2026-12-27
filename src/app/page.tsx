@@ -45,7 +45,7 @@ export default async function Home() {
 
       <section className={`${styles.hero} ${styles.pad}`}>
         <div>
-          <h1>Press the big button</h1>
+          <h1>Tap the big button</h1>
           <p>That’s how making a video should feel. New to this, or just short on time? Build My Video With AI does the hard bits with you.</p>
           <Link href={start} className={styles.go}>{signedIn ? "Open the editor" : "Make mine free"}</Link>
         </div>
@@ -104,14 +104,14 @@ export default async function Home() {
               <Shot name="build" alt="The Build screen, listing what goes into the video, with the Build my video button" />
               <Finished />
             </div>
-            <Step n={7} name="Build" title="Press build"><p>Your clips are cut to fit your voice, with captions and music in place. Then change anything you like in the editor.</p></Step>
+            <Step n={7} name="Build" title="Tap build"><p>Your clips are cut to fit your voice, with captions and music in place. Then change anything you like in the editor.</p></Step>
           </li>
         </ol>
       </section>
 
       <section className={`${styles.section} ${styles.pad}`}>
         <h2>More good buttons</h2>
-        <p className={styles.lead}>There’s a whole video editor behind it. Press one to see what it does.</p>
+        <p className={styles.lead}>There’s a whole video editor behind it. Tap one to see what it does.</p>
         <Keypad />
       </section>
 

@@ -48,8 +48,8 @@ async function run(btn,out){if(exporting||analysisBusy)return;if(!clips.length){
     if(prefs.clean&&typeof veCleanSound==='function'){const used=assets.filter(a=>clips.some(c=>c.assetId===a.id));let ok=0;
       for(let i=0;i<used.length;i++)ok+=await veCleanSound(used[i],p=>note(`Cleaning sound ${i+1} of ${used.length}… ${p}%`))?1:0;
       done.push(ok?`Cleaned the sound on ${ok} video${ok>1?'s':''}`:'Couldn’t read the sound to clean it')}
-    out.innerHTML='<b>Done! ✨</b><br>'+done.map(t=>'• '+t).join('<br>')+'<br><small>Press ▶ to watch. ↶ Undo puts the timeline back; “Use original sound” brings back the old sound.</small>';
-    toast('✨ Fixed! Press ▶ to watch it.')}
+    out.innerHTML='<b>Done! ✨</b><br>'+done.map(t=>'• '+t).join('<br>')+'<br><small>Tap ▶ to watch. ↶ Undo puts the timeline back; “Use original sound” brings back the old sound.</small>';
+    toast('✨ Fixed! Tap ▶ to watch it.')}
   catch(e){console.error(e);out.textContent='Something went wrong. Tap ↶ Undo to go back.'}
   finally{for(const c of clips)delete c._jump;analysisBusy=false;btn.disabled=false}}
 

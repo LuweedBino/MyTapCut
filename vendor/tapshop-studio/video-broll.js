@@ -1023,7 +1023,7 @@ async function build(){if(exporting)return;const btn=dlg.querySelector('#brBuild
     $$('projectName').value='B-roll · '+tp.name;selected=-1;render();renderTracks();renderGraphicTracks();await seekTimeline(0);
     items=[];parts=null;dlg.close();
     let capped=autoCaps&&!failed?vePlaceCaptions(capWords):0;
-    toast((failed?'Your video is ready! Captions and pause-cutting didn’t work here, but you can try ✨ Captions in the toolbar.':capped?`Your video is ready, with captions (${capped} words)! Press ▶ to watch it.`:autoCaps&&listened?'Your video is ready! We didn’t hear any talking, so there are no captions. Press ▶ to watch it.':'Your video is ready! Press ▶ to watch it.')+(skipped?` We left out ${skipped} clip${skipped>1?'s':''} with only “um”, “ok” or a fumble.`:'')+cloudNote)}
+    toast((failed?'Your video is ready! Captions and pause-cutting didn’t work here, but you can try ✨ Captions in the toolbar.':capped?`Your video is ready, with captions (${capped} words)! Tap ▶ to watch it.`:autoCaps&&listened?'Your video is ready! We didn’t hear any talking, so there are no captions. Tap ▶ to watch it.':'Your video is ready! Tap ▶ to watch it.')+(skipped?` We left out ${skipped} clip${skipped>1?'s':''} with only “um”, “ok” or a fumble.`:'')+cloudNote)}
   catch(e){toast('Couldn’t build the video: '+(e.message||e));btn.disabled=false;btn.textContent='🎬 Build my video'}}
 
 // Split a talking stretch [a, b] into the parts worth keeping: drop um/uh, fumbles the cloud AI marked (w.drop) and pauses over half a second,
@@ -1063,7 +1063,7 @@ window.openFreeMusic=function(trackId){if(exporting)return;pause();let d=$$('fmD
   // Search, one-tap filters and pace (audio-search.js); with none of them set, the list is grouped as before.
   const pills=S?[...getQuickFilters().filter(q=>q.id!=='sfx'&&q.id!=='music'),{id:'fav',emoji:'★',label:'Favorites'},{id:'recent',emoji:'🕘',label:'Recent'}]:[];
   let q='',pill='',pace='',like='';
-  d.innerHTML=`<button type="button" class="dialog-x" aria-label="Close" title="Close">×</button><h2>🎵 Free music</h2><p class="sub">Made on your device, free to use anywhere. Press ▶ to hear a style, then <b>Use</b> to put it on this track (${len} seconds${total()>=15&&total()<=300?', the length of your video':''}).</p>
+  d.innerHTML=`<button type="button" class="dialog-x" aria-label="Close" title="Close">×</button><h2>🎵 Free music</h2><p class="sub">Made on your device, free to use anywhere. Tap ▶ to hear a style, then <b>Use</b> to put it on this track (${len} seconds${total()>=15&&total()<=300?', the length of your video':''}).</p>
   ${S?`<div class="fm-find"><input type="search" class="fm-q" placeholder="Search: cozy coffee, hook, gym, skincare…" aria-label="Search music"><select class="fm-pace" aria-label="Pace"><option value="">Any pace</option>${getPaceFilters().map(p=>`<option value="${p.id}">${p.label}</option>`).join('')}</select></div>
   <div class="fm-pills">${pills.map(p=>`<button type="button" data-pill="${p.id}">${p.emoji} ${p.label}</button>`).join('')}</div>`:''}
   <div class="fm-list"></div><p class="sub" id="fmStatus" aria-live="polite"></p>`;

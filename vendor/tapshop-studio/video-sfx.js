@@ -278,7 +278,7 @@ const sfxMenu=g=>{const cur=linked(g.id).find(t=>!t.sfxAt)?.sfxKey||'';return `<
 // The 🔊 Sound FX button (after 🎵 Audio on the timeline bar) and its list.
 const open=()=>{if(exporting)return;pause();let d=document.getElementById('sfxDialog');
   if(!d){d=document.createElement('dialog');d.id='sfxDialog';d.className='closable';document.body.appendChild(d)}
-  d.innerHTML=`<button type="button" class="dialog-x" aria-label="Close" title="Close">×</button><h2>🔊 Sound effects</h2><p class="sub">Made on your device, free to use anywhere. Press ▶ to hear one, then <b>Add</b> to drop it at the playhead (${playhead.toFixed(1)} s).</p>
+  d.innerHTML=`<button type="button" class="dialog-x" aria-label="Close" title="Close">×</button><h2>🔊 Sound effects</h2><p class="sub">Made on your device, free to use anywhere. Tap ▶ to hear one, then <b>Add</b> to drop it at the playhead (${playhead.toFixed(1)} s).</p>
   <label class="sfx-space">🏛️ Space: how far back the effects sound<select id="sfxSpace">${SPACES.map(([k,n])=>`<option value="${k}"${k===defSpace()?' selected':''}>${n}</option>`).join('')}</select></label>
   <div class="sfx-list">${LIST.map(([k,e,n,u])=>`<div class="sfx-row"><button type="button" class="sfx-play" data-p="${k}" aria-label="Listen to ${n}">▶</button><span><b>${e} ${n}</b><small>${u}</small></span><button type="button" class="primary" data-a="${k}">Add</button></div>`).join('')}</div>`;
   d.querySelector('.dialog-x').onclick=()=>d.close();d.querySelector('#sfxSpace').onchange=e=>setDefSpace(e.target.value);
