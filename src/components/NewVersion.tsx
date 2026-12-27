@@ -102,7 +102,7 @@ export function NewVersion() {
         </button>
       </div>
       {stop && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setStop(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--veil,#3b1a248c)] p-4" onClick={() => setStop(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="new-version-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6">
             <h2 id="new-version-title" className="text-xl font-black">{stop.title}</h2>
             <p className="mt-1 text-sm text-neutral-600">{stop.text}</p>

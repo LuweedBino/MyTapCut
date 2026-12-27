@@ -10,7 +10,7 @@
    background), --p the pink of the main button, --pt pink for words.
    The editor has the same colours in vendor/tapshop-studio/tapshop-theme.css: change both together. */
 :root {
-  --g: #fff; --lo: #f8ccd9; --line: #fbd5e0; --tint: #fff0f5; --ink: #3b1a24; --p: #e3125c; --p2: #bf0b4b; --pt: #bf0b4b;
+  --g: #fff; --lo: #f8ccd9; --line: #fbd5e0; --tint: #fff0f5; --ink: #3b1a24; --p: #e3125c; --p2: #bf0b4b; --pt: #bf0b4b; --veil: #3b1a248c;
   --out: 0 0 0 1px var(--line), 0 10px 26px -6px var(--lo);
   --sm: 0 0 0 1.5px var(--line), 0 4px 10px -2px var(--lo);
   --in: inset 0 0 0 1.5px #f7c3d2, inset 0 0 0 100vmax var(--tint);
@@ -19,30 +19,27 @@
   --color-red-600: #b3141d; --color-red-700: #98101a;
 }
 
-/* Dashboard dark mode: the same buttons and fields in a dark plum material, lit from the top left. The dashboard root gets .tapshop-dark (from the
-   tapshop_theme cookie), which swaps the colours above and the few tinted notice colours. */
+/* Dashboard dark mode: the same rules on black. Black with a pink edge and glow can be tapped, deep pink-black takes typing, shows
+   something or is picked. The dashboard root gets .tapshop-dark (from the tapshop_theme cookie), which swaps the colours above and
+   the few tinted notice colours. The formulas are repeated because they use the colours set here. */
 .tapshop-dark {
   color-scheme: dark; color: var(--ink);
-  --g: #2f1c24; --hi: #432b35; --lo: #1a0d13; --ink: #fae8ec; --pt: #ff9dbb;
-  --out: -8px -8px 18px var(--hi), 9px 11px 22px var(--lo);
-  --sm: -3px -3px 7px var(--hi), 4px 5px 9px var(--lo);
-  --in: inset 3px 4px 8px var(--lo), inset -4px -4px 8px var(--hi);
-  --color-neutral-50: #38222b; --color-neutral-100: #402832; --color-neutral-200: #4c323c; --color-neutral-300: #634550; --color-neutral-400: #93707b;
-  --color-neutral-500: #cda5b0; --color-neutral-600: #d9b6bf; --color-neutral-700: #e6c9d0; --color-neutral-800: #f0d9de; --color-neutral-900: #fae8ec; --color-neutral-950: #fff5f7;
-  --color-red-50: #4a1620; --color-red-200: #6e2c33; --color-red-600: #ff9c9c; --color-red-700: #ffb0b0;
-  --color-green-50: #17301f; --color-green-800: #90edb2; --color-amber-50: #3f2d0f; --color-amber-900: #fbe1ab;
+  --g: #000; --lo: #4a0f28; --line: #5e1d38; --tint: #240813; --ink: #fff0f5; --pt: #ff7fac; --veil: #000000c7;
+  --out: 0 0 0 1px var(--line), 0 10px 26px -8px var(--lo);
+  --sm: 0 0 0 1.5px var(--line), 0 4px 10px -3px var(--lo);
+  --in: inset 0 0 0 1.5px #86294f, inset 0 0 0 100vmax var(--tint);
+  --color-neutral-50: #14070c; --color-neutral-100: #240813; --color-neutral-200: #3d1426; --color-neutral-300: #5e1d38; --color-neutral-400: #a06a7e;
+  --color-neutral-500: #d3a3b4; --color-neutral-600: #dfb6c4; --color-neutral-700: #edccd7; --color-neutral-800: #f7dfe7; --color-neutral-900: #fff0f5; --color-neutral-950: #fff7fa;
+  --color-red-50: #3a0a12; --color-red-200: #6e2c33; --color-red-600: #ff9c9c; --color-red-700: #ffb0b0;
+  --color-green-50: #0a2413; --color-green-800: #90edb2; --color-amber-50: #2e1f06; --color-amber-900: #fbe1ab;
 }
 
-/* At night pop-ups are one shade lighter than what's behind them, so their edges show. */
+/* At night pop-ups are a touch lighter than the black behind them and have a stronger pink edge. */
 .neu-pop { background: var(--g); box-shadow: 0 18px 44px #5a1c3066; }
-.tapshop-dark .neu-pop {
-  --g: #3d2731; --hi: #523742; --lo: #23141b; box-shadow: 0 0 0 1.5px #6b4a57, 0 18px 44px #000a;
-  --sm: -3px -3px 7px var(--hi), 4px 5px 9px var(--lo);
-  --in: inset 3px 4px 8px var(--lo), inset -4px -4px 8px var(--hi);
-}
+.tapshop-dark .neu-pop { --g: #10060a; box-shadow: 0 0 0 1.5px #86294f, 0 18px 44px #000; }
 
 body { background: var(--g); color: var(--ink); }
-body:has(.tapshop-dark) { background: #2f1c24; color: #fae8ec; }
+body:has(.tapshop-dark) { background: #000; color: #fff0f5; }
 h1, h2 { letter-spacing: -0.03em; text-wrap: balance; }
 :focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 
