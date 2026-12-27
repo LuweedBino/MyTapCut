@@ -1,16 +1,17 @@
-/* MyTapCut look for the Video Editor: the homepage's one soft pink material (neumorphism), and the
-   same material at night in dark mode. Things that stick out can be pressed; things sunk in take
+/* MyTapCut look for the Video Editor: white and pink like the homepage, and a dark
+   plum material at night. White things with a pink edge and shadow can be pressed; pale pink things take
    typing, show something or are picked; the main button is solid pink. The colours match
    src/app/globals.css: change both together.
    Loaded last on the page; tapshop-theme.js sets html.ts (always) and html.ts-dark.
    Buttons carrying an inline background (colour swatches, presets) keep their own colour. */
 @font-face{font-family:Nunito;src:url("fonts/nunito.woff2") format("woff2");font-weight:200 1000;font-display:swap}
-html.ts{--ts-bg:#f1d8dc;--ts-surface:#f1d8dc;--ts-soft:#eacdd3;--ts-border:#dfbdc4;--ts-border-strong:#d2adb4;--ts-text:#3b1a24;--ts-muted:#7a4c58;--ts-primary:#e3125c;--ts-on-primary:#fff;--ts-primary-hover:#cf0c50;--ts-hover:#ecd0d5;--ts-accent:#e3125c;
-  --ts-pink:#e3125c;--ts-pt:#bf0b4b;--ts-hi:#fff6f7;--ts-lo:#d2adb4;--ts-shadow:none;
-  --neu-out:-7px -7px 16px var(--ts-hi),8px 10px 20px var(--ts-lo);--neu-sm:-3px -3px 6px var(--ts-hi),3px 4px 8px var(--ts-lo);--neu-xs:-2px -2px 4px var(--ts-hi),2px 3px 5px var(--ts-lo);
-  --neu-in:inset 3px 4px 7px var(--ts-lo),inset -3px -3px 7px var(--ts-hi);--neu-go:inset 1px 2px 2px #ffffff59,inset -2px -3px 5px #8b003640;--neu-font:Nunito,ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+html.ts{--ts-bg:#fff;--ts-surface:#fff;--ts-soft:#ffeaf1;--ts-border:#fbd9e3;--ts-border-strong:#f2b6c7;--ts-line:#fbd5e0;--ts-tint:#fff0f5;--ts-text:#3b1a24;--ts-muted:#7a4c58;--ts-primary:#e3125c;--ts-on-primary:#fff;--ts-primary-hover:#cf0c50;--ts-hover:#fff0f5;--ts-accent:#e3125c;
+  --ts-pink:#e3125c;--ts-pt:#bf0b4b;--ts-lo:#f8ccd9;--ts-shadow:none;
+  --neu-out:0 0 0 1px var(--ts-line),0 9px 24px -6px var(--ts-lo);--neu-sm:0 0 0 1.5px var(--ts-line),0 4px 10px -2px var(--ts-lo);--neu-xs:0 0 0 1.5px var(--ts-line),0 2px 5px -1px var(--ts-lo);
+  --neu-in:inset 0 0 0 1.5px #f7c3d2,inset 0 0 0 100vmax var(--ts-tint);--neu-go:inset 1px 2px 2px #ffffff59,inset -2px -3px 5px #8b003640;--neu-font:Nunito,ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --plate-top:var(--ts-surface);--plate-bottom:var(--ts-surface);--rim:var(--ts-border-strong);--glint:transparent;--shade:transparent;--inner:transparent;--plate-text:var(--ts-text);--pressed:var(--ts-soft);accent-color:var(--ts-accent)}
-html.ts.ts-dark{--ts-bg:#2f1c24;--ts-surface:#2f1c24;--ts-soft:#38222b;--ts-border:#4c323c;--ts-border-strong:#634550;--ts-text:#fae8ec;--ts-muted:#cda5b0;--ts-hover:#3b252e;--ts-pt:#ff9dbb;--ts-hi:#432b35;--ts-lo:#1a0d13;--ts-accent:#ff5c93;color-scheme:dark}
+html.ts.ts-dark{--ts-bg:#2f1c24;--ts-surface:#2f1c24;--ts-soft:#38222b;--ts-border:#4c323c;--ts-border-strong:#634550;--ts-text:#fae8ec;--ts-muted:#cda5b0;--ts-hover:#3b252e;--ts-pt:#ff9dbb;--ts-hi:#432b35;--ts-lo:#1a0d13;--ts-accent:#ff5c93;
+  --neu-out:-7px -7px 16px var(--ts-hi),8px 10px 20px var(--ts-lo);--neu-sm:-3px -3px 6px var(--ts-hi),3px 4px 8px var(--ts-lo);--neu-xs:-2px -2px 4px var(--ts-hi),2px 3px 5px var(--ts-lo);--neu-in:inset 3px 4px 7px var(--ts-lo),inset -3px -3px 7px var(--ts-hi);color-scheme:dark}
 html.ts body{background:var(--ts-bg)!important;color:var(--ts-text)!important;font-family:var(--neu-font)!important;--plate:var(--ts-surface);--rim:var(--ts-border-strong);--shadow:var(--ts-shadow)}
 html.ts body :is(button,input,select,textarea):not([style*="font"]),html.ts body :is(.pv-pop,.pro-panel,.strip-tip,#voDialog,#voTip,#voPause){font-family:var(--neu-font)!important}
 
@@ -154,12 +155,13 @@ html.ts body .em .em-tabs button[aria-selected=true]:not(#_):not(#_):not(#_):not
 html.ts body .em-g{border-color:transparent}
 html.ts body :is(.pro-lane,.pro-graph){background:var(--ts-surface);box-shadow:var(--neu-in)}
 /* Cards that hold things: raised slabs without lines */
-html.ts body :is(.ag-sec,.ag-scene,.ag-sc,.ag-stat,.ag-clip,.ag-vid,.br-sec,.br-mo,.br-story,.fm-row,.toolcard,.asset,.vs-tip,.vs-tpl,.vs-reviews,.vs-rec,.sfx-row,.extra-track:not(.strip-row)):not(#_){border:0!important;border-radius:22px!important;background:var(--ts-surface)!important;box-shadow:var(--neu-sm)!important}
+html.ts body :is(.ag-sec,.ag-scene,.ag-sc,.ag-clip,.ag-vid,.br-sec,.br-mo,.br-story,.fm-row,.toolcard,.asset,.vs-tip,.vs-tpl,.vs-reviews,.vs-rec,.sfx-row,.extra-track:not(.strip-row)):not(#_){border:0!important;border-radius:22px!important;background:var(--ts-surface)!important;box-shadow:var(--neu-sm)!important}
 html.ts body :is(.ag-stat,.ag-fold,.br-caps,.ag-note):not(#_){border:0!important;border-radius:20px;background:var(--ts-surface)!important;box-shadow:var(--neu-in)!important}
 html.ts body .ag-sch{background:transparent;border:0;padding-top:12px}
 html.ts body .ag-linefold:not(#_){box-shadow:none!important}
 html.ts body :is(.vs-tpl[aria-pressed="true"],.br-mo.locked):not(#_):not(#_){box-shadow:0 0 0 3px var(--ts-pink),var(--neu-sm)!important}
 html.ts body .br-mo.locked:not(#_):not(#_){box-shadow:0 0 0 2px #22c55e,var(--neu-sm)!important}html.ts body .br-mo.check:not(#_):not(#_){box-shadow:0 0 0 2px #d99400,var(--neu-sm)!important}
+html.ts body .import>b:not(#_){color:var(--ts-pt)}
 html.ts body :is(.import,.vs-drop,.ag-qr,.rv-drop):not(#_){border:2px dashed var(--ts-border-strong)!important;border-radius:26px;background:var(--ts-surface)!important;box-shadow:var(--neu-in)!important}
 /* Start screen */
 html.ts body #veStart :is(.vs-lead,.vs-quick,.vs-steps,.vs-tipsec,#vsRecentSec):not(#_){border:0!important;border-radius:30px;background:var(--ts-surface);box-shadow:var(--neu-out)}
@@ -189,8 +191,8 @@ html.ts body .ag-action:not(#_){border-radius:999px!important;background:linear-
 html.ts body .ag-action:not(#_):active{box-shadow:inset 4px 5px 10px #7d0030a6,inset -3px -3px 8px #ff6a9b66!important}
 html.ts body .ag-phone:not(#_){border-radius:999px!important;border:0!important;box-shadow:var(--neu-sm)!important;font:800 15px var(--neu-font)!important}
 html.ts body .ag-bar{gap:14px}html.ts body .ag-clipbtns button:not(#_),html.ts body .ag-row2 button:not(#_){border-radius:999px!important}
-/* Teleprompter: the script stays on a dark screen, set into the soft material like the homepage's */
-html.ts body .vo-prompter:not(#_){border:0;border-radius:24px;background:#1d1117;box-shadow:0 0 0 6px var(--ts-surface),-5px -5px 14px 4px var(--ts-hi),6px 8px 16px 6px var(--ts-lo)}
+/* Teleprompter: the script stays on a dark screen, framed in pale pink like the homepage's */
+html.ts body .vo-prompter:not(#_){border:0;border-radius:24px;background:#1d1117;box-shadow:0 0 0 5px var(--ts-soft)}
 html.ts body .vo-stage{margin:6px}html.ts body .vo-big{border-radius:24px}
 html.ts body .vo-prompter button:not([style*="background"]):not(#_):not(#_):not(#_):not(#_){background:#3a2630!important;color:#fff!important;box-shadow:none!important}
 html.ts body .vo-prompter :is(input,select,textarea):not(#_){background:#fff6f7!important;color:#3b1a24!important}
@@ -201,7 +203,7 @@ html.ts body :is(label b,.br-caps):not(#_){color:var(--ts-text)}
 html.ts body .sfx-list:not(#_),html.ts body .fm-list:not(#_){gap:11px;padding:6px 8px 10px;margin-left:-8px;margin-right:-8px}
 html.ts body .sfx-pick:not(#_):not(.em *){border:0;border-radius:18px;box-shadow:var(--neu-in)}
 /* The ruler is a soft pink measuring tape */
-html.ts body .timeline .ruler{--tick:#8e2f51;--tick-soft:#c98a9f;border-radius:9px;background-color:#f7c3d2;background-image:linear-gradient(to right,var(--tick) 1px,transparent 1px),linear-gradient(to right,var(--tick-soft) 1px,transparent 1px),linear-gradient(180deg,#fbd9e2,#f1b0c3)}
+html.ts body .timeline .ruler{--tick:#d15a83;--tick-soft:#f0b3c7;border-radius:9px;background-color:#ffeaf1;background-image:linear-gradient(to right,var(--tick) 1px,transparent 1px),linear-gradient(to right,var(--tick-soft) 1px,transparent 1px),linear-gradient(180deg,#fff3f7,#ffdde8)}
 html.ts body .timeline .ruler>span{color:#5a1731;text-shadow:none}
 html.ts.ts-dark body .timeline .ruler{--tick:#ffb3ca;--tick-soft:#96586c;background-color:#5a2d3e;background-image:linear-gradient(to right,var(--tick) 1px,transparent 1px),linear-gradient(to right,var(--tick-soft) 1px,transparent 1px),linear-gradient(180deg,#653547,#4b2433)}
 html.ts.ts-dark body .timeline .ruler>span{color:#ffdce6}
@@ -217,7 +219,7 @@ html.ts.ts-dark body :is(dialog,.pv-pop,.vt-row2.open):not(#_){box-shadow:0 0 0 
 html.ts body .vo-prompter ::placeholder{color:#7a4c58}
 html.ts body .ag-shotlist span b{display:inline;font-size:inherit;margin:0}
 html.ts body :is(.sfx-row,.fm-row,.fx-row,.br-caps,.br-tpl,.ag-fold,.choice,.ag-hookrow) small:not(#_){opacity:1;color:var(--ts-muted)}
-/* Scene names keep their colours, dark enough to read on pink */
+/* Scene names keep their colours, dark enough to read on white */
 html.ts:not(.ts-dark) body .t-cta{color:#0f6b34}html.ts:not(.ts-dark) body .t-prob{color:#8f4a00}html.ts:not(.ts-dark) body .t-sol{color:#0a5f8f}html.ts:not(.ts-dark) body .t-mid{color:#5f3cb8}html.ts body .t-hook{color:var(--ts-pt)}
 html.ts body .vfx-sec:not(#_){border:0;border-radius:22px;box-shadow:var(--neu-sm)}html.ts body .vfx-grid{gap:12px}html.ts body .vfx-body{padding:6px 8px 12px;margin:0 -8px}html.ts body .vfx-card small{opacity:1;color:var(--ts-muted)}
 html.ts body .cpk:not(#_){border:0;border-radius:20px;padding:10px;background:var(--ts-surface);color:var(--ts-text);box-shadow:0 0 0 1.5px var(--ts-border-strong),0 14px 40px #5a1c3066;font-family:var(--neu-font)}
