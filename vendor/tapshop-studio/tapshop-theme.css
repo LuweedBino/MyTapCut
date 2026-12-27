@@ -1,5 +1,5 @@
-/* MyTapCut look for the Video Editor: white and pink like the homepage, and a dark
-   plum material at night. White things with a pink edge and shadow can be pressed; pale pink things take
+/* MyTapCut look for the Video Editor: white and pink like the homepage, black
+   and pink at night (same rules, black where it was white). White things with a pink edge and shadow can be pressed; pale pink things take
    typing, show something or are picked; the main button is solid pink. The colours match
    src/app/globals.css: change both together.
    Loaded last on the page; tapshop-theme.js sets html.ts (always) and html.ts-dark.
@@ -10,8 +10,8 @@ html.ts{--ts-bg:#fff;--ts-surface:#fff;--ts-soft:#ffeaf1;--ts-border:#fbd9e3;--t
   --neu-out:0 0 0 1px var(--ts-line),0 9px 24px -6px var(--ts-lo);--neu-sm:0 0 0 1.5px var(--ts-line),0 4px 10px -2px var(--ts-lo);--neu-xs:0 0 0 1.5px var(--ts-line),0 2px 5px -1px var(--ts-lo);
   --neu-in:inset 0 0 0 1.5px #f7c3d2,inset 0 0 0 100vmax var(--ts-tint);--neu-go:inset 1px 2px 2px #ffffff59,inset -2px -3px 5px #8b003640;--neu-font:Nunito,ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --plate-top:var(--ts-surface);--plate-bottom:var(--ts-surface);--rim:var(--ts-border-strong);--glint:transparent;--shade:transparent;--inner:transparent;--plate-text:var(--ts-text);--pressed:var(--ts-soft);accent-color:var(--ts-accent)}
-html.ts.ts-dark{--ts-bg:#2f1c24;--ts-surface:#2f1c24;--ts-soft:#38222b;--ts-border:#4c323c;--ts-border-strong:#634550;--ts-text:#fae8ec;--ts-muted:#cda5b0;--ts-hover:#3b252e;--ts-pt:#ff9dbb;--ts-hi:#432b35;--ts-lo:#1a0d13;--ts-accent:#ff5c93;
-  --neu-out:-7px -7px 16px var(--ts-hi),8px 10px 20px var(--ts-lo);--neu-sm:-3px -3px 6px var(--ts-hi),3px 4px 8px var(--ts-lo);--neu-xs:-2px -2px 4px var(--ts-hi),2px 3px 5px var(--ts-lo);--neu-in:inset 3px 4px 7px var(--ts-lo),inset -3px -3px 7px var(--ts-hi);color-scheme:dark}
+html.ts.ts-dark{--ts-bg:#000;--ts-surface:#000;--ts-soft:#240813;--ts-border:#3d1426;--ts-border-strong:#5e1d38;--ts-line:#5e1d38;--ts-tint:#240813;--ts-text:#fff0f5;--ts-muted:#d3a3b4;--ts-hover:#240813;--ts-pt:#ff7fac;--ts-lo:#4a0f28;--ts-accent:#ff4d8b;
+  --neu-in:inset 0 0 0 1.5px #86294f,inset 0 0 0 100vmax var(--ts-tint);color-scheme:dark}
 html.ts body{background:var(--ts-bg)!important;color:var(--ts-text)!important;font-family:var(--neu-font)!important;--plate:var(--ts-surface);--rim:var(--ts-border-strong);--shadow:var(--ts-shadow)}
 html.ts body :is(button,input,select,textarea):not([style*="font"]),html.ts body :is(.pv-pop,.pro-panel,.strip-tip,#voDialog,#voTip,#voPause){font-family:var(--neu-font)!important}
 
@@ -61,7 +61,7 @@ html.ts body .theme-toggle[aria-checked="true"] .theme-track span{background:#17
 html.ts body .theme-track span{background:#fff!important}
 
 /* Toasts */
-html.ts body .toast{background:#3b1a24!important;color:#fff!important;border:0!important;border-radius:22px;font-weight:700}html.ts.ts-dark body .toast{background:#fae8ec!important;color:#3b1a24!important}
+html.ts body .toast{background:#3b1a24!important;color:#fff!important;border:0!important;border-radius:22px;font-weight:700}html.ts.ts-dark body .toast{background:#fff0f5!important;color:#2b0514!important}
 
 /* Small leftovers from the old purple look */
 html.ts body :is(.workspace-name,.workspace .workspace-name,.sidebar-note b,.sidebar-note strong,.sidebar-note h4){color:var(--ts-text)!important}
@@ -205,7 +205,7 @@ html.ts body .sfx-pick:not(#_):not(.em *){border:0;border-radius:18px;box-shadow
 /* The ruler is a soft pink measuring tape */
 html.ts body .timeline .ruler{--tick:#d15a83;--tick-soft:#f0b3c7;border-radius:9px;background-color:#ffeaf1;background-image:linear-gradient(to right,var(--tick) 1px,transparent 1px),linear-gradient(to right,var(--tick-soft) 1px,transparent 1px),linear-gradient(180deg,#fff3f7,#ffdde8)}
 html.ts body .timeline .ruler>span{color:#5a1731;text-shadow:none}
-html.ts.ts-dark body .timeline .ruler{--tick:#ffb3ca;--tick-soft:#96586c;background-color:#5a2d3e;background-image:linear-gradient(to right,var(--tick) 1px,transparent 1px),linear-gradient(to right,var(--tick-soft) 1px,transparent 1px),linear-gradient(180deg,#653547,#4b2433)}
+html.ts.ts-dark body .timeline .ruler{--tick:#ff9dbf;--tick-soft:#7a2c4c;background-color:#240813;background-image:linear-gradient(to right,var(--tick) 1px,transparent 1px),linear-gradient(to right,var(--tick-soft) 1px,transparent 1px),linear-gradient(180deg,#2e0b19,#1c060f)}
 html.ts.ts-dark body .timeline .ruler>span{color:#ffdce6}
 html.ts body .pv-pop :is(.pv-reset,.pv-x):not(#_){background:var(--ts-surface)!important;color:var(--ts-text);border:0;border-radius:999px;box-shadow:var(--neu-xs);font-weight:800;padding:8px 14px}
 html.ts body dialog :is(.dialog-x,.ag-x,.vo-x):focus-visible{outline:2px solid var(--ts-pt)!important;outline-offset:1px!important}
@@ -214,8 +214,9 @@ html.ts body input[type=color]{background:var(--ts-surface)!important;border:0!i
 /* Drawn ornaments on buttons with a picture keep the picture's corners */
 html.ts body :is(.ve-cat-grid button,.pro-card,.cap-preset):not(#_){border-radius:20px!important}
 /* At night pop-ups are one shade lighter than what's behind them, so their edges show */
-html.ts.ts-dark body :is(dialog,.pv-pop,.vt-row2.open,.strip-options .em){--ts-surface:#3d2731;--ts-hi:#523742;--ts-lo:#23141b;--neu-out:-7px -7px 16px var(--ts-hi),8px 10px 20px var(--ts-lo);--neu-sm:-3px -3px 6px var(--ts-hi),3px 4px 8px var(--ts-lo);--neu-xs:-2px -2px 4px var(--ts-hi),2px 3px 5px var(--ts-lo);--neu-in:inset 3px 4px 7px var(--ts-lo),inset -3px -3px 7px var(--ts-hi);}
-html.ts.ts-dark body :is(dialog,.pv-pop,.vt-row2.open):not(#_){box-shadow:0 0 0 1.5px #6b4a57,0 24px 70px #000a!important}html.ts.ts-dark body dialog::backdrop{background:rgb(15 6 10/.72)}
+html.ts.ts-dark body :is(dialog,.pv-pop,.vt-row2.open,.strip-options .em){--ts-surface:#10060a}
+html.ts.ts-dark body :is(dialog,.pv-pop,.vt-row2.open):not(#_){box-shadow:0 0 0 1.5px #86294f,0 24px 70px #000!important}html.ts.ts-dark body dialog::backdrop{background:rgb(0 0 0/.78)}
+html.ts.ts-dark body .vo-prompter:not(#_){background:#000;box-shadow:0 0 0 1.5px #86294f}
 html.ts body .vo-prompter ::placeholder{color:#7a4c58}
 html.ts body .ag-shotlist span b{display:inline;font-size:inherit;margin:0}
 html.ts body :is(.sfx-row,.fm-row,.fx-row,.br-caps,.br-tpl,.ag-fold,.choice,.ag-hookrow) small:not(#_){opacity:1;color:var(--ts-muted)}

@@ -55,7 +55,7 @@ export function AskFirst({ label, look = "btn-secondary", title, text, ...form }
         ref={box}
         aria-label={title}
         onClick={(e) => e.target === box.current && box.current.close()}
-        className="neu-pop m-auto w-[calc(100%-2rem)] max-w-sm rounded-[30px] p-0 text-(--ink) backdrop:bg-[#3b1a24]/55"
+        className="neu-pop m-auto w-[calc(100%-2rem)] max-w-sm rounded-[30px] p-0 text-(--ink) backdrop:bg-[var(--veil,#3b1a248c)]"
       >
         <div className="p-6">
           <h2 className="text-xl font-black">{title}</h2>

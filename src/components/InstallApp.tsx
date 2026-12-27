@@ -61,7 +61,7 @@ export function InstallApp({ className }: { className?: string }) {
     <>
       <button type="button" onClick={install} className={className}>📲 Install app</button>
       {steps && (
-        <div className="fixed inset-0 z-50 flex h-dvh items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setSteps(null)}>
+        <div className="fixed inset-0 z-50 flex h-dvh items-center justify-center bg-[var(--veil,#3b1a248c)] p-4" onClick={() => setSteps(null)}>
           <div role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6 text-left text-neutral-900">
             <h2 id="install-title" className="text-xl font-black">📲 Put MyTapCut on this device</h2>
             <ol className="mt-3 grid gap-3 text-sm font-medium">

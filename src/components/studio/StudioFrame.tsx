@@ -186,7 +186,7 @@ export function StudioFrame({ vault, folders, quota, startInVault = false }: { v
       />
       {view === "vault" && <MediaVault items={items} folders={folders} quota={quota} onBack={() => setView("studio")} onUse={useInEditor} />}
       {leaving && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setLeaving(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--veil,#3b1a248c)] p-4" onClick={() => setLeaving(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6">
             <h2 id="leave-title" className="text-xl font-black">Leave {leaving.name}?</h2>
             <p className="mt-1 text-sm text-neutral-600">
