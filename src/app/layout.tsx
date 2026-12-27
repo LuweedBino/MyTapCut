@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 // Pinch zoom must keep working on every page: never lower maximumScale or set userScalable: false here.
-export const viewport: Viewport = { width: "device-width", initialScale: 1, minimumScale: 1, maximumScale: 5, userScalable: true, themeColor: "#f1d8dc" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, minimumScale: 1, maximumScale: 5, userScalable: true, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

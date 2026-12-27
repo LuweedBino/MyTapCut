@@ -4,21 +4,22 @@
   --font-sans: var(--font-soft), ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* One soft material everywhere (the homepage's look). Things that stick out can be pressed (.neu-up),
-   things sunk in show something, take typing or are picked (.neu-in, .neu-on). --g is the material,
-   --hi and --lo its light and shadow, --p the pink of the main button, --pt pink for words.
+/* White and pink everywhere (the homepage's look). White things with a pink edge and shadow can be pressed
+   (.neu-up); pale pink things show something, take typing or are picked (.neu-in, .neu-on). --g is the
+   surface, --lo its pink shadow, --line its edge, --tint the pale pink (laid on by --in, over any
+   background), --p the pink of the main button, --pt pink for words.
    The editor has the same colours in vendor/tapshop-studio/tapshop-theme.css: change both together. */
 :root {
-  --g: #f1d8dc; --hi: #fff6f7; --lo: #d2adb4; --ink: #3b1a24; --p: #e3125c; --p2: #bf0b4b; --pt: #bf0b4b;
-  --out: -8px -8px 18px var(--hi), 9px 11px 22px var(--lo);
-  --sm: -3px -3px 7px var(--hi), 4px 5px 9px var(--lo);
-  --in: inset 3px 4px 8px var(--lo), inset -4px -4px 8px var(--hi);
-  --color-neutral-50: #f6e5e8; --color-neutral-100: #eacdd3; --color-neutral-200: #e3c3ca; --color-neutral-300: #d2adb4; --color-neutral-400: #a97f89;
+  --g: #fff; --lo: #f8ccd9; --line: #fbd5e0; --tint: #fff0f5; --ink: #3b1a24; --p: #e3125c; --p2: #bf0b4b; --pt: #bf0b4b;
+  --out: 0 0 0 1px var(--line), 0 10px 26px -6px var(--lo);
+  --sm: 0 0 0 1.5px var(--line), 0 4px 10px -2px var(--lo);
+  --in: inset 0 0 0 1.5px #f7c3d2, inset 0 0 0 100vmax var(--tint);
+  --color-neutral-50: #fff7fa; --color-neutral-100: #ffeaf1; --color-neutral-200: #fbd9e3; --color-neutral-300: #f2b6c7; --color-neutral-400: #a97f89;
   --color-neutral-500: #7a4c58; --color-neutral-600: #6c404c; --color-neutral-700: #57303b; --color-neutral-800: #47232f; --color-neutral-900: #3b1a24; --color-neutral-950: #2b1019;
   --color-red-600: #b3141d; --color-red-700: #98101a;
 }
 
-/* Dashboard dark mode: the same material at night. The dashboard root gets .tapshop-dark (from the
+/* Dashboard dark mode: the same buttons and fields in a dark plum material, lit from the top left. The dashboard root gets .tapshop-dark (from the
    tapshop_theme cookie), which swaps the colours above and the few tinted notice colours. */
 .tapshop-dark {
   color-scheme: dark; color: var(--ink);
