@@ -182,13 +182,13 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         allow="camera; microphone"
         data-editor-open={view === "studio" ? "" : undefined}
         // Fills the screen under the header exactly (dvh follows the browser's own bars), so the page itself never scrolls.
-        className={`h-[calc(100dvh-var(--hdr)-var(--note,0px))] w-full bg-white md:h-[calc(100dvh-var(--hdr)-var(--note,0px)-1rem)] md:rounded-xl md:border md:border-neutral-200 [@media(max-height:520px)]:h-[calc(100dvh-var(--hdr)-var(--note,0px))] [@media(max-height:520px)]:rounded-none [@media(max-height:520px)]:border-0 ${view === "studio" ? "block" : "hidden"}`}
+        className={`h-[calc(100dvh-var(--hdr)-var(--note,0px))] w-full bg-(--g) md:h-[calc(100dvh-var(--hdr)-var(--note,0px)-1rem)] md:rounded-3xl [@media(max-height:520px)]:h-[calc(100dvh-var(--hdr)-var(--note,0px))] [@media(max-height:520px)]:rounded-none ${view === "studio" ? "block" : "hidden"}`}
       />
       {view === "vault" && <MediaVault items={items} folders={folders} onBack={() => setView("studio")} onUse={useInEditor} />}
       {leaving && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setLeaving(null)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h2 id="leave-title" className="text-lg font-bold">Leave {leaving.name}?</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setLeaving(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6">
+            <h2 id="leave-title" className="text-xl font-black">Leave {leaving.name}?</h2>
             <p className="mt-1 text-sm text-neutral-600">
               It will close and you&apos;ll go to the start page.{leaving.kept && " What you've done so far is kept, so you can open it again and carry on."}
             </p>
@@ -200,10 +200,10 @@ export function StudioFrame({ vault, folders, startInVault = false }: { vault: V
         </div>
       )}
       {saving && (
-        <div role="status" data-saving={saving.done ? undefined : ""} className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold shadow-xl ${saving.error ? "bg-red-600 text-white" : "bg-neutral-900 text-white"}`}>
+        <div role="status" data-saving={saving.done ? undefined : ""} className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center gap-3 rounded-3xl px-5 py-3 text-sm font-semibold shadow-xl ${saving.error ? "bg-[#b3141d] text-white" : "bg-[#3b1a24] text-white"}`}>
           <span className="flex-1">{saving.text}</span>
           {saving.done && !saving.error && view !== "vault" && (
-            <button type="button" className="rounded-lg bg-white/20 px-2.5 py-1" onClick={() => { setSaving(null); openVault(); }}>Open</button>
+            <button type="button" className="rounded-full bg-white/20 px-3 py-1" onClick={() => { setSaving(null); openVault(); }}>Open</button>
           )}
           {saving.done && <button type="button" aria-label="Dismiss" className="text-lg leading-none opacity-80" onClick={() => setSaving(null)}>×</button>}
         </div>

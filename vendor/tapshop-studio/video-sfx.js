@@ -290,7 +290,7 @@ const bar=document.querySelector('.timebar'),audio=bar&&[...bar.querySelectorAll
 if(bar){const b=document.createElement('button');b.type='button';b.id='sfxButton';b.textContent='🔊 Sound FX';b.title='Add a sound effect at the playhead';b.onclick=open;audio?audio.after(b):bar.appendChild(b)}
 const st=document.createElement('style');st.textContent=`#sfxDialog{width:min(520px,94vw)}.sfx-list{display:flex;flex-direction:column;gap:6px;max-height:min(62vh,560px);overflow:auto;margin:10px 0}
 .sfx-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--ts-border,#8884);border-radius:12px}.sfx-row span{flex:1;min-width:0}.sfx-row b,.sfx-row small{display:block}.sfx-row small{opacity:.65;font-size:12px}
-.sfx-pick{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin:0 0 10px;padding:8px;border:1px dashed #ff3ea566;border-radius:10px}.sfx-pick label{flex:1;min-width:170px}.sfx-pick select{width:100%}.sfx-pick button{width:40px;height:36px;padding:0!important;flex:none}.sfx-pick small{flex-basis:100%;opacity:.65;font-size:11px}
+.sfx-pick{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin:0 0 10px;padding:8px;border:1px dashed color-mix(in srgb,var(--ts-pink,#e3125c) 40%,transparent);border-radius:10px}.sfx-pick label{flex:1;min-width:170px}.sfx-pick select{width:100%}.sfx-pick button{width:40px;height:36px;padding:0!important;flex:none}.sfx-pick small{flex-basis:100%;opacity:.65;font-size:11px}
 .sfx-space{display:block;margin:8px 0 0;font-size:13px}.sfx-space select{display:block;width:100%;margin-top:4px}
 .sfx-play{width:40px;height:40px;padding:0!important;border-radius:50%!important;flex:none}`;document.head.appendChild(st);
 })();

@@ -190,12 +190,12 @@ function tapStrip(kind,id){const now=performance.now(),dbl=lastTap.id===id&&now-
 splitButton.addEventListener('pointerdown',e=>{if(lastTap.t&&performance.now()-lastTap.t<450){e.stopImmediatePropagation();e.preventDefault();delete splitButton.dataset.armed;
   const {kind,id}=splitButton.dataset;hideSplit();lastTap={id:null,t:0};suppressClick=true;toggleStripMenu(kind,id)}},true);
 let suppressClick=false;splitButton.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.stopImmediatePropagation()}},true);
-{const st=document.createElement('style');st.textContent=`.duration-strip.picked{outline:2px solid #ff3ea5;outline-offset:1px;z-index:3}
-.strip-row.drop-into>.strip-line .strip-lane{box-shadow:inset 0 0 0 2px #ff3ea5;border-radius:6px;background:#ff3ea514}
-.lane-drop-line{position:fixed;height:3px;background:#ff3ea5;border-radius:3px;z-index:9998;pointer-events:none;box-shadow:0 0 0 2px #ff3ea533}
-.lane-drop-line::after{content:attr(data-label);position:absolute;left:8px;top:-22px;font:700 11px system-ui,sans-serif;color:#fff;background:#ff3ea5;padding:2px 8px;border-radius:999px;white-space:nowrap}
+{const st=document.createElement('style');st.textContent=`.duration-strip.picked{outline:2px solid var(--ts-pink,#e3125c);outline-offset:1px;z-index:3}
+.strip-row.drop-into>.strip-line .strip-lane{box-shadow:inset 0 0 0 2px var(--ts-pink,#e3125c);border-radius:6px;background:color-mix(in srgb,var(--ts-pink,#e3125c) 8%,transparent)}
+.lane-drop-line{position:fixed;height:3px;background:var(--ts-pink,#e3125c);border-radius:3px;z-index:9998;pointer-events:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--ts-pink,#e3125c) 20%,transparent)}
+.lane-drop-line::after{content:attr(data-label);position:absolute;left:8px;top:-22px;font:700 11px system-ui,sans-serif;color:#fff;background:var(--ts-pink,#e3125c);padding:2px 8px;border-radius:999px;white-space:nowrap}
 .duration-strip.lifting{opacity:.85;box-shadow:0 6px 18px #0006;z-index:5}
-.strip-tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 50px);z-index:9999;width:min(420px,calc(100vw - 20px));display:flex;gap:10px;align-items:flex-start;background:#ff3ea5;color:#fff;border-radius:16px;padding:12px 12px 12px 14px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 34px #0005;animation:stripTipIn .35s ease-out}
+.strip-tip{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 50px);z-index:9999;width:min(420px,calc(100vw - 20px));display:flex;gap:10px;align-items:flex-start;background:var(--ts-pink,#e3125c);color:#fff;border-radius:16px;padding:12px 12px 12px 14px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 34px #0005;animation:stripTipIn .35s ease-out}
 .strip-tip b{display:block;margin-bottom:2px}.strip-tip ul{margin:0;padding-left:18px}
 @media (max-height:520px) and (orientation:landscape){.strip-tip{left:22%;width:calc(44vw - 16px);font-size:13px;line-height:1.3}}
 html body .strip-tip button{flex:none;width:44px;height:44px;margin:-4px -4px 0 0;padding:0!important;border-radius:50%!important;border:0!important;background:#fff3!important;color:#fff!important;font-size:16px;cursor:pointer}
@@ -266,8 +266,8 @@ tracksHost.addEventListener('pointercancel',()=>{if(stripDrag?.vert){stripDrag.e
 // empty time. On the main video row everything after the gap moves left with the video (text, captions, music…,
 // like deleting a clip, but nothing is removed: anything inside the gap moves to its start). On any other row
 // only the strips after the gap in that row move. Undo puts it back.
-{const st=document.createElement('style');st.textContent=`.gap-bin{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:4;width:22px;height:22px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px dashed #ff3ea5aa!important;color:#ff3ea5!important;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;opacity:.85}
-.gap-bin:hover,.gap-bin:focus-visible{opacity:1;border-style:solid!important;background:#ff3ea522!important}@media (pointer:coarse){.gap-bin{width:28px;height:28px;font-size:14px}}`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`.gap-bin{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:4;width:22px;height:22px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px dashed color-mix(in srgb,var(--ts-pink,#e3125c) 67%,transparent)!important;color:var(--ts-pt,#bf0b4b)!important;font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;opacity:.85}
+.gap-bin:hover,.gap-bin:focus-visible{opacity:1;border-style:solid!important;background:color-mix(in srgb,var(--ts-pink,#e3125c) 13%,transparent)!important}@media (pointer:coarse){.gap-bin{width:28px;height:28px;font-size:14px}}`;document.head.appendChild(st)}
 function gapsOf(spans){spans=spans.filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]);const out=[];let end=null;for(const [a,b] of spans){if(end!=null&&a-end>=.15)out.push([end,a-end]);end=end==null?b:Math.max(end,b)}return out}
 function addGapBins(){if(exporting)return;tracksHost.querySelectorAll('.gap-bin').forEach(b=>b.remove());
   const put=(lane,kind,ids,A,d)=>{if(d*timelineScale<16)return;const b=document.createElement('button');b.type='button';b.className='gap-bin';b.style.background='none';b.textContent='🗑';
@@ -317,10 +317,10 @@ async function layerToClip(id){const L=extraTracks.find(t=>t.id===id);if(!L?.fil
     if(beatPx<3||end<=T0)continue;const kb=Math.ceil(k0/4)*4,B0=t.offset+(o+kb*b-t.start)/t.speed;
     for(const [from,size,cls] of [[T0,beatPx,'beat-marks'],[B0,beatPx*4,'beat-marks bar']]){const m=document.createElement('div');m.className=cls;m.style.left=from*timelineScale+'px';m.style.width=Math.max(0,(end-from)*timelineScale)+'px';m.style.backgroundSize=size+'px 100%';r.appendChild(m)}
     const strip=document.querySelector(`#extraTracks .duration-strip[data-id="${t.id}"]`);if(strip){strip.querySelector('.beat-lines')?.remove();const l=document.createElement('span');l.className='beat-lines';l.style.backgroundSize=beatPx*4+'px 100%';l.style.backgroundPositionX=(B0-t.offset)*timelineScale+'px';strip.appendChild(l)}}}}
-{const st=document.createElement('style');st.textContent=`.ruler .beat-marks{position:absolute;bottom:0;height:5px;pointer-events:none;background-image:linear-gradient(90deg,#ff3ea5 0 1px,transparent 1px);background-repeat:repeat-x;opacity:.75;z-index:1}
-.ruler .beat-marks.bar{height:10px;background-image:linear-gradient(90deg,#ff3ea5 0 2px,transparent 2px);opacity:1}
+{const st=document.createElement('style');st.textContent=`.ruler .beat-marks{position:absolute;bottom:0;height:5px;pointer-events:none;background-image:linear-gradient(90deg,var(--ts-pink,#e3125c) 0 1px,transparent 1px);background-repeat:repeat-x;opacity:.75;z-index:1}
+.ruler .beat-marks.bar{height:10px;background-image:linear-gradient(90deg,var(--ts-pink,#e3125c) 0 2px,transparent 2px);opacity:1}
 .duration-strip .beat-lines{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,#ffffff38 0 1px,transparent 1px);background-repeat:repeat-x;border-radius:inherit}
-html body .extra-track-fields label.duck-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-basis:200px;font-size:12.5px;font-weight:600;color:inherit;align-self:end;min-height:38px}.extra-track-fields .duck-toggle input{width:auto;accent-color:#ff3ea5}.duck-pct{font-weight:700;color:#ff3ea5}
+html body .extra-track-fields label.duck-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex-basis:200px;font-size:12.5px;font-weight:600;color:inherit;align-self:end;min-height:38px}.extra-track-fields .duck-toggle input{width:auto;accent-color:var(--ts-pink,#e3125c)}.duck-pct{font-weight:700;color:var(--ts-pt,#bf0b4b)}
 .extra-track-fields input[type=range]:disabled{opacity:.4}.beat-note{flex-basis:100%;font-size:11.5px;opacity:.7}`;document.head.appendChild(st)}
 
 // ---- Waveforms on audio strips: loudness bars drawn on a canvas inside each audio track's strip (generated music and uploads
@@ -359,7 +359,7 @@ html body .extra-track-fields label.duck-toggle{display:flex!important;flex-dire
 .duration-strip .strip-label{position:relative;z-index:1;text-shadow:0 1px 2px #000a}
 .duration-strip .duck-meter{position:absolute;top:1px;bottom:1px;display:flex;align-items:center;gap:2px;padding:0 3px;border-radius:6px;background:#0009;opacity:0;transform:translateX(-2px);transition:opacity .15s,transform .15s;pointer-events:none;z-index:2}
 .duration-strip .duck-meter.on{opacity:1;transform:none}.duration-strip .duck-meter b{font-size:9px;line-height:1;font-weight:400}
-.duration-strip .duck-meter i{position:relative;width:5px;height:100%;border-radius:2px;background:#ffffff33;overflow:hidden;display:block}.duration-strip .duck-meter u{position:absolute;left:0;right:0;bottom:0;background:#ff3ea5;transition:height .1s;text-decoration:none}`;document.head.appendChild(st)}
+.duration-strip .duck-meter i{position:relative;width:5px;height:100%;border-radius:2px;background:#ffffff33;overflow:hidden;display:block}.duration-strip .duck-meter u{position:absolute;left:0;right:0;bottom:0;background:var(--ts-pink,#e3125c);transition:height .1s;text-decoration:none}`;document.head.appendChild(st)}
 
 // Double-tap or double-click the ruler, or any empty spot on the timeline, and the playhead jumps there.
 // (Strips keep their own double-tap, which opens their editing menu.)
@@ -373,7 +373,7 @@ html body .extra-track-fields label.duck-toggle{display:flex!important;flex-dire
 // Touch screens: a finger on a strip that isn't picked yet scrolls the timeline (sideways or up and down) instead of
 // dragging the strip; a tap picks it, and only then does a drag move it (its handles resize it). Mouse is unchanged.
 {const sheet=document.createElement('style');sheet.textContent=`@media (pointer:coarse){.duration-strip:not(.picked){touch-action:pan-x pan-y pinch-zoom;cursor:pointer}}
-@media (pointer:coarse){.timeline .tracks{scrollbar-width:auto}.timeline .tracks::-webkit-scrollbar{width:10px;height:10px}.timeline .tracks::-webkit-scrollbar-thumb{background:#ff3ea580;border-radius:8px}}`;document.head.appendChild(sheet);
+@media (pointer:coarse){.timeline .tracks{scrollbar-width:auto}.timeline .tracks::-webkit-scrollbar{width:10px;height:10px}.timeline .tracks::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ts-pink,#e3125c) 50%,transparent);border-radius:8px}}`;document.head.appendChild(sheet);
   let pend=null;const isPicked=s=>pickedStrip&&pickedStrip.kind===s.dataset.model&&String(pickedStrip.id)===String(s.dataset.id);
   tracksHost.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||exporting)return;const s=e.target.closest('.duration-strip');if(!s||isPicked(s))return;
     e.stopImmediatePropagation();pend={x:e.clientX,y:e.clientY,kind:s.dataset.model,id:s.dataset.id}},true);

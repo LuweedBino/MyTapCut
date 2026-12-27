@@ -14,6 +14,7 @@ const TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".woff": "font/woff",
+  ".woff2": "font/woff2",
   ".webm": "video/webm",
   ".txt": "text/plain; charset=utf-8",
 };
@@ -67,6 +68,7 @@ function allowed(path: string[]) {
     path.length === 2 &&
     path[0] === "fonts" &&
     (/^ts-font-(?:[0-9]|1[0-9]|2[0-5])\.woff$/.test(path[1]) ||
+      path[1] === "nunito.woff2" ||
       path[1] === "DejaVu-LICENSE.txt" ||
       path[1] === "LatinModern-LICENSE.txt")
   );

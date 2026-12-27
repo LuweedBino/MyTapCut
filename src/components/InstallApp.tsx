@@ -61,13 +61,13 @@ export function InstallApp({ className }: { className?: string }) {
     <>
       <button type="button" onClick={install} className={className}>📲 Install app</button>
       {steps && (
-        <div className="fixed inset-0 z-50 flex h-dvh items-center justify-center bg-black/50 p-4" onClick={() => setSteps(null)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 text-left text-neutral-900 shadow-xl">
-            <h2 id="install-title" className="text-lg font-bold">📲 Put MyTapCut on this device</h2>
+        <div className="fixed inset-0 z-50 flex h-dvh items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setSteps(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6 text-left text-neutral-900">
+            <h2 id="install-title" className="text-xl font-black">📲 Put MyTapCut on this device</h2>
             <ol className="mt-3 grid gap-3 text-sm font-medium">
               {steps.map((s, i) => (
                 <li key={s} className="flex gap-3">
-                  <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-pink-600 text-xs font-bold text-[#fff]">{i + 1}</span>
+                  <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-(--p) text-xs font-black text-white">{i + 1}</span>
                   {s}
                 </li>
               ))}

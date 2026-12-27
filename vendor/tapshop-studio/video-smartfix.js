@@ -60,7 +60,7 @@ card.innerHTML='<b>✨ Fix it for me</b><p class="sub">Fixes your whole video in
   '<button type="button" class="primary sf-go">✨ Fix it for me</button><div class="result" aria-live="polite"></div>';
 const sub=dlg.querySelector('p.sub');(sub||dlg.firstChild).after(card);
 if(sub)sub.textContent='Fix everything at once, or use one tool at a time below. You can always Undo.';
-const st=document.createElement('style');st.textContent='#smartDialog .smartfix{border:2px solid #ff5b83}#smartDialog .sf-row{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;font-weight:500}#smartDialog .sf-row input{width:auto;margin:0}#smartDialog .sf-go{width:100%;margin-top:10px;background:#ff5b83!important;color:#fff!important;border-color:#ff5b83!important;font-weight:700}';
+const st=document.createElement('style');st.textContent='#smartDialog .smartfix{border:2px solid var(--ts-pink,#e3125c)}#smartDialog .sf-row{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;font-weight:500}#smartDialog .sf-row input{width:auto;margin:0}#smartDialog .sf-go{width:100%;margin-top:10px;background:var(--ts-pink,#e3125c)!important;color:#fff!important;border-color:var(--ts-pink,#e3125c)!important;font-weight:700}';
 document.head.appendChild(st);
 card.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{prefs[i.dataset.k]=i.checked;save()});
 const out=card.querySelector('.result');card.querySelector('.sf-go').onclick=e=>run(e.target,out);

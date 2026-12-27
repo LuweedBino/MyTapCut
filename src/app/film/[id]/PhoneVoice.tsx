@@ -15,13 +15,20 @@ declare global {
 }
 
 // Inside the editor the teleprompter's box, buttons and boxes get their colours from the editor's own
-// styles; here there are none, so it gets the editor's dark look.
-const DARK = `#voDialog{background:#17171c;color:#eeeef2;border:1px solid #3e3e47;border-radius:16px;color-scheme:dark;font-family:system-ui,sans-serif}
-#voDialog::backdrop{background:#000b}
-#voDialog button{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid #3e3e47;background:#1e1e24;color:#eeeef2;font:600 15px system-ui,sans-serif;cursor:pointer}
-#voDialog button.primary{background:#ec4899;border-color:#ec4899;color:#fff}
+// styles; here there are none, so it gets the same soft look from the site's own colours.
+const SOFT = `#voDialog{margin:auto;--ts-pink:var(--p);background:var(--g);color:var(--ink);border:0;border-radius:28px;font-family:inherit;--ts-pt:var(--pt)}
+#voDialog h2{font-weight:900}
+#voDialog input[type=range],#voDialog input[type=checkbox]{accent-color:var(--p)}
+#voDialog::backdrop{background:#3b1a248c}
+#voDialog button{min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--g);box-shadow:var(--sm);color:var(--ink);font:800 15px var(--font-sans);cursor:pointer}
+#voDialog button.primary{background:linear-gradient(145deg,#f0246c,#cf0c50);color:#fff}
 #voDialog button:disabled{opacity:.5}
-#voDialog select,#voDialog input,#voDialog textarea{background:#1e1e24;color:#eeeef2;border:1px solid #3e3e47;border-radius:8px;padding:6px 8px}`;
+#voDialog .vo-prompter{background:#1d1117;border-radius:24px}
+#voDialog .vo-prompter button{min-height:0;background:#3a2630;box-shadow:none;color:#fff}
+#voDialog #voTip{--vo-bg:var(--g);color:var(--ink);border-radius:24px;font-family:inherit}
+#voDialog #voTip ul{list-style:disc}
+#voDialog #voTip button:not(.vo-ok){background:var(--g);color:var(--ink);border:0;font-family:inherit}
+#voDialog select,#voDialog input:not([type=range]):not([type=checkbox]),#voDialog textarea{background:var(--g);color:var(--ink);border:0;box-shadow:var(--in);border-radius:14px;padding:8px 12px}`;
 
 // "Record on my phone" for Build My Video's Voice step: the Video Editor's own teleprompter
 // (video-voiceover.js, served by the shoot's /script route) records the voiceover here, and the take,
@@ -86,57 +93,57 @@ export function PhoneVoice({ id, scenes }: { id: string; scenes: ShootScene[] })
   }
 
   return (
-    <main className="min-h-dvh bg-[#0e0e11] px-4 pb-10 pt-5 text-white">
-      <style>{DARK}</style>
-      <p className="text-xs font-bold uppercase tracking-wide text-pink-400">📱 Record on my phone</p>
+    <main className="mx-auto min-h-dvh max-w-2xl px-4 pb-10 pt-5">
+      <style>{SOFT}</style>
+      <p className="text-xs font-bold uppercase tracking-wide text-(--pt)">📱 Record on my phone</p>
       <h1 className="mt-2 text-2xl font-bold">🎙️ Your voiceover</h1>
-      <p className="mt-1 text-white/70">
+      <p className="mt-1 text-neutral-600">
         {scenes.length} scenes{total ? ` · about ${Math.round(total)} seconds` : ""}. Your script scrolls on screen while you read it out loud.
       </p>
 
-      <ol className="mt-4 space-y-2">
+      <ol className="mt-4 space-y-4">
         {scenes.map((s, j) => (
-          <li key={j} className="rounded-2xl border border-white/10 p-3">
-            <p className="text-xs font-bold text-pink-400">
+          <li key={j} className="neu-card rounded-3xl p-4">
+            <p className="text-xs font-bold text-(--pt)">
               Scene {j + 1}
               {s.label ? ` · ${s.label}` : ""}
             </p>
-            <p className="mt-1">{s.vline || <span className="text-white/50">(no words)</span>}</p>
+            <p className="mt-1">{s.vline || <span className="text-neutral-600">(no words)</span>}</p>
           </li>
         ))}
       </ol>
 
-      {note ? <p className="mt-4 rounded-2xl border border-amber-400 bg-amber-400/10 p-3 text-sm font-semibold">{note}</p> : null}
+      {note ? <p className="mt-4 rounded-2xl border border-amber-500 bg-amber-50 p-3 text-sm font-semibold">{note}</p> : null}
 
       {state.kind === "sending" ? (
-        <div className="mt-6 rounded-2xl border border-white/15 p-4">
+        <div className="mt-6 neu-card rounded-3xl p-4">
           <p className="font-bold">📤 Sending to your computer… {state.percent}%</p>
-          <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-gradient-to-r from-pink-500 to-rose-500 transition-all" style={{ width: `${state.percent}%` }} />
+          <div className="mt-3 h-3 neu-in overflow-hidden rounded-full">
+            <div className="h-full rounded-full bg-(--p) transition-all" style={{ width: `${state.percent}%` }} />
           </div>
-          <p className="mt-2 text-sm text-white/60">Keep this page open until it&apos;s done.</p>
+          <p className="mt-2 text-sm text-neutral-600">Keep this page open until it&apos;s done.</p>
         </div>
       ) : state.kind === "sent" ? (
-        <div className="mt-6 rounded-2xl border-2 border-green-500 bg-green-500/10 p-4">
+        <div className="mt-6 rounded-3xl border-2 border-green-600 bg-green-50 p-4">
           <p className="text-lg font-bold">✅ Sent! Your voiceover is on your computer now.</p>
-          <p className="mt-1 text-sm text-white/70">
+          <p className="mt-1 text-sm text-neutral-600">
             {state.dur ? `${state.dur.toFixed(1)} seconds. ` : ""}It&apos;s also saved in your Media Vault, in “📱 Phone takes”. Go back to your computer and tap Next.
           </p>
-          <button type="button" onClick={open} className="mt-4 w-full rounded-2xl border-2 border-pink-500 py-3 font-bold text-pink-400">
+          <button type="button" onClick={open} className="mt-4 w-full btn-secondary py-3">
             ↺ Record it again
           </button>
         </div>
       ) : (
         <>
-          {state.kind === "error" ? <p className="mt-6 rounded-2xl border border-red-500 bg-red-500/10 p-3 font-semibold">⚠️ {state.message}</p> : null}
+          {state.kind === "error" ? <p className="mt-6 rounded-2xl border border-red-500 bg-red-50 p-3 font-semibold">⚠️ {state.message}</p> : null}
           {ready === "none" ? (
-            <p className="mt-6 rounded-2xl border border-amber-400 bg-amber-400/10 p-3 font-semibold">This browser can&apos;t record here. Try Chrome or Safari on your phone.</p>
+            <p className="mt-6 rounded-2xl border border-amber-500 bg-amber-50 p-3 font-semibold">This browser can&apos;t record here. Try Chrome or Safari on your phone.</p>
           ) : (
-            <button type="button" onClick={open} disabled={ready !== "ready"} className="mt-6 w-full rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-5 text-xl font-bold shadow-lg disabled:opacity-60">
+            <button type="button" onClick={open} disabled={ready !== "ready"} className="mt-6 btn w-full py-5 text-xl font-black">
               {ready === "ready" ? "🎙️ Open the teleprompter" : "Getting the teleprompter ready…"}
             </button>
           )}
-          <p className="mt-2 text-center text-sm text-white/60">Record, listen back, then tap ✓ Use this take. It goes straight to your computer.</p>
+          <p className="mt-2 text-center text-sm text-neutral-600">Record, listen back, then tap ✓ Use this take. It goes straight to your computer.</p>
         </>
       )}
     </main>

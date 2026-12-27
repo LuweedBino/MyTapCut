@@ -35,3 +35,7 @@ No proprietary commercial webfont subscription or remote font CDN is used. These
 - `original-source/fonts/ts-font-7.woff` → `font-sources/DejaVuSansMono-BoldOblique.ttf`
 - `original-source/fonts/ts-font-8.woff` → `font-sources/lmroman10-regular.otf`
 - `original-source/fonts/ts-font-9.woff` → `font-sources/lmroman10-bold.otf`
+
+## Nunito (the look of the editor)
+
+- `fonts/nunito.woff2` is the Latin part of Nunito from Google Fonts. Copyright The Nunito Project Authors (https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (https://openfontlicense.org). Used for the editor's own buttons and words, not offered for videos.

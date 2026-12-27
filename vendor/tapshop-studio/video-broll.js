@@ -499,10 +499,10 @@ const st=document.createElement('style');st.textContent=`
 .br-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .br-tpl{text-align:left;padding:10px 12px!important;border-radius:12px!important;white-space:normal;line-height:1.3}
 .br-tpl b{display:block;font-size:13px}.br-tpl small{display:block;font-size:11px;opacity:.7;margin-top:3px}.br-tpl .br-flow{display:block;font-size:10px;opacity:.6;margin-top:5px}
-.br-tpl.on{outline:2px solid #ff3ea5;outline-offset:1px}
-.br-story{margin:8px 0 10px;padding:10px 12px;border:1px solid #ff3ea566;border-radius:14px;background:#ff3ea50d}.br-story-h{margin:0 0 8px;font-size:13px;line-height:1.4}
+.br-tpl.on{outline:2px solid var(--ts-pink,#e3125c);outline-offset:1px}
+.br-story{margin:8px 0 10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--ts-pink,#e3125c) 40%,transparent);border-radius:14px;background:color-mix(in srgb,var(--ts-pink,#e3125c) 5%,transparent)}.br-story-h{margin:0 0 8px;font-size:13px;line-height:1.4}
 .br-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.br-chip{flex:none;padding:7px 12px!important;border-radius:999px!important;font-size:12px!important;white-space:nowrap}
-.br-chip.on{background:#ff3ea5!important;color:#fff!important;border-color:#ff3ea5!important}.br-gap{margin:8px 0 0;font-size:12px;line-height:1.4;color:#f5b301}
+.br-chip.on{background:var(--ts-pink,#e3125c)!important;color:#fff!important;border-color:var(--ts-pink,#e3125c)!important}.br-gap{margin:8px 0 0;font-size:12px;line-height:1.4;color:#f5b301}
 .br-add{display:flex;flex-wrap:wrap;gap:6px}
 .br-clips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;min-height:24px}
 .br-clip{position:relative;flex:none;width:112px;font-size:10px;line-height:1.25}
@@ -514,16 +514,16 @@ const st=document.createElement('style');st.textContent=`
 .br-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.br-caps{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--ts-border,#8a7aa855);border-radius:12px;cursor:pointer}
 .br-sec{margin:14px 0;padding:14px;border:1px solid var(--ts-border,#8a7aa855);border-radius:16px;background:#8881}
 #brDialog .br-sec>h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:16px}
-.br-n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff3ea5;color:#fff;font-size:14px;font-weight:800}
+.br-n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ts-pink,#e3125c);color:#fff;font-size:14px;font-weight:800}
 .br-sub{margin:-6px 0 10px}
 .br-helpers{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
 .br-helpers .br-caps{margin:0;align-items:center;background:#8881}
-.br-helpers .br-caps:has(input:checked){border-color:#ff3ea5;background:#ff3ea514}
+.br-helpers .br-caps:has(input:checked){border-color:var(--ts-pink,#e3125c);background:color-mix(in srgb,var(--ts-pink,#e3125c) 8%,transparent)}
 .br-helpers .br-caps input{appearance:none;-webkit-appearance:none;order:2;margin:0 0 0 auto;width:40px;height:24px;border-radius:99px;background:#8886;position:relative;cursor:pointer;transition:background .2s}
 .br-helpers .br-caps input::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
-.br-helpers .br-caps input:checked{background:#ff3ea5}
+.br-helpers .br-caps input:checked{background:var(--ts-pink,#e3125c)}
 .br-helpers .br-caps input:checked::before{transform:translateX(16px)}
-.br-note{font-size:12px;margin:8px 2px}.br-caps input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#ff3ea5}.br-caps b{display:block;font-size:13px}.br-caps small{display:block;font-size:12px;opacity:.75;margin-top:2px}#brListen{grid-column:1/-1;justify-self:end}.br-row label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.br-note{font-size:12px;margin:8px 2px}.br-caps input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--ts-pink,#e3125c)}.br-caps b{display:block;font-size:13px}.br-caps small{display:block;font-size:12px;opacity:.75;margin-top:2px}#brListen{grid-column:1/-1;justify-self:end}.br-row label{display:flex;flex-direction:column;gap:4px;font-size:12px}
 .br-sec{border:1px solid var(--ts-border,#8883);border-radius:12px;padding:10px;margin:8px 0}
 .br-sec-h{display:flex;align-items:center;gap:8px}.br-sec-h b{font-size:13px;white-space:nowrap}.br-sec-h input{flex:1;min-width:0;font-size:13px;padding:6px 8px}
 .br-sec .br-empty{font-size:11px;opacity:.6;padding:6px 0}
@@ -666,7 +666,7 @@ function step3(note){freePreview();const opts=j=>tp.parts.map((p,k)=>`<option va
   const gaps=tp.parts.filter((p,j)=>!parts[j].length);
   dlg.innerHTML=`<button type="button" class="dialog-x" aria-label="Close" title="Close">×</button><h2>🎞️ ${enc(tp.name)}</h2><p class="sub">${enc(note)}</p>
   <div class="br-story"><p class="br-story-h">${suggested===tp?`✨ We think your clips make a <b>${enc(tp.name)}</b> video.`:`📖 Story: <b>${enc(tp.name)}</b>`} Want a different story? Tap one and we’ll re-sort your clips.</p>
-    <div class="br-chips">${[tp,...(suggested&&suggested!==tp?[suggested]:[]),...TEMPLATES.filter(t=>t!==tp&&t!==suggested)].map(t=>`<button type="button" class="br-chip${t===tp?' on':''}"${t===tp?' style="background:#ff3ea5;color:#fff;border-color:#ff3ea5"':''} data-story="${t.id}" aria-pressed="${t===tp}">${t===suggested?'✨ ':''}${enc(t.name)}</button>`).join('')}</div>
+    <div class="br-chips">${[tp,...(suggested&&suggested!==tp?[suggested]:[]),...TEMPLATES.filter(t=>t!==tp&&t!==suggested)].map(t=>`<button type="button" class="br-chip${t===tp?' on':''}"${t===tp?' style="background:var(--ts-pink,#e3125c);color:#fff;border-color:var(--ts-pink,#e3125c)"':''} data-story="${t.id}" aria-pressed="${t===tp}">${t===suggested?'✨ ':''}${enc(t.name)}</button>`).join('')}</div>
     ${gaps.length?`<p class="br-gap">⚠️ None of your clips fit <b>${gaps.map(p=>enc(p.label)).join(', ')}</b>. Add a clip for ${gaps.length>1?'them':'it'}, say it in a talking clip, or ${gaps.length>1?'they’ll':'it’ll'} be skipped.</p>`:''}</div>
   ${tp.parts.some((p,j)=>texts[tp.id+p.id]==null&&suggest(j))?'<p class="sub">✍️ Some words on screen were written from what you said. Change them any time.</p>':''}
   <div class="br-row" style="margin-bottom:6px"><label>Music<select id="brMood3">${moodOpts(mood)}<option value=""${mood?'':' selected'}>No music</option></select></label></div>
@@ -1097,9 +1097,9 @@ window.openFreeMusic=function(trackId){if(exporting)return;pause();let d=$$('fmD
   d.showModal()};
 let fmAudio=null;
 {const st=document.createElement('style');st.textContent=`#fmDialog{width:min(520px,94vw)}.fm-list{display:flex;flex-direction:column;gap:6px;max-height:min(60vh,520px);overflow:auto;margin:10px 0}
-.fm-h{font-weight:700;font-size:13px;margin:8px 2px 2px;color:#ff3ea5}.fm-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--ts-border,#8884);border-radius:12px}.fm-row span{flex:1;min-width:0}.fm-row b,.fm-row small{display:block}.fm-row small{opacity:.65;font-size:12px}
+.fm-h{font-weight:700;font-size:13px;margin:8px 2px 2px;color:var(--ts-pt,#bf0b4b)}.fm-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--ts-border,#8884);border-radius:12px}.fm-row span{flex:1;min-width:0}.fm-row b,.fm-row small{display:block}.fm-row small{opacity:.65;font-size:12px}
 .fm-find{display:flex;gap:8px;margin-top:10px}.fm-find .fm-q{flex:1;min-width:0}.fm-find .fm-pace{flex:none;max-width:42%}
-.fm-pills{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 0 6px;scrollbar-width:thin;scrollbar-color:#ff3ea566 transparent;cursor:grab;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.fm-pills.end{-webkit-mask-image:none;mask-image:none}.fm-pills::-webkit-scrollbar{height:5px}.fm-pills::-webkit-scrollbar-thumb{background:#ff3ea566;border-radius:9px}.fm-pills.drag{cursor:grabbing;user-select:none}.fm-pills button{flex:none;border-radius:999px!important;padding:5px 11px!important;font-size:12.5px;white-space:nowrap}.fm-pills button.on{background:#ff3ea5!important;color:#fff!important;border-color:#ff3ea5!important}
+.fm-pills{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 0 6px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ts-pink,#e3125c) 40%,transparent) transparent;cursor:grab;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.fm-pills.end{-webkit-mask-image:none;mask-image:none}.fm-pills::-webkit-scrollbar{height:5px}.fm-pills::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ts-pink,#e3125c) 40%,transparent);border-radius:9px}.fm-pills.drag{cursor:grabbing;user-select:none}.fm-pills button{flex:none;border-radius:999px!important;padding:5px 11px!important;font-size:12.5px;white-space:nowrap}.fm-pills button.on{background:var(--ts-pink,#e3125c)!important;color:#fff!important;border-color:var(--ts-pink,#e3125c)!important}
 .fm-ic{width:30px;height:30px;padding:0!important;border-radius:50%!important;flex:none;font-size:16px}.fm-ic.on{color:#ffb800}.fm-back{float:right;font-size:12px;padding:2px 10px!important}
 .fm-play{width:40px;height:40px;padding:0!important;border-radius:50%!important;flex:none}`;document.head.appendChild(st)}
 {let g=[...document.querySelectorAll('.timebar button')].find(b=>/Review|Graphics/.test(b.textContent)),b=document.createElement('button');b.type='button';b.textContent='🎞️ B-roll Video';b.title='Build a video from your clips with a story template and free music';b.onclick=()=>open();if(g)g.after(b);else document.querySelector('.timebar')?.appendChild(b)}

@@ -84,10 +84,10 @@ export function NewVersion() {
   if (!ready) return null;
   return (
     <>
-      <div data-new-version="" role="status" className="sticky top-[var(--hdr)] z-20 flex h-[var(--note)] items-center justify-center gap-1 bg-neutral-900 px-2 text-sm text-white">
+      <div data-new-version="" role="status" className="sticky top-[var(--hdr)] z-20 flex h-[var(--note)] items-center justify-center gap-1 bg-(--p2) px-2 text-sm text-white">
         <span className="mr-2 min-w-0 truncate font-semibold">✨ New version ready</span>
         <button type="button" disabled={saving} onClick={() => refresh()} className="flex h-11 items-center disabled:opacity-60">
-          <span className="rounded-lg bg-white px-3 py-1.5 font-bold text-neutral-900">{saving ? "Saving…" : "Refresh"}</span>
+          <span className="rounded-full bg-white px-3 py-1.5 font-bold text-[#3b1a24]">{saving ? "Saving…" : "Refresh"}</span>
         </button>
         <button
           type="button"
@@ -102,9 +102,9 @@ export function NewVersion() {
         </button>
       </div>
       {stop && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setStop(null)}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="new-version-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h2 id="new-version-title" className="text-lg font-bold">{stop.title}</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#3b1a24]/55 p-4" onClick={() => setStop(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="new-version-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[30px] neu-pop p-6">
+            <h2 id="new-version-title" className="text-xl font-black">{stop.title}</h2>
             <p className="mt-1 text-sm text-neutral-600">{stop.text}</p>
             <div className={`mt-5 grid gap-2 ${stop.force ? "grid-cols-2" : ""}`}>
               <button type="button" autoFocus className={stop.force ? "btn-secondary" : "btn"} onClick={() => setStop(null)}>{stop.force ? "Not yet" : "OK"}</button>

@@ -14,22 +14,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div data-dash-root className={`min-h-dvh [--hdr:40px] md:[--hdr:48px] [@media(max-height:520px)]:[--hdr:36px] has-[[data-new-version]]:[--note:44px] ${dark ? "tapshop-dark" : ""}`}>
       {/* One slim row. --hdr is its height; the editor fills exactly what's left (StudioFrame). */}
-      <header className="sticky top-0 z-20 flex h-[var(--hdr)] items-center gap-3 border-b border-neutral-200 bg-white/90 px-2 backdrop-blur md:px-5">
+      <header className="sticky top-0 z-20 flex h-[var(--hdr)] items-center gap-3 bg-(--g) px-2 shadow-[0_3px_10px_var(--lo)] md:px-5">
         <AppNav />
         <HeaderMenu>
-          <InstallApp className="rounded-lg px-2 py-2 text-left hover:bg-neutral-100" />
+          <InstallApp className="neu-up rounded-full px-4 py-2.5 text-left" />
           <ThemeToggle initialDark={dark} />
-          <Link href="/dashboard/account" className="rounded-lg px-2 py-2 hover:bg-neutral-100">👤 Account</Link>
+          <Link href="/dashboard/account" className="neu-up rounded-full px-4 py-2.5">👤 Account</Link>
           <form action={logout}>
-            <button className="w-full rounded-lg px-2 py-2 text-left hover:bg-neutral-100">Sign out</button>
+            <button className="neu-up w-full rounded-full px-4 py-2.5 text-left">Sign out</button>
           </form>
         </HeaderMenu>
         <div className="ml-auto hidden items-center gap-3 md:flex">
-          <InstallApp className="text-xs font-semibold text-neutral-600 hover:text-neutral-900" />
+          <InstallApp className="text-[13px] font-bold text-neutral-600 hover:text-(--pt)" />
           <ThemeToggle initialDark={dark} />
-          <Link href="/dashboard/account" className="text-xs font-semibold text-neutral-600 hover:text-neutral-900">👤 Account</Link>
+          <Link href="/dashboard/account" className="text-[13px] font-bold text-neutral-600 hover:text-(--pt)">👤 Account</Link>
           <form action={logout}>
-            <button className="text-xs text-neutral-500">Sign out</button>
+            <button className="text-[13px] font-bold text-neutral-600 hover:text-(--pt)">Sign out</button>
           </form>
         </div>
       </header>

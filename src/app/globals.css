@@ -1,40 +1,75 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-soft), ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-body {
-  background: #fafafa;
-  color: #171717;
+/* One soft material everywhere (the homepage's look). Things that stick out can be pressed (.neu-up),
+   things sunk in show something, take typing or are picked (.neu-in, .neu-on). --g is the material,
+   --hi and --lo its light and shadow, --p the pink of the main button, --pt pink for words.
+   The editor has the same colours in vendor/tapshop-studio/tapshop-theme.css: change both together. */
+:root {
+  --g: #f1d8dc; --hi: #fff6f7; --lo: #d2adb4; --ink: #3b1a24; --p: #e3125c; --p2: #bf0b4b; --pt: #bf0b4b;
+  --out: -8px -8px 18px var(--hi), 9px 11px 22px var(--lo);
+  --sm: -3px -3px 7px var(--hi), 4px 5px 9px var(--lo);
+  --in: inset 3px 4px 8px var(--lo), inset -4px -4px 8px var(--hi);
+  --color-neutral-50: #f6e5e8; --color-neutral-100: #eacdd3; --color-neutral-200: #e3c3ca; --color-neutral-300: #d2adb4; --color-neutral-400: #a97f89;
+  --color-neutral-500: #7a4c58; --color-neutral-600: #6c404c; --color-neutral-700: #57303b; --color-neutral-800: #47232f; --color-neutral-900: #3b1a24; --color-neutral-950: #2b1019;
+  --color-red-600: #b3141d; --color-red-700: #98101a;
 }
 
-/* Dashboard dark mode. The dashboard root gets .tapshop-dark (from the tapshop_theme cookie),
-   which swaps Tailwind's white/neutral palette (and the few tinted notice colors) for dark
-   values, so every existing utility class follows. Storefront previews are wrapped in
-   .theme-light so they keep showing what visitors will see. */
-:root{--ts-white:var(--color-white);--ts-neutral-50:var(--color-neutral-50);--ts-neutral-100:var(--color-neutral-100);--ts-neutral-200:var(--color-neutral-200);--ts-neutral-300:var(--color-neutral-300);--ts-neutral-400:var(--color-neutral-400);--ts-neutral-500:var(--color-neutral-500);--ts-neutral-600:var(--color-neutral-600);--ts-neutral-700:var(--color-neutral-700);--ts-neutral-800:var(--color-neutral-800);--ts-neutral-900:var(--color-neutral-900);--ts-neutral-950:var(--color-neutral-950);--ts-red-50:var(--color-red-50);--ts-red-200:var(--color-red-200);--ts-red-600:var(--color-red-600);--ts-red-700:var(--color-red-700);--ts-green-50:var(--color-green-50);--ts-green-100:var(--color-green-100);--ts-green-300:var(--color-green-300);--ts-green-700:var(--color-green-700);--ts-green-800:var(--color-green-800);--ts-amber-50:var(--color-amber-50);--ts-amber-100:var(--color-amber-100);--ts-amber-700:var(--color-amber-700);--ts-amber-800:var(--color-amber-800);--ts-amber-900:var(--color-amber-900);--ts-emerald-50:var(--color-emerald-50);--ts-emerald-900:var(--color-emerald-900);--ts-violet-700:var(--color-violet-700);--ts-violet-900:var(--color-violet-900);}
-.tapshop-dark{color-scheme:dark;color:var(--color-neutral-900);--color-white:#17171c;--color-neutral-50:#1e1e24;--color-neutral-100:#25252c;--color-neutral-200:#2f2f37;--color-neutral-300:#3e3e47;--color-neutral-400:#6c6c78;--color-neutral-500:#a1a1ad;--color-neutral-600:#b9b9c3;--color-neutral-700:#cdcdd5;--color-neutral-800:#dedee4;--color-neutral-900:#eeeef2;--color-neutral-950:#f8f8fa;--color-red-50:#3a1519;--color-red-200:#6e2c33;--color-red-600:#ff8b8b;--color-red-700:#ffa3a3;--color-green-50:#0f2a1b;--color-green-100:#143822;--color-green-300:#2f6b47;--color-green-700:#74e39d;--color-green-800:#90edb2;--color-amber-50:#33270d;--color-amber-100:#4a3810;--color-amber-700:#f5c167;--color-amber-800:#f8cf80;--color-amber-900:#fbe1ab;--color-emerald-50:#0e2b22;--color-emerald-900:#a7f3d0;--color-violet-700:#c4a8ff;--color-violet-900:#ddcaff;--tw-ring-offset-color:#17171c}
-.tapshop-dark .theme-light{color-scheme:light;color:#171717;--color-white:var(--ts-white);--color-neutral-50:var(--ts-neutral-50);--color-neutral-100:var(--ts-neutral-100);--color-neutral-200:var(--ts-neutral-200);--color-neutral-300:var(--ts-neutral-300);--color-neutral-400:var(--ts-neutral-400);--color-neutral-500:var(--ts-neutral-500);--color-neutral-600:var(--ts-neutral-600);--color-neutral-700:var(--ts-neutral-700);--color-neutral-800:var(--ts-neutral-800);--color-neutral-900:var(--ts-neutral-900);--color-neutral-950:var(--ts-neutral-950);--color-red-50:var(--ts-red-50);--color-red-200:var(--ts-red-200);--color-red-600:var(--ts-red-600);--color-red-700:var(--ts-red-700);--color-green-50:var(--ts-green-50);--color-green-100:var(--ts-green-100);--color-green-300:var(--ts-green-300);--color-green-700:var(--ts-green-700);--color-green-800:var(--ts-green-800);--color-amber-50:var(--ts-amber-50);--color-amber-100:var(--ts-amber-100);--color-amber-700:var(--ts-amber-700);--color-amber-800:var(--ts-amber-800);--color-amber-900:var(--ts-amber-900);--color-emerald-50:var(--ts-emerald-50);--color-emerald-900:var(--ts-emerald-900);--color-violet-700:var(--ts-violet-700);--color-violet-900:var(--ts-violet-900);--tw-ring-offset-color:#fff}
-.tapshop-dark *{--tw-ring-offset-color:#17171c}
-.tapshop-dark .theme-light *{--tw-ring-offset-color:#fff}
-body:has(.tapshop-dark){background:#0f0f13;color:#eeeef2}
+/* Dashboard dark mode: the same material at night. The dashboard root gets .tapshop-dark (from the
+   tapshop_theme cookie), which swaps the colours above and the few tinted notice colours. */
+.tapshop-dark {
+  color-scheme: dark; color: var(--ink);
+  --g: #2f1c24; --hi: #432b35; --lo: #1a0d13; --ink: #fae8ec; --pt: #ff9dbb;
+  --out: -8px -8px 18px var(--hi), 9px 11px 22px var(--lo);
+  --sm: -3px -3px 7px var(--hi), 4px 5px 9px var(--lo);
+  --in: inset 3px 4px 8px var(--lo), inset -4px -4px 8px var(--hi);
+  --color-neutral-50: #38222b; --color-neutral-100: #402832; --color-neutral-200: #4c323c; --color-neutral-300: #634550; --color-neutral-400: #93707b;
+  --color-neutral-500: #cda5b0; --color-neutral-600: #d9b6bf; --color-neutral-700: #e6c9d0; --color-neutral-800: #f0d9de; --color-neutral-900: #fae8ec; --color-neutral-950: #fff5f7;
+  --color-red-50: #4a1620; --color-red-200: #6e2c33; --color-red-600: #ff9c9c; --color-red-700: #ffb0b0;
+  --color-green-50: #17301f; --color-green-800: #90edb2; --color-amber-50: #3f2d0f; --color-amber-900: #fbe1ab;
+}
+
+/* At night pop-ups are one shade lighter than what's behind them, so their edges show. */
+.neu-pop { background: var(--g); box-shadow: 0 18px 44px #5a1c3066; }
+.tapshop-dark .neu-pop {
+  --g: #3d2731; --hi: #523742; --lo: #23141b; box-shadow: 0 0 0 1.5px #6b4a57, 0 18px 44px #000a;
+  --sm: -3px -3px 7px var(--hi), 4px 5px 9px var(--lo);
+  --in: inset 3px 4px 8px var(--lo), inset -4px -4px 8px var(--hi);
+}
+
+body { background: var(--g); color: var(--ink); }
+body:has(.tapshop-dark) { background: #2f1c24; color: #fae8ec; }
+h1, h2 { letter-spacing: -0.03em; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--pt); outline-offset: 3px; }
 
 @layer components {
+  .neu-up { background: var(--g); box-shadow: var(--sm); transition: box-shadow .15s, color .15s; }
+  button.neu-up:active, a.neu-up:active, .neu-in { background: var(--g); box-shadow: var(--in); }
+  .neu-on { background: var(--g); color: var(--pt); box-shadow: var(--in); }
+  .neu-card { background: var(--g); box-shadow: var(--out); }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-extrabold disabled:opacity-60;
+    color: #fff; background: linear-gradient(145deg, #f0246c, #cf0c50); box-shadow: var(--sm), inset 1px 2px 2px #ffffff59, inset -2px -3px 5px #8b003640; transition: box-shadow .15s, filter .15s;
   }
+  .btn:active { box-shadow: inset 4px 5px 10px #7d0030a6, inset -3px -3px 8px #ff6a9b66; }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-extrabold disabled:opacity-60;
+    color: var(--pt); background: var(--g); box-shadow: var(--sm); transition: box-shadow .15s;
   }
+  .btn-secondary:active { box-shadow: var(--in); }
   .input {
-    @apply w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-[16px] text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10;
+    @apply min-h-12 w-full rounded-2xl px-4 py-2.5 text-[16px] font-semibold outline-none transition;
+    color: var(--ink); background: var(--g); border: 2px solid transparent; box-shadow: var(--in);
   }
+  .input:focus { border-color: var(--pt); }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-neutral-700;
+    @apply mb-1.5 block text-sm font-bold text-neutral-700;
   }
   .card {
-    @apply rounded-2xl border border-neutral-200 bg-white p-5;
+    @apply rounded-[28px] p-5;
+    background: var(--g); box-shadow: var(--out);
   }
 }
-

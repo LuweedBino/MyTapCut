@@ -90,7 +90,7 @@ const css=document.createElement('style');css.textContent=`
 #veStart .vs-tpls{grid-auto-columns:clamp(84px,17vh,130px)!important}#veStart .vs-tpl small{display:none}#veStart .vs-tpl b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #veStart:not([data-page=steps]) .vs-go{display:none}
 #veStart .vs-go{padding:6px 14px calc(9px + env(safe-area-inset-bottom))}#veStart .vs-go .in{flex-wrap:wrap;gap:4px 10px}#veStart .vs-go .sum{min-height:30px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}#veStart .vs-go .primary{flex:1 0 100%;max-width:none;min-height:46px;padding:10px 14px}html body #veStart #vsSkip{padding:4px 0!important}
-html body #veStart .vl-tabs button[aria-pressed=true]{background:#ff3ea522!important;border-color:#ff3ea5!important;color:inherit!important;box-shadow:0 0 0 1px #ff3ea5!important}
+html body #veStart .vl-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--ts-pink,#e3125c) 13%,transparent)!important;border-color:var(--ts-pink,#e3125c)!important;color:inherit!important;box-shadow:0 0 0 1px var(--ts-pink,#e3125c)!important}
 html body #veStart .vl-tabs button.ok:not([aria-pressed=true]){color:#16a34a!important;border-color:#16a34a!important}
 #veStart[data-page=steps] .vs-wrap{padding-bottom:104px}
 }
