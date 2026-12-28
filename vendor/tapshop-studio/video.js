@@ -428,7 +428,7 @@ let lastVideoExport=null,exportToVault=false;
 // to the Vault instead of downloading; the dialog's wording goes back when it closes.
 const EXPORT_WORDS=[[$('exportDialog').querySelector('h2'),'Save video to Vault','Sell this video'],[$('startExport'),'Make video and save','Make video and continue']].map(([el,vault,sell])=>({el,vault,sell,normal:el.textContent}));
 $('exportDialog').addEventListener('close',()=>{if(exporting)return;exportToVault=false;for(const w of EXPORT_WORDS)w.el.textContent=w.normal});
-function askChoice(title,sub,options){$('choiceTitle').textContent=title;$('choiceSub').textContent=sub;let list=$('choiceList');list.replaceChildren();for(const o of options){let b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('small');b.type='button';b.className='vault-option';t.textContent=o.label;s.textContent=o.hint;b.append(t,s);b.onclick=()=>{$('choiceDialog').close();o.run()};list.appendChild(b)}$('choiceDialog').showModal()}
+function askChoice(title,sub,options){$('choiceTitle').textContent=title;$('choiceSub').textContent=sub;let list=$('choiceList');list.replaceChildren();for(const o of options){let b=document.createElement('button'),t=document.createElement('b'),s=document.createElement('small');b.type='button';b.className='vault-option'+(o.danger?' danger':'');t.textContent=o.label;s.textContent=o.hint;b.append(t,s);b.onclick=()=>{$('choiceDialog').close();o.run()};list.appendChild(b)}$('choiceDialog').showModal()}
 function saveVideoToVaultNow(){exportForVault(true)}
 function sellVideo(){if(inTapShop()&&!exporting)exportForVault('sell')}
 // "Sell this" makes the finished video, saves it to the Vault, then the dashboard opens its Sell this form.

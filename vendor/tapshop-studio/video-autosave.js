@@ -33,9 +33,24 @@ async function save(force){if(saving||exporting||empty())return;let state=captur
 async function remove(id){await req((await store('projects','readwrite')).delete(id));let ks=await req((await store('media')).index('project').getAllKeys(IDBKeyRange.only(id))),m=await store('media','readwrite');for(let k of ks)m.delete(k)}
 
 // Empty the editor for a new video (the current one is already saved).
-window.veNewProject=async function(){if(!empty())await save(true);pause();clips=[];selected=-1;graphicTracks=[];
+window.veNewProject=async function(){if(!empty())await save(true);await clearAll()};
+async function clearAll(){pause();clips=[];selected=-1;graphicTracks=[];
   for(let t of extraTracks){try{t.media?.pause();t.node?.disconnect();t.gain?.disconnect()}catch{}}extraTracks=[];assets.length=0;history.length=0;try{redoStack.length=0;syncUndoButtons()}catch{}
-  try{expandedStrip=null;pickedStrip=null}catch{}activeId=null;$('projectName').value='Untitled video';projId=null;lastSig='';playhead=0;render();renderTracks();renderGraphicTracks();await seekTimeline(0)};
+  try{expandedStrip=null;pickedStrip=null}catch{}activeId=null;$('projectName').value='Untitled video';projId=null;lastSig='';playhead=0;render();renderTracks();renderGraphicTracks();await seekTimeline(0)}
+
+// ＋ New in the top bar: an empty timeline in the same frame shape. A video that's open is asked about first: save it (it goes
+// to Recent videos) or delete it. If it can't be saved, it stays on the timeline.
+let changing=false;
+async function fresh(before){if(changing||exporting)return;changing=true;
+  try{await before?.();window.veMagicClose?.();cancelShapeDraw();endShapeEdit();endTextModes();if(window.veAudioFx)Object.assign(veAudioFx,{main:'none',master:'none',bypass:false});await clearAll()}finally{changing=false}}
+const saveAndNew=()=>fresh(async()=>{pause();if(!await veSaveVideo())throw Error('Your video couldn’t be saved on this device, so it’s still here. Try 💾 Save instead.')})
+  .then(()=>toast('Saved to Recent videos. Your new video is ready.')).catch(e=>toast(e.message));
+async function deleteAndNew(){if(changing||exporting)return;for(let i=0;saving&&i<400;i++)await new Promise(r=>setTimeout(r,50));let id=projId;
+  try{await fresh();if(id)await remove(id);toast('Deleted. Your new video is ready.')}catch{toast('Your new video is ready, but the old one is still in Recent videos.')}}
+window.openNewChoice=function(){if(exporting||changing)return;pause();
+  if(empty()){fresh().then(()=>toast('Your new video is ready. Tap 📹 Video to add a clip.'));return}
+  let name=$('projectName').value.trim()||'Untitled video';
+  askChoice('Start a new video?','“'+name+'” is still open. What should happen to it?',[{label:'💾 Save it',hint:'Keeps it in Recent videos on this device, then starts a new one',run:saveAndNew},{label:'🗑 Delete it',hint:'Removes it from this device for good, then starts a new one',danger:true,run:deleteAndNew}])};
 
 async function open(id){let rec=await req((await store('projects')).get(id));if(!rec){toast('That video isn’t on this device any more.');refresh();return}
   await veNewProject();toast('Opening '+rec.name+'…');let files={};
