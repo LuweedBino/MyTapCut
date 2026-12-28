@@ -13,8 +13,9 @@ html body header.top.vt-bar #vtMore{display:none;width:34px;justify-content:cent
 @media(max-width:899px){html body header.top.vt-bar #vtMore{display:inline-flex}
 html body .vt-row2{display:none!important}html body .vt-row2.open{display:flex!important;flex-direction:column;align-items:stretch;position:absolute;right:8px;top:calc(100% + 4px);width:min(270px,calc(100vw - 16px));max-height:calc(100vh - 60px);overflow:auto!important;height:auto!important;padding:10px!important;gap:12px!important;border:1px solid var(--ts-border-strong,#555)!important;border-radius:16px;background:var(--ts-surface,#fff);box-shadow:0 14px 40px #0006}
 html body .vt-row2 .vt-sec{display:block;height:auto;padding:0;border:0}html body .vt-row2 .vt-btns{display:grid;gap:6px;margin-top:6px}
-html body header.top.vt-bar .vt-row2 button{height:42px;width:100%;justify-content:flex-start;padding:0 14px!important;font-size:14px!important;border-radius:12px!important}
+html body header.top.vt-bar .vt-row.vt-row2 button{height:44px;width:100%;justify-content:flex-start;padding:0 14px!important;font-size:14px!important;border-radius:12px!important}
 html body header.top.vt-bar .vt-row2 .vt-lab{font-size:10px}}
+@media(max-width:899px) and (max-height:520px){html body .vt-row2.open{width:330px}html body .vt-row2 .vt-btns{grid-template-columns:1fr 1fr}}
 .vt-row1 .brand,.vt-row1 .badge,.vt-row1 .spacer{display:none!important}
 html body header.top.vt-bar .vt-row button{flex:none;white-space:nowrap;height:30px;padding:0 11px!important;font-size:12px!important;line-height:1;min-height:0;border-radius:999px!important;display:inline-flex;align-items:center;gap:4px}
 html body header.top.vt-bar .vt-row .theme-toggle{height:30px}
@@ -33,6 +34,7 @@ html body header.top.vt-bar #projectName::placeholder{color:inherit;opacity:.45;
 .vt-sec:first-child{border-left:0;padding-left:0}
 .vt-lab{font-size:8px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;opacity:.55;line-height:1.1}
 .vt-btns{display:flex;gap:6px}
+@media(max-width:1100px){.vt-name.untitled .vt-name-lab{display:none}.vt-name.untitled #projectName{padding-right:10px!important}}
 @media(max-width:750px){html body header.top.vt-bar{height:40px!important;padding:0 8px!important;gap:6px!important}.vt-name.untitled .vt-name-lab{display:none}.vt-name.untitled #projectName{padding-right:10px!important}}
 @media(min-width:751px){body .layout{height:calc(100vh - var(--vt-h,44px))!important}}`;
 document.head.appendChild(st);
@@ -43,9 +45,9 @@ const btn=f=>[...bar.querySelectorAll('button')].find(f);
 const by=fn=>btn(b=>(b.getAttribute('onclick')||'').includes(fn));
 const back=by("index.html"),start=btn(b=>/Start/.test(b.textContent)&&!b.getAttribute('onclick')),theme=bar.querySelector('.theme-toggle');
 const relabel=(b,t)=>{if(b)b.textContent=t};
-const open=by('openProjectChoice'),save=by('openSaveChoice'),reset=by('resetPanelLayout');
+const open=by('openProjectChoice'),save=by('openSaveChoice'),fresh=by('openNewChoice'),reset=by('resetPanelLayout');
 const vault=document.getElementById('vaultProject'),sell=document.getElementById('sellVideo'),exp=by('openExport');
-relabel(open,'📂 Open');relabel(save,'💾 Save');relabel(reset,'↺ Reset layout');
+relabel(open,'📂 Open');relabel(save,'💾 Save');relabel(fresh,'＋ New');relabel(reset,'↺ Reset layout');
 relabel(vault,'⛁ Save to Vault');relabel(sell,'🏷️ Sell this');relabel(exp,'💾 Save video');if(exp)exp.title='Make your video and save it to this device';
 if(open)open.title='Open a saved project';if(save)save.title='Save this project with its clips';
 
@@ -66,14 +68,14 @@ const sec=(label,items)=>{let s=document.createElement('div');s.className='vt-se
 const rest=[...bar.children];
 [back,start].filter(Boolean).forEach(b=>row1.appendChild(b));
 row1.appendChild(wrap);if(theme)row1.appendChild(theme);
-row2.appendChild(sec('Project',[open,save,reset]));
+row2.appendChild(sec('Project',[open,save,fresh,reset]));
 const share=[vault,sell].filter(Boolean);if(share.length)row2.appendChild(sec('Share',share));
 // Anything else (hidden file input, brand, badge, buttons added by future scripts) keeps living in the bar.
 const extra=rest.filter(el=>el!==exp&&!row1.contains(el)&&!row2.contains(el));
 bar.textContent='';bar.classList.add('vt-bar');
 // 💾 Save video stays in the row at every width; ⋯ opens the rest on narrow screens.
 const end=document.createElement('div');end.className='vt-end';
-const moreBtn=document.createElement('button');moreBtn.type='button';moreBtn.id='vtMore';moreBtn.textContent='⋯';moreBtn.setAttribute('aria-label','More: open, save, Vault');moreBtn.title='Open, save and more';moreBtn.setAttribute('aria-expanded','false');
+const moreBtn=document.createElement('button');moreBtn.type='button';moreBtn.id='vtMore';moreBtn.textContent='⋯';moreBtn.setAttribute('aria-label','More: open, save, new, Vault');moreBtn.title='Open, save, new and more';moreBtn.setAttribute('aria-expanded','false');
 const fold=on=>{row2.classList.toggle('open',on);moreBtn.setAttribute('aria-expanded',String(on))};
 moreBtn.onclick=()=>fold(!row2.classList.contains('open'));row2.addEventListener('click',e=>{if(e.target.closest('button'))fold(false)});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.vt-row2,#vtMore'))fold(false)},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')fold(false)});
