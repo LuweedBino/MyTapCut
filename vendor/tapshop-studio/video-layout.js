@@ -65,7 +65,7 @@ html body .layout>.timeline{flex:1 1 0!important;height:auto!important;order:1;b
 // toggleStripMenu and selectStrip are the two ways in (double-tap, Enter).
 {const base=selectStrip;selectStrip=function(kind,id){if(compact()&&window.veOpenPreviewEditor){expandedStrip=null;const m=stripModel(kind,id);if(!m)return;if(kind==='main'){selected=m.i;inspector()}
   if(!(playhead>=m.offset&&playhead<m.offset+m.length))seekTimeline(m.offset+Math.min(.5,m.length/2));veOpenPreviewEditor({kind,id});return}return base.apply(this,arguments)};
- const tap=tapStrip;tapStrip=function(kind,id){if(!compact())return tap.apply(this,arguments);const now=performance.now(),dbl=lastTap.id===id&&now-lastTap.t<400;if(!dbl)return tap.apply(this,arguments);lastTap={id:null,t:0};hideSplit();selectStrip(kind,id)}}
+ const tap=tapStrip;tapStrip=function(kind,id){if(!compact())return tap.apply(this,arguments);const now=performance.now(),dbl=lastTap.id===id&&now-lastTap.t<400;if(!dbl)return tap.apply(this,arguments);lastTap={id:null,t:0};selectStrip(kind,id)}}
 
 // ---------- The start screen as short pages ----------
 const start=document.getElementById('veStart');if(!start)return;

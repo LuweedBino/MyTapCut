@@ -114,7 +114,7 @@ const dropPreview=()=>{selectedTextId=null;window.veDropGfx?.();veDropVideo()};
 function unselect(){if(!pickedStrip&&!expandedStrip&&selected<0&&!onPreview())return;
   // A value still being typed in the strip's menu is saved first, as it would be on any tap elsewhere.
   if(document.activeElement?.closest?.('.strip-options'))document.activeElement.blur();
-  dropPreview();pickedStrip=null;expandedStrip=null;selected=-1;hideSplit();inspector();decorateStrips();draw()}
+  dropPreview();pickedStrip=null;expandedStrip=null;selected=-1;inspector();decorateStrips();draw()}
 window.veUnselect=unselect;
 let tap=null;
 addEventListener('pointerdown',e=>{if(!e.isPrimary){tap=null;return}tap=null;if(e.button>0||working())return;
@@ -123,7 +123,7 @@ addEventListener('pointerdown',e=>{if(!e.isPrimary){tap=null;return}tap=null;if(
     if(window.vePickedGfx?.()){selectedTextId=null;veDropVideo()}
     const p=onPreview();if(!p){unselect();return}
     if(p.kind==='main')selected=clips.findIndex(c=>c.id===p.id);
-    if(pickedStrip?.id!==p.id){pickedStrip=p;if(expandedStrip!==p.id)expandedStrip=null;hideSplit();decorateStrips()}draw()},0);return}
+    if(pickedStrip?.id!==p.id){pickedStrip=p;if(expandedStrip!==p.id)expandedStrip=null;decorateStrips()}draw()},0);return}
   const el=e.target;if(!el.closest?.('.layout,header.top')&&el!==document.body&&el!==document.documentElement)return;
   // A press on a scrollbar isn't a tap.
   if(e.pointerType==='mouse'){const r=el.getBoundingClientRect(),o=getComputedStyle(el),bar=v=>/auto|scroll/.test(v);

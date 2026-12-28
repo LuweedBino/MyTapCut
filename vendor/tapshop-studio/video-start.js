@@ -230,7 +230,7 @@ const TIPS=[
   ['🧲','Delete closes the gap','Delete a clip and its text, captions and music slide over to fill the space.'],
   ['🎤','Get close to the mic','Film within arm’s length of your phone, or use earbuds, for clear sound.'],
   ['↶','Undo anything','Made a mistake? ↶ Undo brings back clips, text, captions and music.'],
-  ['✂','Split a clip','Move the playhead where you want the cut, then tap ✂ Split.'],
+  ['✂','Split a clip','Tap the strip, move the playhead where you want the cut, then tap ✂ Split in the toolbar.'],
   ['📏','Film upright','Hold your phone vertically for TikTok, Reels and Shorts. No black bars.'],
   ['↔️','Resize your video','Tap a video on the preview, then drag it to move it or pull a corner to resize it. Double-tap puts it back.'],
   ['🔍','Giant text zooms','Make text huge, even bigger than the video, then pick the “Giant → normal” animation for a big zoom-out reveal.'],

@@ -100,7 +100,7 @@ function arrangeAll(){for(const row of document.querySelectorAll('#graphicTracks
 // On a computer too, a double-tap on a strip opens the menu over the editor: under the timeline it was mostly hidden.
 window.veStripMenu=(kind,id)=>{const t=kind==='graphic'&&graphicTracks.find(x=>x.id===id);if(!t||!kindOf(t)||!window.veOpenPreviewEditor)return false;show(t);return true};
 {const base=selectStrip;selectStrip=function(kind,id){return veStripMenu(kind,id)||base.apply(this,arguments)}}
-function show(t){expandedStrip=null;hideSplit();if(!(playhead>=t.offset&&playhead<t.offset+t.length))seekTimeline(t.offset+Math.min(.5,t.length/2));if(t.type!=='effect')selectedTextId=t.id;veOpenPreviewEditor({kind:'graphic',id:t.id})}
+function show(t){expandedStrip=null;if(!(playhead>=t.offset&&playhead<t.offset+t.length))seekTimeline(t.offset+Math.min(.5,t.length/2));if(t.type!=='effect')selectedTextId=t.id;veOpenPreviewEditor({kind:'graphic',id:t.id})}
 
 const st=document.createElement('style');st.textContent=`.em{font-size:13px}.em [hidden]{display:none!important}
 .em-tabs{position:sticky;top:-4px;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--ts-soft,#25252c)}
