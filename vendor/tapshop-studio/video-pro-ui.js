@@ -68,7 +68,7 @@ const colour=(k,label,v)=>`<label class="pro-c">${label}<input type="color" data
 function open(t){if(exporting)return;pause();const again=tool===t&&!panel.hidden;tool=t;picking=false;document.body.classList.remove('pro-picking');item=target();if(t==='trans')cutK=nearCut();if(t==='speed'&&item?.still)tab='freeze';
   document.querySelector('.pv-pop .pv-x')?.click();panel.hidden=false;host.classList.add('pro-open');paint();if(t==='cut'&&item?.cut?.on)needCut();if(!again)setTimeout(()=>dispatchEvent(new Event('resize')),0)}
 function shut(){tool=null;picking=false;document.body.classList.remove('pro-picking');panel.hidden=true;host.classList.remove('pro-open');refreshAll();setTimeout(()=>dispatchEvent(new Event('resize')),0)}
-window.veMagic=open;
+window.veMagic=open;window.veMagicClose=()=>{if(tool)shut()};
 
 function paint(){if(!tool)return;if(tool!=='trans'&&(!alive(item)))item=target();const keep=panel.querySelector('.pro-body')?.scrollTop||0,rows=[...panel.querySelectorAll('.pro-row.go')].map(r=>r.scrollLeft);
   const [ic,nm]=TOOLS[tool];panel.innerHTML=`<div class="pro-head"><b>${ic} ${nm}</b><small>${tool==='trans'?'':h(nameOf(item))}</small><button type="button" data-do="play" aria-label="Play or pause">${playing?'Ⅱ':'▶'}</button><button type="button" class="pro-done" data-do="done">✓ Done</button></div><div class="pro-body">${VIEWS[tool]()}</div>`;
