@@ -71,6 +71,8 @@ function openPop(f){closePop(true);popFor=f;pause();try{pickedStrip={kind:f.kind
   pop=document.createElement('div');pop.className='pv-pop';pop.dataset.id=f.id;if(f.kind==='graphic'&&['text','shape','effect'].includes(graphicTracks.find(x=>x.id===f.id)?.type))pop.classList.add('em-pop');pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Edit '+nameOf(f));
   const isVideo=f.kind==='main'||(f.kind==='extra'&&extraTracks.find(x=>x.id===f.id)?.type==='video');
   pop.innerHTML=`<div class="pv-head"><b>✏️ ${String(nameOf(f)).replace(/[<>&]/g,'')}</b>${isVideo?'<button type="button" class="pv-reset" style="background:none">↺ Normal size</button>':''}<button type="button" class="pv-x" aria-label="Close" style="background:none">✕</button></div><div class="pv-body"></div><div class="pv-foot"><button type="button" class="pv-apply">✓ Apply</button></div>`;
+  // The tap that opens it also sends a click a moment later, which can land on ✓ Apply or a setting: ignore it.
+  let fresh=true;const own=pop;own.addEventListener('pointerdown',()=>{fresh=false},true);for(const ev of ['mousedown','click'])own.addEventListener(ev,e=>{if(fresh&&e.detail){e.preventDefault();e.stopImmediatePropagation()}},true);
   document.body.appendChild(pop);pop.querySelector('.pv-x').onclick=()=>closePop();pop.querySelector('.pv-apply').onclick=()=>{closePop();toast('Applied.')};
   pop.querySelector('.pv-reset')?.addEventListener('click',()=>veResetVideoFrame({kind:f.kind==='main'?'clip':'layer',id:f.id}));
   if(f.kind==='main')render();else if(f.kind==='extra')renderTracks();else renderGraphicTracks();fillPop();pop?.getAnimations().forEach(a=>a.finish());fitPreview()}
@@ -105,7 +107,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop)closePop()});
 // ruler (so the playhead can be moved to where it should be split or get a keyframe). Dialogs, pop-ups, the colour
 // picker and the start screen sit outside the editor's own layout, so they never unselect.
 (()=>{
-const PART='.duration-strip,.strip-options,.strip-handle,.timebar button,.pro-panel,.transport :is(button,select,input),#ruler,#scrub',HOT='button,a,input,select,textarea,label,summary,[role=button]';
+const PART='.duration-strip,.strip-options,.strip-handle,.timebar button,.pro-panel,.transport :is(button,select,input),#ruler,.timeline-playhead-head,#scrub',HOT='button,a,input,select,textarea,label,summary,[role=button]';
 // Drawing or bending text and shapes on the preview, and the Magic panel, are busy with the selected thing.
 const working=()=>exporting||!!(typeof shapeDraw!=='undefined'&&shapeDraw||typeof textDraw!=='undefined'&&textDraw||typeof shapeEdit!=='undefined'&&shapeEdit||typeof textEdit!=='undefined'&&textEdit)||!!document.querySelector('.timeline.pro-open');
 // What has the box on the preview, as a strip: {kind, id}.

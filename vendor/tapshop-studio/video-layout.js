@@ -34,7 +34,7 @@ html body .transport #time{font-size:12px;white-space:nowrap}html body .transpor
 html body .scrubber{height:22px;flex:none}
 html body .layout>.timeline{min-height:0!important;overflow:hidden!important}
 html body .timebar{padding:3px 6px 4px!important}html body .timebar .tb-lab{display:none}html body .timebar .tb-sec{padding:0 6px}
-html body .timeline .tracks{padding-top:4px!important;padding-bottom:4px!important}
+html body .timeline .tracks{--tl-top:4px;padding-bottom:4px!important}
 `;
 const st=document.createElement('style');st.textContent=`
 @media (pointer:coarse){html body header.top.vt-bar :is(.vt-row1,.vt-end)>button{height:34px!important;position:relative;overflow:visible!important}html body header.top.vt-bar #vtMore{width:44px!important;align-items:center;line-height:1!important}

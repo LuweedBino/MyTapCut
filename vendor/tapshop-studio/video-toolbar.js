@@ -60,7 +60,7 @@ new MutationObserver(()=>{if([...bar.children].some(c=>!c.classList.contains('tb
 
 // "Timeline" sits in the corner left of the ruler (above the track names).
 const tracks=document.querySelector('.tracks'),ruler=document.getElementById('ruler');
-if(tracks&&ruler){let t=document.createElement('div');t.className='tl-title';t.textContent='Timeline';tracks.appendChild(t);
+if(tracks&&ruler){let t=document.createElement('div');t.className='tl-title';t.textContent='Timeline';ruler.parentElement.appendChild(t);
   const place=()=>{let w=ruler.offsetLeft-4;t.style.top=ruler.offsetTop+'px';t.style.height=ruler.offsetHeight+'px';t.style.width=Math.max(0,w)+'px';t.hidden=w<50};
   place();if(window.ResizeObserver)new ResizeObserver(place).observe(tracks);addEventListener('resize',place);setTimeout(place,300)}
 
