@@ -11,13 +11,19 @@ window.veCompact=compact;
 window.veZoomed=()=>{try{const w=window.parent!==window?window.parent:window;return (w.visualViewport?.scale||1)>1.02}catch{return false}};
 
 // Pinching to zoom starts with one finger, which may already have begun dragging a video, text or strip. When the
-// second finger lands, that drag stops and everything goes back to how it was before the first one touched.
-{let before=null;for(const host of [canvas,document.querySelector('.tracks')]){if(!host)continue;
-  host.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary)before={st:editState(),n:history.length,at:performance.now(),head:playhead}},true);
-  host.addEventListener('touchstart',e=>{if(e.touches.length<2||!before||exporting)return;const b=before;before=null;if(performance.now()-b.at>1500)return;
-    host.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerType:'touch'}));
+// second finger lands (anywhere), that drag stops and everything goes back to how it was before the first one touched.
+// `before` belongs to the finger that's down now: it's dropped when that finger lifts, so a pinch never takes back an
+// earlier tap (such as a new spot picked on the ruler). A second finger never starts anything itself.
+{let before=null;const hosts=[canvas,document.querySelector('.tracks')].filter(Boolean),hostOf=e=>hosts.find(h=>h.contains(e.target));
+  window.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const host=hostOf(e);
+    if(!e.isPrimary){if(host)e.stopPropagation();return}
+    before=host?{host,st:editState(),n:history.length,at:performance.now(),head:playhead}:null},true);
+  window.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&e.isPrimary)before=null},true);
+  for(const t of ['touchend','touchcancel'])window.addEventListener(t,e=>{if(!e.touches.length)before=null},{passive:true,capture:true});
+  window.addEventListener('touchstart',e=>{if(e.touches.length<2||!before||exporting)return;const b=before;before=null;if(performance.now()-b.at>1500)return;
+    playheadDrag=false;b.host.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerType:'touch'}));
     const now=editState();if(now.s!==b.st.s||now.extra.some(([t,o],i)=>{const was=b.st.extra[i]?.[1];return !was||['x','y','scale','offset','start','end'].some(k=>o[k]!==was[k])})){history.length=Math.min(history.length,b.n);restoreEdit(b.st)}
-    if(Math.abs(playhead-b.head)>.01)seekTimeline(b.head)},{passive:true,capture:true})}}
+    if(Math.abs(playhead-b.head)>.01)seekTimeline(b.head)},{passive:true,capture:true})}
 
 const both=`
 html,body{height:100%;overflow:hidden!important;overscroll-behavior:none}
