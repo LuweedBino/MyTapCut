@@ -235,7 +235,7 @@ const TIPS=[
   ['↔️','Resize your video','Tap a video on the preview, then drag it to move it or pull a corner to resize it. Double-tap puts it back.'],
   ['🔍','Giant text zooms','Make text huge, even bigger than the video, then pick the “Giant → normal” animation for a big zoom-out reveal.'],
   ['🔤','Text on screen','Add titles and labels with 🔤 Text. Drag them on the preview, pull the corners to resize.'],
-  ['🔶','Shapes & stickers','Arrows, bubbles and badges point eyes right where you want them.'],
+  ['🔶','Shapes & stickers','800 that move: sale tags, follow buttons, emotes and arrows. Change any word or colour, and swap all the pink at once.'],
   ['✋','Keep it steady','Lean on something or use both hands. Shaky shots get scrolled past.'],
   ['🌈','Effects','Vignette, film grain, glow, cinema bars and more, in 🌈 Effects.'],
   ['📹','Picture in picture','Add a video layer on top of your main video, like a reaction bubble. Shrink it and tuck it in a corner.'],

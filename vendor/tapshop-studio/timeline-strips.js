@@ -210,7 +210,7 @@ function stripTip(force){if(!editorWithStrips())return;let n=0;try{n=+localStora
   document.body.appendChild(el);const go=()=>{el.remove();clearInterval(watch)},watch=setInterval(()=>{if(!editorWithStrips())go()},500);el.querySelector('button').onclick=()=>{try{localStorage.setItem('tapshop-strip-tip2','3')}catch{}go()};setTimeout(go,9000)}
 // Only in the editor itself: the page has finished loading, the start screen is closed, and strips are showing
 // on the timeline. Checked every second until then; if the start screen opens again, the note goes away.
-const editorWithStrips=()=>{const st=document.getElementById('veStart');return document.readyState==='complete'&&!document.documentElement.classList.contains('ve-boot')&&!!st&&!st.getClientRects().length&&[...document.querySelectorAll('.tracks .duration-strip')].some(x=>x.getClientRects().length)};
+const editorWithStrips=()=>{const st=document.getElementById('veStart');return document.readyState==='complete'&&!document.documentElement.classList.contains('ve-boot')&&!!st&&!st.getClientRects().length&&!document.querySelector('.pv-pop')&&[...document.querySelectorAll('.tracks .duration-strip')].some(x=>x.getClientRects().length)};
 {const wait=()=>{if(editorWithStrips())setTimeout(()=>{if(editorWithStrips())stripTip()},600);else setTimeout(wait,1000)};addEventListener('load',()=>setTimeout(wait,800))}
 
 // Dragging between rows. Runs alongside the left/right drag in the pointer handlers above.

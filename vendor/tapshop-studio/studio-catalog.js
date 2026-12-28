@@ -1,5 +1,5 @@
-// Shapes, stickers and word stickers shared by the design studio (index.html) and the video
-// editor (video.html). Shapes are SVG paths in a 100×100 box; `ar` is their natural width/height.
+// The outlines of plain shapes: SVG paths in a 100×100 box; `ar` is their natural width/height. Build My Video draws
+// its words inside them, and older videos use them. The shapes and stickers people pick from are in video-stickers.js.
 function studioPoly(n,rot=-90,inner=null){let pts=[],k=inner?2*n:n;for(let j=0;j<k;j++){let a=(rot+j*360/k)*Math.PI/180,rad=inner&&j%2?48*inner:48;pts.push((50+rad*Math.cos(a)).toFixed(1)+' '+(50+rad*Math.sin(a)).toFixed(1))}return 'M'+pts.join(' L')+' Z'}
 const studioCirc=(cx,cy,rr)=>`M${cx-rr} ${cy} A${rr} ${rr} 0 1 0 ${cx+rr} ${cy} A${rr} ${rr} 0 1 0 ${cx-rr} ${cy} Z`;
 const STUDIO_SHAPES=[
@@ -44,20 +44,3 @@ const STUDIO_SHAPES=[
 const STUDIO_SHAPE_BY_ID=Object.fromEntries(STUDIO_SHAPES.map(x=>[x.id,x]));
 const STUDIO_TEXT_BOX={speech:[.08,.06,.92,.66],speechR:[.08,.06,.92,.66],chat:[.12,.1,.88,.7],thought:[.14,.12,.86,.6],shout:[.26,.28,.74,.72],banner:[.15,.22,.85,.78],tag:[.38,.16,.94,.84],pill:[.12,.12,.88,.88],star:[.32,.38,.68,.72],sparkle:[.3,.3,.7,.7],burst:[.22,.22,.78,.78],seal:[.18,.18,.82,.82],heart:[.2,.14,.8,.62],triangle:[.3,.5,.7,.88],arrow:[.06,.36,.6,.64],arrow2:[.3,.36,.7,.64],pin:[.3,.22,.7,.5],cloud:[.16,.3,.84,.76],play:[.6,.6,.6,.6],circle:[.15,.15,.85,.85],ring:[.3,.3,.7,.7],half:[.15,.5,.85,.95],octagon:[.15,.15,.85,.85],hexagon:[.14,.2,.86,.8],pentagon:[.2,.3,.8,.8],diamond:[.25,.25,.75,.75]};
 const STUDIO_EMOJI_FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
-const STUDIO_STICKER_SETS={
- 'Faces':'😀 grin|😂 laughing|🤣 rolling|😍 heart eyes|🥰 in love|😘 kiss|😎 cool|🤩 star struck|🥳 party|😜 silly|🤔 thinking|😴 sleepy|😱 scream|😭 crying|😡 angry|🤯 mind blown|🥺 pleading|😇 angel|🤗 hug|🙄 eye roll|😬 grimace|🤫 shh|🤑 money|🤠 cowboy|👻 ghost|💀 skull|🤖 robot|👽 alien|💩 poo|😺 happy cat',
- 'Hearts & love':'❤️ red heart|🧡 orange heart|💛 yellow heart|💚 green heart|💙 blue heart|💜 purple heart|🖤 black heart|🤍 white heart|💖 sparkling heart|💕 two hearts|💘 cupid|💝 heart gift|💔 broken heart|❣️ heart mark|💋 kiss mark|💌 love letter|🌹 rose|💐 bouquet',
- 'Hands':'👍 thumbs up|👎 thumbs down|👏 clap|🙌 hooray|👋 wave|✌️ peace|🤞 fingers crossed|👌 ok|🤙 call me|💪 strong|🙏 thank you|👉 point right|👈 point left|👆 point up|👇 point down|☝️ one|✍️ writing|🤝 deal|👀 eyes|🫶 heart hands',
- 'Party':'🎉 party popper|🎊 confetti|🎈 balloon|🎁 gift|🎂 cake|🍾 bubbly|🥂 cheers|🎆 fireworks|✨ sparkles|🌟 glowing star|⭐ star|🏆 trophy|🥇 gold medal|🎀 bow|🪅 piñata|🎵 note|🎶 music|🎤 mic',
- 'Food & drink':'🍕 pizza|🍔 burger|🍟 fries|🌮 taco|🍣 sushi|🍩 donut|🍪 cookie|🧁 cupcake|🍦 ice cream|🍫 chocolate|🍓 strawberry|🍉 watermelon|🍑 peach|🥑 avocado|🍋 lemon|🍒 cherries|☕ coffee|🧋 bubble tea|🍹 cocktail|🍺 beer',
- 'Nature':'☀️ sun|🌈 rainbow|⚡ zap|🔥 fire|❄️ snow|🌙 moon|☁️ cloud|🌧️ rain|🌊 wave|🌸 blossom|🌻 sunflower|🌷 tulip|🌴 palm tree|🍀 lucky clover|🍁 leaf|🌵 cactus|🌍 earth|💧 drop',
- 'Animals':'🐶 dog|🐱 cat|🦊 fox|🐻 bear|🐼 panda|🐨 koala|🐯 tiger|🦁 lion|🐸 frog|🐵 monkey|🦄 unicorn|🐝 bee|🦋 butterfly|🐢 turtle|🐙 octopus|🦈 shark|🐬 dolphin|🦜 parrot|🐧 penguin|🐣 chick',
- 'Things':'📱 phone|💻 laptop|📸 camera|🎥 movie camera|🎧 headphones|🎮 game|💡 idea|📌 pin|📍 location|🔔 bell|📢 announce|📣 megaphone|🛍️ shopping|🛒 cart|💰 money bag|💵 cash|💳 card|💎 gem|👑 crown|🕶️ shades|👗 dress|👟 sneaker|💄 lipstick|⏰ alarm|📅 calendar|📦 package|🔑 key|🚀 rocket|✈️ plane|🚗 car',
- 'Signs':'✅ check|❌ no|⚠️ warning|❗ important|❓ question|💯 hundred|🆕 new|🆓 free|🔝 top|🔴 red dot|🟢 green dot|➡️ arrow|⬆️ up|🔄 again|♻️ recycle|💬 chat|💭 thought|🗯️ shout|💥 boom|💫 dizzy|🎯 target|☮️ peace sign'};
-const STUDIO_STICKERS=Object.entries(STUDIO_STICKER_SETS).flatMap(([group,list])=>list.split('|').map(x=>{let k=x.indexOf(' ');return {group,emoji:x.slice(0,k),label:x.slice(k+1)}}));
-const STUDIO_WORD_STICKERS=[['burst','SALE','#ff2d55','#ffffff','Impact'],['burst','NEW','#ffcc00','#222222','Impact'],['seal','50% OFF','#ff3b30','#ffffff','Impact'],['pill','SHOP NOW','#111111','#ffffff','Arial',1],['pill','LINK IN BIO','#9b6cf0','#ffffff','Arial',1],
- ['pill','SWIPE UP ⬆','#00c2a8','#ffffff','Arial',1],['pill','FOLLOW','#e1306c','#ffffff','Arial',1],['pill','SUBSCRIBE','#ff0000','#ffffff','Arial',1],['banner','LIMITED TIME','#ff9500','#ffffff','Impact'],['banner','BEST SELLER','#1c1c1e','#ffd60a','Impact'],
- ['tag','$9.99','#34c759','#ffffff','Arial',1],['tag','FREE','#007aff','#ffffff','Impact'],['speech','OMG!','#ffffff','#111111','Impact',0,1],['shout','WOW!','#ffcc00','#ff2d55','Impact'],['shout','BOOM!','#ff3b30','#ffffff','Impact'],
- ['chat','Thank you!','#ff9ff3','#3b0d2c','Trebuchet MS',1],['thought','Hmm…','#ffffff','#333333','Georgia',0,1],['star','HOT','#ff3b30','#ffffff','Impact'],['pill','● LIVE','#ff3b30','#ffffff','Arial',1],['pill','COMING SOON','#222222','#ffffff','Arial',1],
- ['banner','GIVEAWAY','#af52de','#ffffff','Impact'],['seal','SOLD OUT','#8e8e93','#ffffff','Impact'],['pill','NEW DROP','#000000','#ffffff','Impact'],['heart','LOVE','#ff2d55','#ffffff','Impact'],['burst','YAY!','#34c759','#ffffff','Impact'],
- ['speech','Hi!','#4cd964','#ffffff','Trebuchet MS',1],['pill','TAP HERE 👆','#ffcc00','#111111','Arial',1],['banner','THANK YOU','#ff6b6b','#ffffff','Impact'],['seal','100%','#5856d6','#ffffff','Impact'],['pill','BOOK NOW','#0a84ff','#ffffff','Arial',1]];

@@ -101,7 +101,7 @@ const ABOUT={
  'Audio':'Add a song or recording, or pick from the free music.',
  'Sound FX':'Add a short sound, like a whoosh, pop or cha-ching, where the pink line is.',
  'Text':'Put words on your video. Pick the font, colour and animation.',
- 'Shapes & Stickers':'Add arrows, bubbles, emoji and other stickers on top of your video.',
+ 'Shapes & Stickers':'800 stickers that move: sale tags, follow buttons, emotes, arrows and shapes. Change any word or colour.',
  'Effects':'Add a visual effect over part of your video.',
  'Transitions':'Choose how one clip changes into the next, like a fade or a slide.',
  'Keyframes':'Make something move, grow or turn over time. Set where it starts and where it ends.',

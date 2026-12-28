@@ -39,3 +39,7 @@ No proprietary commercial webfont subscription or remote font CDN is used. These
 ## Nunito (the look of the editor)
 
 - `fonts/nunito.woff2` is the Latin part of Nunito from Google Fonts. Copyright The Nunito Project Authors (https://github.com/googlefonts/nunito), SIL Open Font License 1.1 (https://openfontlicense.org). Used for the editor's own buttons and words, not offered for videos.
+
+## Sticker fonts
+
+- `fonts/stk-*.woff2` are the Latin and extended Latin parts of these Google Fonts, used by the stickers: Lilita One, Bagel Fat One, Anton, Rubik, Bangers, Pacifico, Unbounded, Space Mono, Silkscreen, Shrikhand, Knewave, Climate Crisis, Dela Gothic One, Archivo Black, Caveat Brush, Tilt Neon, DotGothic16 and Chango (SIL Open Font License 1.1), and Permanent Marker (Apache License 2.0). Each licence with its copyright line is in `sticker-fonts/`.
