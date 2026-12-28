@@ -1,5 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
+import { Readable } from "node:stream";
 import { requireCreator } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -15,7 +17,7 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
-  ".webm": "video/webm",
+  ".mp4": "video/mp4",
   ".txt": "text/plain; charset=utf-8",
 };
 
@@ -64,7 +66,7 @@ const FILES = new Set([
   "video-topbar.js",
   "video-layout.js",
   "mediabunny.js",
-  "demo.webm",
+  "demo.mp4",
   "selfie.tflite",
 ]);
 
@@ -104,6 +106,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   const file = resolve(ROOT, ...path);
   if (!file.startsWith(ROOT + sep)) return new Response("Not found", { status: 404 });
   try {
+    // The sample video is streamed: Vercel refuses whole answers over 4.5 MB.
+    if (extname(file) === ".mp4") {
+      const { size } = await stat(file);
+      return new Response(Readable.toWeb(createReadStream(file)) as ReadableStream, {
+        headers: {
+          "content-type": TYPES[".mp4"],
+          "content-length": String(size),
+          "cache-control": "private, max-age=86400",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
     const bytes = await readFile(file);
     const body =
       extname(file) === ".html"
