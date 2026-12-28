@@ -5,7 +5,7 @@
 // shows, under "More" in the Place tab. Loaded after every file that adds something to .strip-options.
 (()=>{
 const picture=t=>t.type==='shape'&&/^(emoji|brand):/.test(t.shape||'');
-const kindOf=t=>t.type==='shape'?(picture(t)?'sticker':'shape'):t.type==='text'?'text':t.type==='effect'?'effect':null;
+const kindOf=t=>t.type==='shape'?((t.shape||'').startsWith('stk:')?(t.st?.length?'stk':'stkPlain'):picture(t)?'sticker':'shape'):t.type==='text'?'text':t.type==='effect'?'effect':null;
 // Effects that use the effect colour, and ones that bring their own colours.
 const USES=new Set(['longShadow','outline','doubleOutline','neon','neonPulse','glow','extrude','highlight','underline','echo','soft']);
 const OWN=new Set(['gold','silver','sunset','ocean','rainbow','fire','ice','neon','neonPulse']);
@@ -18,6 +18,8 @@ const PLACE=size=>[['Where',[['place','Snap to','wide'],['x','Left ↔ right (%)
   ['Layer',[['head']]]];
 const FILL=[['gradTo','Solid or gradient'],['gradTo#','Second colour'],['gradAngle','Gradient direction'],['veGradPreset','Ready-made gradients','wide']];
 const EFFECT=['Special effect',[['textEffect','Effect','wide'],['effectColor','Effect colour']]];
+// The moving stickers (video-stickers.js): with words, and without.
+const STKLOOK=[['Sticker',[['stickerEdge','White edge'],['stickerStill','Keeps moving'],['opacity','How solid','wide'],['catalog','Different sticker','wide'],['stkReset','Start over','wide']]]],STKMOTION=[['How it comes in',[['animation','Extra animation','wide'],['sfx']]],...MOTION.slice(1)];
 const PLANS={
  shape:{words:[['What it says',[['inner','Words in the shape','wide'],['innerColor','Word colour'],['innerSize','Word size (0 = auto)'],['innerFont','Font','wide'],['innerAlign','Line up','wide'],['innerBold','Bold'],['innerItalic','Italic']]]],
   look:[['Shape',[['outline','Style','wide'],['color',t=>t.outline?'Line colour':'Shape colour'],...FILL,['catalog','Different shape','wide']]],
@@ -26,6 +28,8 @@ const PLANS={
    ['+Reshape it yourself',[['points','Move its points'],['drawShape','Draw your own'],['corners','Corners'],['resetShape','Undo reshaping']]]],
   motion:MOTION,place:PLACE([['size','Size']])},
  sticker:{look:[['Sticker',[['catalog','Different sticker','wide'],['logo','Logo'],['stickerEdge','White edge'],['opacity','How solid','wide'],['background','Dark box behind it','wide']]]],motion:MOTION,place:PLACE([['size','Size']])},
+ stk:{words:[['What it says',[['stkWord',null,'wide']]],['Colours',[['stkColour']]]],look:STKLOOK,motion:STKMOTION,place:PLACE([['size','Size']])},
+ stkPlain:{look:[['Colours',[['stkColour']]],...STKLOOK],motion:STKMOTION,place:PLACE([['size','Size']])},
  text:{words:[['What it says',[['text'],['color','Text colour'],['size','Text size'],['font','Font','wide'],['align','Line up','wide'],['bold','Thickness','wide'],['italic','Italic'],['underline','Underline']]],
    ['+Spacing',[['lineH','Between lines','wide'],['letter','Between letters','wide']]],['+Bend the text',[['warp','Bend with a box'],['clearTextWarp','Undo bending'],['drawPath','Write along a line'],['path','Move the line'],['setPathCorners','Line corners'],['clearTextPath','Back to straight']]]],
   look:[['Colour',FILL],EFFECT,['Box behind the text',[['boxColor','Box','wide'],['boxColor#','Box colour'],['boxOpacity','How solid the box is','wide'],['boxPad','Space around the text','wide'],['boxRadius','Round corners','wide'],['boxBorder','Box border','wide'],['boxBorderW','Border thickness'],['boxBorderColor','Border colour'],['background','Dark box behind each line','wide']]],
@@ -35,6 +39,7 @@ const PLANS={
 const idle={
  shape:(k,t)=>k==='effectColor'&&!USES.has(t.textEffect)&&t.animation!=='glowPulse'||k==='shape'||k==='color'&&OWN.has(t.textEffect)||/^gradTo|^gradAngle|^veGrad/.test(k)&&OWN.has(t.textEffect)||/^border/.test(k)&&t.outline&&!t.borderOn||['innerColor','innerSize','innerFont','innerAlign','innerBold','innerItalic'].includes(k)&&!hasWords(t),
  sticker:k=>['color','shape','textEffect','effectColor','outline'].includes(k)||/^grad|^veGrad/.test(k),
+ stk:k=>/^(color|shape|textEffect|effectColor|outline|background)$/.test(k)||/^grad|^veGrad/.test(k),
  text:(k,t)=>k==='effectColor'&&!USES.has(t.textEffect)&&t.animation!=='glowPulse'||k==='color'&&OWN.has(t.textEffect)||/^gradTo|^gradAngle|^veGrad/.test(k)&&OWN.has(t.textEffect)||k==='background'&&!!(t.boxColor||(t.boxBorder&&t.boxBorder!=='none')),
  effect:()=>false};
 const CALLS={changeTrackFont:'font',vePlace:'place',veSetSnap:'snap',veOpenCatalog:'catalog',startShapeEdit:'points',endShapeEdit:'points',startShapeDraw:'drawShape',setShapeCorners:'corners',resetShapePoints:'resetShape',startTextDraw:'drawPath',veRefreshLogo:'logo'};
@@ -43,6 +48,7 @@ function keyOf(label){const x=label.querySelector('input,select,textarea,button'
   if(m)return m[1]+(x.type==='color'&&['gradTo','boxColor'].includes(m[1])?'#':'');
   if(/startTextEdit\('[^']+','(\w+)'/.test(code))return RegExp.$1;if(/endTextModes/.test(code))return /path/i.test(x.textContent+label.textContent)?'path':'warp';
   const f=/^\s*(?:const |if\()?(\w+)\(/.exec(code)?.[1];return CALLS[f]||f||''}
+idle.stkPlain=idle.stk;
 const tabOf={};let openMore=new Set();
 
 // A short choice becomes buttons side by side; the menu it came from stays (hidden) and still does the work.
@@ -52,7 +58,7 @@ function segment(label,key){const s=label.querySelector('select');if(!s)return;c
   for(const o of opts){const b=document.createElement('button');b.type='button';b.textContent=SEG[key]?.[[...s.options].indexOf(o)]||(key==='background'?(o.value==='true'?'On':'Off'):o.text);b.setAttribute('aria-pressed',o.selected);b.onclick=e=>{e.preventDefault();s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}))};box.appendChild(b)}
   s.hidden=true;s.tabIndex=-1;label.appendChild(box)}
 // On or off, said the same way everywhere.
-const ONOFF=new Set(['innerBold','innerItalic','italic','underline','borderOn','stickerEdge','flipH','flipV','snap']);
+const ONOFF=new Set(['innerBold','innerItalic','italic','underline','borderOn','stickerEdge','stickerStill','flipH','flipV','snap']);
 function onOff(label){const b=label.querySelector('button');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';b.classList.add('em-onoff');b.textContent=on?'✓ On':'Off'}
 // Sliders say where they are.
 function readout(label,key){const r=label.querySelector('input[type=range]');if(!r)return;const o=document.createElement('output'),show=()=>o.textContent=key==='strength'?Math.round(r.value*100)+'%':['opacity','boxOpacity'].includes(key)?r.value+'%':r.value;show();r.addEventListener('input',show);label.firstChild.after(o)}

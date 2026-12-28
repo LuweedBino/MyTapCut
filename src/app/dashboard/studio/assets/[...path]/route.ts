@@ -35,6 +35,12 @@ const FILES = new Set([
   "video-camera.js",
   "video-gfx.js",
   "video-gfx-more.js",
+  "video-stickers.js",
+  "sticker-kit.js",
+  "sticker-designs.js",
+  "sticker-list.js",
+  "sticker-shapes.js",
+  "sticker-fonts.css",
   "video-reviews.js",
   "video-broll.js",
   "video-captions.js",
@@ -62,6 +68,9 @@ const FILES = new Set([
   "selfie.tflite",
 ]);
 
+// The stickers' fonts (sticker-fonts.css) are fetched only when a sticker needs one, so the browser keeps them.
+const STICKER_FONT = /^stk-[a-z0-9-]+\.woff2$/;
+
 function allowed(path: string[]) {
   if (path.length === 1) return FILES.has(path[0]);
   return (
@@ -69,6 +78,7 @@ function allowed(path: string[]) {
     path[0] === "fonts" &&
     (/^ts-font-(?:[0-9]|1[0-9]|2[0-5])\.woff$/.test(path[1]) ||
       path[1] === "nunito.woff2" ||
+      STICKER_FONT.test(path[1]) ||
       path[1] === "DejaVu-LICENSE.txt" ||
       path[1] === "LatinModern-LICENSE.txt")
   );
@@ -102,7 +112,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
     return new Response(body, {
       headers: {
         "content-type": TYPES[extname(file)] ?? "application/octet-stream",
-        "cache-control": "private, no-store",
+        "cache-control": path[0] === "fonts" && STICKER_FONT.test(path[1]) ? "private, max-age=2592000" : "private, no-store",
         "x-content-type-options": "nosniff",
         "x-frame-options": "SAMEORIGIN",
       },
