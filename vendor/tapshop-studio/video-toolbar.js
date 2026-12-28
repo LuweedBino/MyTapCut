@@ -27,7 +27,7 @@ html .timebar button.tb-btn:disabled{opacity:.4;cursor:default}html .timebar but
 @media (pointer:coarse){.timebar{scroll-snap-type:x proximity}.tb-sec{scroll-snap-align:start}}`;document.head.appendChild(st);
 
 const SECTIONS=[
- ['add','Add',b=>/^(📹|🎵|🔊|🔤|🔶|🌈)/.test(label(b))||/openVideoDialog|addTrack\(|addGraphicTrack\(/.test(act(b))],
+ ['add','Add',b=>/^(📹|🎵|🔊|🔤|🔶)/.test(label(b))||/openVideoDialog|addTrack\(|addGraphicTrack\(/.test(act(b))],
  ['magic','Magic',b=>!!b.dataset.pro],
  ['create','Create',b=>/Graphics|Review|Captions|Brand|Smart tools/.test(label(b))],
  ['edit','Edit',b=>/Undo|Redo|Split|Duplicate|Delete/.test(label(b))||/moveClip|undo\(|redo\(|splitClip|duplicateClip|removeClip/.test(act(b))],
@@ -102,7 +102,6 @@ const ABOUT={
  'Sound FX':'Add a short sound, like a whoosh, pop or cha-ching, where the pink line is.',
  'Text':'Put words on your video. Pick the font, colour and animation.',
  'Shapes & Stickers':'800 stickers that move: sale tags, follow buttons, emotes, arrows and shapes. Change any word or colour.',
- 'Effects':'Add a visual effect over part of your video.',
  'Transitions':'Choose how one clip changes into the next, like a fade or a slide.',
  'Keyframes':'Make something move, grow or turn over time. Set where it starts and where it ends.',
  'Speed':'Speed a clip up, slow it down, freeze it or play it backwards.',
