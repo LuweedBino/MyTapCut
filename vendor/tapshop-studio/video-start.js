@@ -237,7 +237,6 @@ const TIPS=[
   ['🔤','Text on screen','Add titles and labels with 🔤 Text. Drag them on the preview, pull the corners to resize.'],
   ['🔶','Shapes & stickers','800 that move: sale tags, follow buttons, emotes and arrows. Change any word or colour, and swap all the pink at once.'],
   ['✋','Keep it steady','Lean on something or use both hands. Shaky shots get scrolled past.'],
-  ['🌈','Effects','Vignette, film grain, glow, cinema bars and more, in 🌈 Effects.'],
   ['📹','Picture in picture','Add a video layer on top of your main video, like a reaction bubble. Shrink it and tuck it in a corner.'],
   ['🎯','One video, one idea','Pick one message per video. Save the rest for the next one.'],
   ['📐','Pick the right shape','Choose where you’ll post first (TikTok, Reels, YouTube…) so it’s the right size.'],

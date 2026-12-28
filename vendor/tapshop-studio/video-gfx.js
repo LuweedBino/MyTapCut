@@ -191,8 +191,8 @@ function panel(t){let p=byId(t.gfx),id=t.id,fonts=typeof TEXT_FONTS!=='undefined
   ${p.extra?p.extra(t):''}${pos}<label>Start (s)<input type="number" min="0" step=".1" value="${t.offset}" onchange="editGraphic('${id}','offset',+this.value)"></label><label>Duration (s)<input type="number" min=".1" step=".1" value="${t.length}" onchange="editGraphic('${id}','length',+this.value)"></label></div></div>`}
 const renderBefore=renderGraphicTracks;renderGraphicTracks=function(){renderBefore();for(const t of graphicTracks){if(!isGfx(t))continue;let box=document.querySelector(`#graphicTracks .strip-row[data-trackid="${t.id}"] .strip-options`);if(box)box.innerHTML=panel(t)}};
 
-// ---- "✨ Graphics" button in the timeline bar, next to the effects track.
-let fx=[...document.querySelectorAll('.timebar button')].find(b=>(b.getAttribute('onclick')||'').includes("addGraphicTrack('effect')"));
+// ---- "✨ Graphics" button in the timeline bar, after Shapes & Stickers.
+let fx=[...document.querySelectorAll('.timebar button')].find(b=>(b.getAttribute('onclick')||'').includes("addGraphicTrack('shape')"));
 let btn=document.createElement('button');btn.type='button';btn.textContent='🎬 Graphics';btn.title='Animated graphics: hooks, price tags, link in bio, ratings and more';btn.onclick=()=>openGfx();
 if(fx)fx.after(btn);else document.querySelector('.timebar')?.appendChild(btn);
 })();
