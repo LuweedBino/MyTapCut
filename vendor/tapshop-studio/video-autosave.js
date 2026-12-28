@@ -60,6 +60,10 @@ async function open(id){let rec=await req((await store('projects')).get(id));if(
 // and open a stored one again (true once it's on the timeline).
 window.veSaveVideo=async function(){for(let i=0;saving&&i<400;i++)await new Promise(r=>setTimeout(r,50));if(saving||exporting||empty())return null;lastSig='';await save(true);return lastSig?projId:null};
 window.veOpenSaved=async function(id){if(id!==projId||empty())await open(id);return projId===id&&!empty()};
+// Copies and split pieces of sound effects made before 2026-12-29 were saved with a song's fades and ducking, which kept them quiet.
+function mendSfx(t){if(t.type!=='audio'||t.lane!=='sfx'||t.fadeOut!==1.5||![.3,.5].includes(t.fadeIn))return;
+  const it=window.TapSFX?.list.find(([k,e,n])=>k===t.sfxKey||(t.name||'').startsWith(e+' '+n));if(!it)return;
+  Object.assign(t,{fadeIn:0,fadeOut:0,duck:false,sfxKey:it[0]});for(const k of ['bpm','beatOffset','beatFound'])delete t[k]}
 // Puts a saved project on the timeline. rec.id is the prefix of its media keys in files.
 async function fill(rec,files){let st=rec.state,id=rec.id;
   $('aspect').value=st.aspect||'16:9';setAspect();$('projectName').value=st.name||rec.name;
@@ -69,7 +73,7 @@ async function fill(rec,files){let st=rec.state,id=rec.id;
   for(let s of st.extra||[]){addTrack(s.type);let t=extraTracks.at(-1),f=s.hasFile&&Object.entries(files).find(([k])=>k.startsWith(id+':x:'+s.id+':'))?.[1];
     if(f){targetTrack=t.id;await loadTrackMedia(f)}let {hasFile,...keep}=s;Object.assign(t,keep);
     // Videos saved before fades and ducking existed keep sounding as they did.
-    for(const x of ['fadeIn','fadeOut','duck','duckAmt'])if(!(x in keep))delete t[x]}
+    for(const x of ['fadeIn','fadeOut','duck','duckAmt'])if(!(x in keep))delete t[x];mendSfx(t)}
   history.length=0;try{redoStack.length=0;syncUndoButtons()}catch{}render();renderTracks();renderGraphicTracks();await seekTimeline(0);window.veRecleanSound?.()}
 
 // ---------- Projects in the Media Vault ----------
