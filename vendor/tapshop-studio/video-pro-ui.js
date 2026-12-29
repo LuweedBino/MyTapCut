@@ -106,6 +106,8 @@ Paint & smoke|Smoke & powder|real:smokebomb real:blacksmoke real:powder real:hol
 Paper & fabric|Torn paper|toon:tear toon:ribbons toon:scissors real:tear real:strips real:crumple real:poster art:tearstub
 Paper & fabric|Folded & cut paper|art:papercrane art:popupbook art:papercanyon art:paperfan art:paperweave art:holepunch
 Paper & fabric|Pages & notes|toon:sticky toon:curl toon:washi toon:polaroid toon:envelope toon:planes real:pagecurl real:foldpaper art:scrapspread art:calendar art:flipbook
+Paper & fabric|Stickers, tape & stamps|art:stickerbomb art:vinylpeel art:tapelift art:labelmaker art:stampmarch art:passport art:scratchcard art:postagestamp art:waxseal art:tattoo
+Paper & fabric|Materials & unboxing|fx:filmpeel fx:bubblewrap fx:denimrip fx:zipper fx:knitunravel fx:kineticsand fx:waxmelt fx:pressedpowder fx:featherbrush fx:laseretch
 Paper & fabric|Fabric & curtains|toon:curtain real:curtain real:redsilk real:blacksatin real:goldsatin real:ribbon
 Nature|Fire|toon:fire real:firewall real:burnholes real:burncorner real:lavacrack real:lavaflow real:embers real:heat real:boom real:firering real:jet
 Nature|Water|toon:wave toon:soap real:wave real:splash real:dive real:ripple real:rainglass real:wiper real:bubbles real:steam real:whirl real:falls real:tide
