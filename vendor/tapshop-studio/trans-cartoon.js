@@ -67,7 +67,10 @@ function zig(n,p,wide,tilt=0,jit=.02){const e=[];for(let i=0;i<=n;i++){const y=-
 const LIST=[],BY=new Map(),GROUPS=[];
 const group=(id,name)=>GROUPS.push([id,name]);
 const add=(id,name,dur,cols,draw,o={})=>{const q={id,name,group:GROUPS.at(-1)[0],dur,colors:cols,draw,...o};LIST.push(q);BY.set(id,q)};
-function run(ctx,id,a0,b0,k0,w0,h0,cols,words){const q=BY.get(id);if(!q)return;ctx.save();g=ctx;A=a0;B=b0;k=C(k0);w=w0;h=h0;s=min(w,h);D=hypot(w,h);c=cols?.length?q.colors.map((_,i)=>cols[i%cols.length]):q.colors;t=words??q.text??'';g.beginPath();g.rect(0,0,w,h);g.clip();if(k<=0)a();else if(k>=1)b();else q.draw();ctx.restore()}
+const run=(ctx,id,...v)=>paint(BY.get(id),ctx,...v);
+function paint(q,ctx,a0,b0,k0,w0,h0,cols,words){if(!q)return;ctx.save();g=ctx;A=a0;B=b0;k=C(k0);w=w0;h=h0;s=min(w,h);D=hypot(w,h);c=cols?.length?q.colors.map((_,i)=>cols[i%cols.length]):q.colors;t=words??q.text??'';g.beginPath();g.rect(0,0,w,h);g.clip();if(k<=0)a();else if(k>=1)b();else q.draw({g,A,B,k,w,h,c,t,s,D});ctx.restore()}
+// Another set drawn with the same helpers (trans-art.js): each of its drawings is handed the canvas, clips and sizes.
+const more=(need=[])=>{const l=new Map(),K={LIST:[],F,pic,need,get waiting(){return api.waiting},add(id,name,dur,colors,draw,o={}){const q={id,name,dur,colors,draw,...o};K.LIST.push(q);l.set(id,q)},run:(ctx,id,...v)=>paint(l.get(id),ctx,...v)};return K};
 
 // ================= PAINT & INK =================
 group('paint','Paint & ink');
@@ -239,6 +242,6 @@ add('wand','Magic wand',1.7,['#ffd21a','#ff8fd0','#9b8cff','#ffffff'],()=>{const
 add('warp','Galaxy jump',1.5,['#ffffff','#8fd0ff','#ff8fe0','#b18cff'],()=>{const m=hump(k),p=k<.5?ei(k*2):ei((1-k)*2);I(k<.5?A:B,w/2,h/2,1+p*.6);g.globalAlpha=C(m*2.6-1);bg('#07031a');g.globalAlpha=1;g.globalCompositeOperation='screen';const o=C(m*2);for(const [q,x,y,r] of [['#5b1fd6',.3,.35,.6],['#d6206e',.75,.6,.55],['#1a6be0',.45,.85,.5]]){g.fillStyle=rad(x*w,y*h,r*D,al(q,.8*o*m),al(q,0));g.fillRect(0,0,w,h)}for(let i=0;i<190;i++){const u=rnd(i)*TAU,v=(rnd(i+2)+k*2.3)%1,r0=D*.6*v*v,l=D*(.02+.42*p)*v*(.4+rnd(i+4)),X=cos(u),Y=sin(u);g.strokeStyle=al(pick(i),o*C(v*2));g.lineWidth=s*(.002+.009*v);g.lineCap='round';g.beginPath();g.moveTo(w/2+X*(r0+s*.02),h/2+Y*(r0+s*.02));g.lineTo(w/2+X*(r0+l),h/2+Y*(r0+l));g.stroke()}g.fillStyle=rad(w/2,h/2,D*(.08+.6*C((m-.88)*8.3)),al('#ffffff',C(m*1.6-.6)),al('#ffffff',0));g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'});
 add('butterflies','Butterfly swarm',1.7,['#a163ff','#ff2e86','#22b3ff','#ff8a1a','#ffd21a'],()=>band(74,'u',.32,(i,x,y,z,r)=>{const f=abs(sin(k*46+i*2));P('butterfly',x+sin(k*9+i*1.7)*s*.09,y+cos(k*12+i)*s*.05,z*1.25,sin(k*6+i)*.45,pick(i),.32+.68*f)},.95,.08));
 
-Object.assign(api,{GROUPS,LIST,add,run,RB,F,pic,need:['spray','lipstick','cloud2','popper','plane','rocket','spin_coin','balloon','heart','star3','y_lol','y_love','y_omg','y_star','y_wink','y_cool','y_money','y_plead','y_cry','gift','gem','coin','spark','lolly','cherry','crown','bill','donut','perfume','heel','serum','tee','cart','point','bag','bell','letter','cam','mega','cursor','bolt','flame','eyes','thumb','bomb','clapper','lemon','clover','snow','wand','butterfly']});
+Object.assign(api,{more,H:{TAU,C,L,seg,io,iq,eo,ei,bk,rnd,hump,sh,al,ink,P,a,b,at,I,bg,clip,fill,pol,dot,rr,heart,star,lin,rad,T},GROUPS,LIST,add,run,RB,F,pic,need:['spray','lipstick','cloud2','popper','plane','rocket','spin_coin','balloon','heart','star3','y_lol','y_love','y_omg','y_star','y_wink','y_cool','y_money','y_plead','y_cry','gift','gem','coin','spark','lolly','cherry','crown','bill','donut','perfume','heel','serum','tee','cart','point','bag','bell','letter','cam','mega','cursor','bolt','flame','eyes','thumb','bomb','clapper','lemon','clover','snow','wand','butterfly']});
 window.TG=api;
 })();
