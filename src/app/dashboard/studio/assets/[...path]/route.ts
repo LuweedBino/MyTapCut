@@ -51,6 +51,7 @@ const FILES = new Set([
   "video-frame.js",
   "video-pro.js",
   "trans-cartoon.js",
+  "trans-real.js",
   "video-pro-ui.js",
   "video-editmenu.js",
   "video-undo.js",
