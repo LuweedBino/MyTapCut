@@ -104,6 +104,7 @@ Shapes|Doors & walls|doors blinds toon:shutter real:marbledoors real:vault real:
 Paint & smoke|Paint|toon:roller toon:brush toon:drips toon:splat toon:spray toon:marker toon:lipstick toon:rainbow real:drip real:pour real:marbling
 Paint & smoke|Ink|toon:inkdrop toon:water real:inkbloom real:inkblue real:redink
 Paint & smoke|Print & ink|art:dotportrait art:risoprint art:screenprint art:frontpage art:linocut art:popquad art:letterpress art:blueprint art:banknote art:typewriter
+Paint & smoke|Sketch & art supplies|art:highlighter art:chalkboard art:crayon art:pencilsketch art:eraser art:paintbynumbers art:swatches art:knifedabs art:doodles art:stipple
 Paint & smoke|Smoke & powder|real:smokebomb real:blacksmoke real:powder real:holi real:dustaway
 Paper & fabric|Torn paper|toon:tear toon:ribbons toon:scissors real:tear real:strips real:crumple real:poster art:tearstub
 Paper & fabric|Folded & cut paper|art:papercrane art:popupbook art:papercanyon art:paperfan art:paperweave art:holepunch
@@ -115,6 +116,7 @@ Nature|Fire|toon:fire real:firewall real:burnholes real:burncorner real:lavacrac
 Nature|Water|toon:wave toon:soap real:wave real:splash real:dive real:ripple real:rainglass real:wiper real:bubbles real:steam real:whirl real:falls real:tide
 Nature|Liquids & foam|fx:poolcaustics fx:colddrink fx:puddleflip fx:squeegee fx:ferrofluid fx:quicksilver fx:gelswipe fx:soapfilm fx:honeydrip fx:bathfoam
 Nature|Weather|toon:snow toon:clouds real:clouds real:blizzard real:sandstorm real:dunes real:lightning real:stormsky real:frostferns real:freeze
+Nature|Sky, weather & flame|fx:aurora fx:daynight fx:dandelion fx:cloudshadow fx:startrails fx:torchcut fx:twister fx:murmuration fx:gardenmist fx:candleout
 Nature|Leaves & flowers|toon:leaves toon:petals toon:butterflies real:leaves real:petals
 Nature|Space|toon:rocket toon:warp real:blackhole real:hyperspace real:nebula real:eclipse real:moon real:wormhole
 Light & luxury|Light & glow|flash leak real:lightleak real:flare real:bokeh real:fireworks real:plasma real:godrays real:citylights real:prism
