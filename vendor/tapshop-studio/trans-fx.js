@@ -1257,4 +1257,228 @@ flm('runout','End of Reel',2.6,G(`
   vec3 y=mix(fb,w,ss(.0015,-.0015,d));y+=la*.12*exp(-abs(en)*26.);y+=la*exp(-pow(max(-en,0.)*130.,2.))*.7;float al=ss(.0025,-.0025,en)*(1.-ss(-.002,.002,ou))*(1.-h.x*step(H.y,abs(u.y)));
   c*=1.-.32*exp(-max(max(en,ou),0.)*20.);c=mix(c,y,al);}
  float ex=ss(.2,.4,k)*ss(.72,.55,k);c+=la*.1*ex;c*=1.-.45*in_*ss(1.,.86,k)*ss(-.05,.012,bx(q,H,.09));`));
+// ================= SKY, WEATHER & FLAME =================
+const SK=`/* pinprick stars that twinkle with t. n = how close together */
+float sta(vec2 p,float n,float t){vec2 g=p*n,i=floor(g),r=h22(i+5.);float s=.05+.09*r.x*r.x;return step(.66,h2(i+2.))*ss(s,0.,length(fract(g)-.5-(r-.5)*.7))*(.45+.55*r.y)*(.72+.28*sin(t*14.+r.x*40.));}
+/* a picture at night: dark, blue, the lights kept */
+vec3 ngt(vec3 x){float l=L(x);return mix(vec3(l),x,.42)*vec3(.17,.25,.46)*(.35+.9*l)+vec3(.006,.012,.035);}
+/* a line from a to b: distance, and how far along it */
+vec2 sgm(vec2 p,vec2 a,vec2 b){vec2 e=b-a;float t=sat(dot(p-a,e)/(dot(e,e)+1e-6));return vec2(length(p-a-e*t),t);}
+`,sky=(id,name,dur,src)=>flm(id,name,dur,SK+src);
+
+/* four curtains sink over the frame one after another. Each has a sharp foot, long rays above it, and clip B behind it */
+sky('aurora','Northern Lights',2.9,`
+/* x: light of the curtain, y: height above its foot, z: 1 above the foot */
+vec3 cur(vec2 q,float i,float dn,vec2 H){float s=i*7.3,t=k*2.3;float fo=.2*sin(q.x*2.1+s+t*1.7)+.085*sin(q.x*5.3-t*2.6+s*2.)+.03*sin(q.x*12.+t*5.+s);
+ float y=mix(-H.y*(.62-.2*mod(i,2.)),H.y+.75,dn)+fo-q.y;float u=q.x+.2*sin(q.x*3.1+s+t)+.07*sin(q.y*2.4+s)+.1*y;
+ float ry=.34+.5*N(vec2(u*15.+s,t*1.5))+.55*pow(N(vec2(u*46.,s+t*2.)),2.)+.22*N(vec2(u*130.,s));ry*=.5+.9*N(vec2(q.x*2.2-t*1.2,s+3.));
+ return vec3(ss(-.012,.045,y)*exp(-max(y,0.)*(3.1+.7*mod(i,3.)))*ry,y,ss(-.02,.16,y));}
+`+G(`
+ vec2 H=hs();float dk=eio(rg(0.,.2,k)),li=eio(rg(.74,.98,k)),e=ss(.02,.2,k)*(1.-ss(.76,.95,k)),m=0.;vec3 au=vec3(0);
+ for(int j=0;j<4;j++){float i=float(j);vec3 v=cur(q,i,eio(rg(.2+.075*i,.6+.085*i,k)),H);float h=sat(v.y*1.35+.12*sin(q.x*3.+i));
+  vec3 co=mix(vec3(.05,.95,.33),vec3(.04,.6,.4),ss(.0,.3,h));co=mix(co,vec3(.42,.08,.8),ss(.16,.62,h));co+=vec3(.75,.05,.4)*exp(-abs(v.y)*34.)*.4;au+=co*v.x*(.74-.07*i);m=max(m,v.z*(.42+.21*i)*step(.2+.075*i,k));}
+ m=max(m,ss(.66,.8,k));float sm=lv(.03)*e;vec3 x=a(uv),y=b(uv);vec3 z=mix(x,ngt(x),dk);
+ vec3 yn=mix(ngt(y)*1.25+y*au*1.5,y,li);z=mix(z,yn,m);float up=ss(.35,-.55,q.y/H.y);
+ z+=vec3(.8,.9,1.)*(sta(q+k*.02,15.,k)+.7*sta(q-k*.015+4.,31.,k))*e*up*(1.-.6*sat(L(au)));
+ vec3 pic=mix(x,y,m);z+=au*(.8+.35*L(pic))*e;z+=vec3(.012,.06,.045)*e*(.6+.4*sin(k*11.+q.x*2.));z+=gn()*.035*e;c=z;`));
+
+/* golden hour, pink dusk, night and dawn, each with its own light and the sun really going down */
+sky('daynight','Day to Night',3.1,G(`
+ vec2 H=hs();float go_=ss(0.,.13,k),du=eio(rg(.14,.31,k)),ni=eio(rg(.28,.43,k)),m=eio(rg(.44,.56,k)),dw=rg(.56,.97,k);
+ vec3 x=a(uv),y=b(uv),p=mix(x,y,m);float l=L(p),yy=(q.y/H.y)*.5+.5;
+ vec2 S=vec2(mix(-.42,-.2,rg(0.,.4,k))*H.x*2.,mix(-H.y*.8,H.y*1.25,ei(rg(0.,.4,k)*.62+.38)));float ds=length(q-S);
+ /* gold: low light from the side of the sun, the far side falls into warm shade */
+ vec3 gd=p*mix(vec3(1.35,1.02,.6),vec3(.95,.72,.6),sat(ds*.62));gd=(gd-.5)*1.08+.52;
+ vec3 pk=mix(vec3(l),p,.72)*mix(vec3(.66,.42,.82),vec3(1.25,.62,.52),sat(yy*1.1))+vec3(.16,.045,.11)*(.4+.8*yy);
+ float lm=ss(.6,.95,L(textureLod(A,uv,lv(.012)).rgb)*(1.-m)+L(textureLod(B,uv,lv(.012)).rgb)*m);
+ vec3 nt=ngt(p)*1.25+mix(p,vec3(1.,.72,.36),.6)*lm*.28;
+ c=mix(x,gd,go_);c=mix(c,pk,du);c=mix(c,nt,ni);
+ /* streaks of cloud hurry past, lit by the hour */
+ float cl_=ss(.5,.86,F(vec2(q.x*1.5-k*5.5,q.y*4.6+.5*q.x)+3.))*ss(.95,.1,yy)*go_*(1.-ss(.5,.78,k));vec3 cc=mix(vec3(1.,.8,.5),vec3(1.,.42,.46),du);cc=mix(cc,vec3(.08,.11,.24),ni);c=mix(c,cc,cl_*.5);
+ float su=go_*(1.-ni);c+=vec3(1.,.93,.75)*(.55*ss(.1,.03,ds)+.45*exp(-ds*ds*90.))*su*(1.-.55*cl_)*mix(1.,.7,du)+mix(vec3(1.,.66,.25),vec3(1.,.3,.22),du)*(.62*exp(-ds*3.6)+.22*exp(-ds*1.2))*su;
+ /* night: stars above, and little lamps out of focus below */
+ float en=ni*(1.-ss(.6,.74,k)),up=ss(.72,.1,yy)*(1.-ss(.45,.75,l)*.7);c+=vec3(.82,.9,1.)*(sta(q+k*.05,14.,k)*1.25+.8*sta(q+k*.05+9.,29.,k))*en*up;
+ for(int j=0;j<2;j++){float f=float(j);vec2 g=q*(5.2+3.4*f)+f*3.3,i=floor(g),r=h22(i+f*17.+1.);float r0=.13+.17*r.x,d=length(fract(g)-.5-(r-.5)*.4),on_=step(.62,h2(i+f*9.+4.))*ss(r.y*.09,r.y*.09+.03,k-.33)*ss(.45,.85,yy);
+  vec3 t=mix(vec3(1.,.62,.24),mix(vec3(1.,.86,.6),vec3(.55,.75,1.),step(.8,r.y)),r.x);c+=t*on_*en*(ss(r0,r0*.86,d)*.34+ss(r0*.14,0.,abs(d-r0*.9))*.2);}
+ /* dawn climbs from the horizon */
+ float v=(1.-yy)+.06*sin(q.x*3.+1.)+.03*sin(q.x*7.),fr0=dw*1.75,d1=ss(0.,.42,fr0-v),ed=exp(-pow((fr0-v-.12)*3.4,2.))*ss(0.,.12,dw)*(1.-ss(.75,1.,dw));
+ float wa=1.-ss(.55,1.,dw);vec3 da=mix(y,y*vec3(1.3,.98,.72)+vec3(.09,.035,.01),wa);c=mix(c,da,d1);c+=mix(vec3(1.,.36,.3),vec3(1.,.72,.34),sat(yy+.2))*ed*.46;
+ vec2 e2=q-vec2(H.x*.25,H.y*(1.12-.5*dw));c+=vec3(1.,.7,.34)*exp(-length(e2)*2.1)*.55*ss(0.,.25,dw)*wa;`));
+
+/* the frame comes apart into seeds along a ragged front, each one keeping the colour of the place it left */
+sky('dandelion','Dandelion',2.7,`
+/* one floating seed: x = down of its little parasol, y = stalk and seed. p in units of its size, y down */
+vec2 sed(vec2 p,float w){vec2 o=p-vec2(0.,.2);float r=length(o),an=atan(o.x,-o.y),n=an*5.4+.5,id=floor(n+.0),hr=h1(id+31.),le=.68+.32*hr,x=(fract(n)-.5+(hr-.5)*.5+.12*sin(r*5.+id))/5.4*r;
+ float fa=ss(2.05,1.5,abs(an)),hair=ss(w+.016,0.,abs(x))*ss(le,le*.8,r)*fa,n2=an*8.3,i2=floor(n2),x2=(fract(n2)-.5+(h1(i2+7.)-.5)*.5)/8.3*r;hair=max(hair,.55*ss(w+.012,0.,abs(x2))*ss(.62+.3*h1(i2),.4,r)*fa);
+ float st=ss(w+.014,.0,abs(p.x+.05*sin(p.y*3.)))*step(.2,p.y)*step(p.y,.84),se=ss(1.,.6,length(vec2(p.x*14.,(p.y-.9)*6.5)));
+ return vec2(sat(hair*(.95-.35*r)+.1*fa*ss(1.,.2,r)+.55*exp(-r*r*130.)),sat(st*.75+se));}
+`+G(`
+ vec2 H=hs();float M=H.x+.42,X=mix(-M,M+.1,rg(.03,.7,k)),wv=.3*(F(q*2.1+2.)-.5)*2.+.1*(N(q*13.)-.5)+.07*sin(q.y*3.),v=q.x+wv-X;
+ float war=ss(.02,.3,k)*(1.-ss(.72,.98,k));vec3 x=a(uv),y=b(uv);
+ /* before it leaves, the picture turns to down: tufts with light in them */
+ float nr=ss(.34,.0,v)*ss(0.,.06,k);vec2 g0=q*21.+.9*gN(q*5.);g0.x+=h1(floor(g0.y)+3.)*4.;vec2 gi=floor(g0),gr_=h22(gi+3.);vec2 gf=fract(g0)-.5-(gr_-.5)*.7;float ga=atan(gf.y,gf.x),tu=ss(.52,.05,length(gf))*(.62+.38*sin(ga*13.+gr_.x*9.));
+ vec3 xc=at_(A,q,2.5);vec3 fl=mix(x,xc*(.55+.75*tu)+tu*tu*.3,nr*.8);y=mix(y,y*vec3(1.03,.97,.86)+vec3(.045,.028,.004),war);
+ float go1=h2(gi+9.)*.16;float cut=ss(-.01,.035,v+.1*(N(q*34.)-.5)+(abs(v)<.3?.07*(vor(q*17.).x-.2):0.)-.02);c=mix(y,fl,cut);c+=vec3(1.,.9,.7)*.18*exp(-abs(v+.02)*13.)*ss(.0,.08,k)*(1.-ss(.66,.74,k));
+ /* a low sun behind it all */
+ vec2 S=vec2(H.x*.8,-H.y*.72);c+=vec3(1.,.82,.5)*exp(-length(q-S)*1.7)*.2*war;
+ /* seeds: small and many far away, a few big soft ones close by */
+ for(int j=0;j<5;j++){float f=float(j),n=j==0?17.:j==1?11.:j==2?7.:j==3?4.2:1.7;float sp=(.62+.24*f),T=k*1.5;vec2 dr=vec2(sp*T,-.2*T*(1.+.25*f)+.035*sin(k*7.+f*2.+q.x*2.));vec2 g=(q-dr)*n+f*5.7;float rw=floor(g.y),of=h1(rw+f*7.)*3.+.35*sin(k*5.+rw*2.);g.x+=of;vec2 i=floor(g),r=h22(i+f*23.),r2=h22(i+f*11.+50.);
+  if(r2.y<(j==4?.72:j==3?.5:.12))continue;vec2 o=(i+.5-vec2(of,0.)-f*5.7+(r-.5)*.26)/n+dr;/* where its middle is now */
+  float back=X-o.x-.3*(N(o*2.1+2.)-.5)*1.4;/* how far the front has gone past it */ float lf=ss(-.05,.1,back)*ss(1.5+.25*f,.5,back)*ss(0.,.05,k);if(lf<=0.)continue;
+  float sz=(.19+.13*r.x)*mix(.5,1.,ss(0.,.25,back));vec2 p=rot(.45*sin(k*6.+r.y*6.28)+(r2.x-.35)*2.2)*(fract(g)-.5-(r-.5)*.26)/sz;p.x/=.62+.38*r2.y;if(dot(p,p)>1.35)continue;
+  float bz=j==4?.14:.012+.011*n*.12;vec2 s=sed(p,bz);vec3 tc=at_(A,o-vec2(max(back,0.)*.8,0.),3.);vec3 dn=mix(tc,vec3(1.,.985,.94),.62)*1.12+vec3(.1,.07,.02);float al_=(j==4?.5:.92)*lf;
+  c=mix(c,tc*.7*vec3(1.,.82,.62),s.y*al_*.7);c=mix(c,dn,s.x*al_);c+=vec3(1.,.85,.55)*.1*exp(-dot(p,p)*2.4)*al_;}`));
+
+/* one long bank of cloud, seen only by its shadow. It moves as a whole, and the change hides where it is darkest */
+sky('cloudshadow','Cloud Shadows',2.4,G(`
+ vec2 H=hs(),D=normalize(vec2(1.,.38));float M=dot(H,D)+.62,X=mix(-M,M+.25,k*.55+eio(k)*.45);vec2 w=q-D*X;
+ #define CLD(p) (dot(p,D)+.5*(F((p)*1.25+7.)-.5)*2.+.05*(N((p)*7.)-.5))
+ float v=CLD(w),e=ss(0.,.07,k)*ss(1.,.93,k);/* v>0 in front: still clip A */
+ float bank=ss(-.3,-.08,v)*ss(.5,.16,v);vec2 w2=q-D*(X*1.0);float c2=ss(.4,.66,F(w2*1.5+21.))*ss(.45,.65,v),c3=ss(.52,.74,F(w2*1.4+43.))*ss(-.35,-.6,v)*.8;
+ float S=max(bank,max(c2,c3)*.72)*e;float m=1.-ss(-.03,.13,v);vec3 x=a(uv),y=b(uv),p=mix(x,y,m);
+ vec3 cool=mix(vec3(L(p)),p,.68)*vec3(.42,.49,.6)+vec3(.0,.004,.014);
+ float su=(1.-S)*e,wm=ss(-1.4,-.15,v)*m;vec3 sun=p*(1.+vec3(.1,.04,-.07)*(.45+1.*wm))+vec3(.035,.02,.0)*wm;sun=mix(sun,rich(sun,1.12),wm*.6);
+ vec3 z=mix(p,mix(cool,sun,1.-S),e);
+ /* light that comes over the edge, and beams slanting down through the gap */
+ float ed=exp(-pow((v+.2)*7.,2.))*e;z+=vec3(1.,.82,.48)*(.12*ed*(.4+.9*(1.-L(p))));vec2 b0=rot(-.5)*q;float be=pow(N(vec2(b0.x*4.6-k*2.,1.)),2.)*.7+.3*N(vec2(b0.x*13.-k*3.,4.));
+ z+=vec3(1.,.88,.62)*be*.2*ss(-.85,-.22,v)*ss(-.08,-.26,v)*e*ss(1.1,-.4,q.y/H.y);z+=vec3(1.,.95,.8)*mote(q,k*3.)*.12*wm*su;
+ c=z;`));
+
+/* every ring of sky holds a few stars. Each is a point of the picture that is drawn out along its circle */
+sky('startrails','Star Trails',2.9,G(`
+ vec2 H=hs(),C0=vec2(-.06,-.1)*H*2.;float in_=eio(rg(0.,.18,k)),ou=eio(rg(.78,.99,k)),e=in_*(1.-ou),gr0=eio(rg(.06,.5,k)),sh_=eio(rg(.56,.93,k)),A0=2.05*gr0,Z0=2.05*sh_,m=eio(rg(.46,.72,k));
+ vec2 d=q-C0;float r=length(d),an=atan(d.y,d.x);
+ /* the picture itself, dim, turning with the sky */
+ vec3 x=vec3(0);float lm=lv(.03)*e;for(int i=0;i<8;i++){float t=(float(i)/7.-.5)*.2*e;vec2 p=C0+rot(t)*d;x+=mix(at_(A,p,lm),at_(B,p,lm),m);}x/=8.;vec3 z=mix(x,x*vec3(.2,.27,.44)*(.5+.6*L(x))+vec3(.008,.014,.04),e);
+ vec3 T=vec3(0);
+ for(int j=0;j<3;j++){float f=float(j),n=j==0?30.:j==1?52.:84.,i0=floor(r*n+f*.37),fr0=fract(r*n+f*.37);
+  for(int s=0;s<2;s++){float g=float(s),id=i0*3.+g+f*211.,rr0=h1(id+1.),a0=rr0*6.2832,pos=.5+(h1(id+5.)-.5)*.5;float R0=(i0+pos-f*.37)/n,wd=(.17+.2*h1(id+7.))*(j==0?.62:.8);if(abs(fr0-pos)>wd)continue;
+   float hd=a0+A0*(.8+.4*h1(id+9.)),tl=a0+Z0*(.8+.4*h1(id+9.))-.0;float u=mod(an-tl,6.2832),ln=max(hd-tl,0.)+.012/max(R0,.05);if(u>ln+.02)continue;
+   vec3 ca=at_(A,C0+R0*vec2(cos(a0),sin(a0)),1.),cb=at_(B,C0+R0*vec2(cos(hd),sin(hd)),1.);float br=mix(ss(.3,.95,L(ca)),ss(.3,.95,L(cb)),m);vec3 co=mix(ca,cb,m);co=mix(rich(co,1.7),mix(vec3(1.,.86,.66),vec3(.66,.82,1.),h1(id+3.)),.38);
+   float af=ss(ln,ln-.012/max(R0,.08),u)*ss(0.,.05+.12*gr0,u+.02);float hot=exp(-abs(u-ln)*max(R0,.1)*60.);
+   T+=co*(.12+1.25*br*(.5+h1(id+4.)))*ss(wd,wd*.25,abs(fr0-pos))*af*(1.+1.1*hot)*(j==2?.75:1.);}}
+ z+=T*e*1.1;float ps=length(d);z+=vec3(.9,.95,1.)*(exp(-ps*ps*9000.)+.25*exp(-ps*70.))*e;z*=1.-.3*e*ss(.5,1.2,length(q/H)*.8);z+=gn()*.035*e;c=z;`));
+
+/* the torch runs once round a rounded box. Every spark is a small throw worked out from the moment it left */
+sky('torchcut','Torch Cut',3.,`
+/* the box, half h big, walked round from its top left corner. s = 0..1 */
+vec2 wlk(float s,vec2 h){float P=2.*(h.x+h.y)*2.,t=fract(s)*P;if(t<2.*h.x)return vec2(-h.x+t,-h.y);t-=2.*h.x;if(t<2.*h.y)return vec2(h.x,-h.y+t);t-=2.*h.y;if(t<2.*h.x)return vec2(h.x-t,h.y);t-=2.*h.x;return vec2(-h.x,h.y-t);}
+float arc(vec2 p,vec2 h){float P=4.*(h.x+h.y);vec2 g=h-abs(p);if(g.y<g.x){return (p.y<0.?clamp(p.x,-h.x,h.x)+h.x:2.*h.x+2.*h.y+h.x-clamp(p.x,-h.x,h.x))/P;}return (p.x>0.?2.*h.x+clamp(p.y,-h.y,h.y)+h.y:4.*h.x+2.*h.y+h.y-clamp(p.y,-h.y,h.y))/P;}
+vec3 hot(float t){return vec3(1.7,.0,.0)*ss(0.,.3,t)+vec3(.0,.75,.0)*ss(.25,.75,t)+vec3(.3,.9,1.3)*ss(.7,1.,t);}
+`+G(`
+ vec2 H=hs(),h=H-vec2(.1);float in_=eio(rg(0.,.13,k)),K0=.13,K1=.62,cu=rg(K0,K1,k),S=cu*.45+eio(cu)*.55,fa=rg(.645,.88,k),th=1.5*fa*fa*(.75+.25*fa),zo=eio(rg(.8,.985,k)),Z=mix(1.,1.32,zo);
+ float jo=exp(-max(k-.645,0.)*40.)*step(.645,k)*.006*sin(k*600.);vec2 p0=q/Z+vec2(0.,jo);float d0=bx(p0,h,.03);
+ /* the loose plate leans away from us, hinged on its lower edge */
+ vec2 p=p0;float tl=0.;bool pl=true;vec3 y=at_(B,q,0.);if(fa>0.&&d0<0.){float u=h.y-p0.y,dn=cos(th)+(p0.y+.25)*sin(th)/1.5;tl=u/max(dn,.02);p=vec2(p0.x*(1.+tl*sin(th)/1.5),h.y-tl);p.y-=ei(rg(.8,.9,k))*2.;pl=dn>.02&&bx(p,h,.03)<0.;}
+ if(pl||d0>=0.){vec2 u=(d0>=0.)?p0:p;vec3 x=at_(A,u,0.);float l=L(x),lx=L(at_(A,u+vec2(.004,.005),1.))-L(at_(A,u-vec2(.004,.005),1.));
+  float br=N(vec2(u.x*5.,u.y*230.))*.6+N(vec2(u.x*17.,u.y*90.))*.4,ru=ss(.5,.8,F(u*3.1+5.));vec3 st=mtl(u.x*.8+u.y*.35-.25*sin(k*3.)+th*.8)*vec3(.17,.185,.21)*(.55+.75*br);st*=.6+.85*l;st+=lx*vec3(.5,.55,.62)*.9;st=mix(st,st*vec3(1.1,.72,.5)+vec3(.02,.006,0.),ru*.6);
+  x=mix(x,st,in_);
+  /* how long ago the torch was here */
+  float s=arc(u,h),db=abs(bx(u,h,.03)),ag=(S-s)*1.6,cut=step(0.,ag)*step(K0,k),co=exp(-max(ag,0.)*3.2)*(1.-ss(.66,.86,k)*.8);
+  float wo=.0035*(N(u*46.)-.5)*2.,gap=ss(.0085,.0055,db+wo);x+=hot(sat(co*1.05))*cut*(exp(-db*46.)*.55+exp(-db*150.)*.6);x=mix(x,x*vec3(.4,.42,.6),cut*exp(-pow((db-.034)*48.,2.))*.6);
+  x=mix(x,mix(vec3(.012),hot(co),.35+.65*co),gap*cut);x+=vec3(1.,.4,.1)*cut*ss(.007,.002,abs(db-.011+wo))*(.25+.8*co);
+  /* the light of the arc on the metal */
+  if(k>K0-.02&&k<K1+.02){vec2 to=u-wlk(S,h);float r=length(to);x+=(vec3(.6,.78,1.)*.55/(1.+90.*r*r)+vec3(1.,.55,.2)*.2*exp(-r*3.4))*(.5+br)*(.85+.15*sin(k*420.));}
+  x*=1.-.55*sat(th*.8)*step(d0,0.);x*=mix(1.,1.-.4*ss(.4,1.1,length(q/H)*.75),in_);if(d0>=0.){float rm=ss(.0,.012,d0)*1.;x=mix(x*.4+hot(.45*(1.-ss(.62,.9,k)))*.8,x,mix(1.,rm,ss(.64,.68,k)));}c=x;}
+ else{float sd=exp(d0*9.)*(1.-zo);c=y*(1.-.6*sd)*mix(.62,1.,ss(.66,.86,k));c+=vec3(1.,.36,.08)*.5*exp(d0*22.)*(1.-ss(.66,.9,k));}
+ /* sparks: each leaves the torch, falls, bounces once on the lower edge and dies */
+ vec3 sp=vec3(0);float NW=.36;for(int i=0;i<36;i++){if(k<K0||k>K1+.14)break;float f=floor(k*340.)-float(i),tb=f/340.,t=(k-tb)/(.05+.09*h1(f+21.));if(tb<K0||tb>K1)continue;if(t<0.||t>1.)continue;float cb=rg(K0,K1,tb),sb=cb*.45+eio(cb)*.55;vec2 o=wlk(sb,h);float an=-1.57+(h1(f+3.)-.5)*3.6,sp0=.35+1.2*h1(f+7.);vec2 V=vec2(cos(an),sin(an)*.9)*sp0;float t2=max(t-.09,0.);
+  vec2 P1=o+V*t*NW+vec2(0.,.5*t*t),P0=o+V*t2*NW+vec2(0.,.5*t2*t2);float fl=H.y-.02;if(P1.y>fl)P1.y=fl-(P1.y-fl)*.4;if(P0.y>fl)P0.y=fl-(P0.y-fl)*.4;if(abs(q.x-P1.x)+abs(q.y-P1.y)>.3)continue;vec2 g=sgm(q,P0,P1);if(g.x>.09)continue;float w=.003+.0035*h1(f+9.);
+  sp+=mix(vec3(1.,.42,.08),vec3(1.,.92,.7),(1.-t)*g.y)*(ss(w,w*.2,g.x)*2.2+.0016/(g.x*g.x*30.+.0016)*.3)*(1.-t*t)*g.y*(.55+.45*sin(t*70.+f*3.));}
+ c+=sp;
+ if(k>K0-.01&&k<K1+.015){vec2 to=p0-wlk(S,h);float r=length(to),fl=.86+.14*sin(k*520.)+.1*sin(k*911.),an=atan(to.y,to.x);c+=(vec3(1.,.97,.9)*exp(-r*r*2600.)*2.+vec3(.55,.75,1.)*exp(-r*17.)*.9+vec3(1.,.55,.2)*exp(-r*5.5)*.28+vec3(.8,.9,1.)*pow(abs(cos(an*3.+k*60.)),60.)*exp(-r*12.)*.6)*fl*ss(K0-.01,K0+.01,k)*ss(K1+.015,K1,k);}
+`));
+
+/* the frame is wound onto a turning column: what is near it is pulled thin, what is far is still flat */
+sky('twister','Twister',2.6,`float ax(float y,float t,float H){float v=(y/H)*.5+.5;return .1*sin(v*3.1-t*9.)*(1.-v*.2)+.035*sin(v*8.-t*17.);}
+`+G(`
+ vec2 H=hs();float pu_=eio(rg(.02,.55,k)),ex=rg(.6,.97,k),X=mix(0.,H.x+.75,ex*ex*(1.6-.6*ex))-.05*sin(ex*6.28),v=(q.y/H.y)*.5+.5;
+ float gw=eio(rg(.06,.34,k)),w=mix(.34,.055,pow(sat(v),.62))*(1.+.14*sin(v*17.-k*46.)+.1*(N(vec2(v*8.-k*12.,2.))-.5))*mix(.25,1.,gw);w*=mix(.75,1.15,ss(.5,1.,H.x));
+ float dx=q.x-X-ax(q.y,k,H.y)*gw,s=clamp(dx/.3,-1.,1.),r=abs(dx);
+ /* how much of clip A is still lying flat around the column */
+ float Ra=mix(H.x*1.5+.3,.0,pu_)+.2*(1.-pu_)*pu_*4.*(F(vec2(q.y*2.6+s*3.,k*3.))-.5)*2.+.1*pu_*(N(vec2(q.y*14.,k*9.+s))-.5)*4.*(1.-pu_);
+ vec3 y=b(uv);float dus=sin(PI*sat(k*1.02)),near=exp(-max(r-w,0.)*3.2)*gw*(1.-ss(.9,1.,k));
+ y=mix(y,vec3(L(y))*vec3(.62,.55,.47)+vec3(.05,.04,.03),.55*dus*(1.-ss(.6,.9,k))+.3*near);
+ float tu=(1.-ss(w,w+.9,r))*pu_*2.6;vec2 qa=vec2(dx*(H.x*1.5+.3)/max(Ra+.05,.12)*(1.)+ax(q.y,k,H.y),q.y+s*tu*.22-tu*.12);qa=mix(q,qa,ss(0.,.12,pu_))+vec2(0.,.02*sin(q.x*9.+k*20.)*pu_);
+ float stv=pu_*.09;vec3 x=vec3(0);if(Ra-r>-.01)for(int i=0;i<6;i++){float o=(float(i)/5.-.5);x+=at_(A,qa+vec2(o*stv*(1.+3.*pu_),o*stv*.6*s),pu_*1.6);}x/=6.;x*=1.-.35*pu_*exp(-r*3.);
+ float inA=ss(.0,.05,Ra-r);c=mix(y,x,inA);c*=1.-.4*exp(-abs(Ra-r)*20.)*pu_*(1.-inA)*(1.-ss(.5,.58,k));
+ /* streams of dust racing round it */
+ float ss_=F(vec2(q.x*2.2+q.y*.8,q.y*7.-k*4.)+vec2(k*13.*-s,0.));c=mix(c,vec3(.55,.47,.39),ss(.52,.85,ss_)*.55*(gw*exp(-r*1.5))*ss(1.,.86,k));
+ /* the column: colours of clip A smeared round it, lit from the left */
+ if(r<w*1.25+.03){float u=clamp(dx/w,-1.,1.),th=asin(u*.98),spn=th/3.1416+v*1.5-k*7.5,ro=N(vec2(spn*3.,v*30.-spn*9.))*.6+N(vec2(spn*11.,v*76.-spn*20.))*.4;vec3 fu=at_(A,vec2((abs(fract(spn*.5)*2.-1.)-.5)*H.x*1.7,q.y+.12*sin(spn*6.)),4.);fu=mix(vec3(L(fu)),fu,.95)*1.05;
+ fu=mix(fu,vec3(.5,.43,.36),.32);fu*=(.5+.85*ro)*(.34+.95*pow(sat(cos(th+.55)),1.3));fu+=vec3(.9,.8,.65)*.16*exp(-pow((u+.55)*5.,2.));float ed_=w*(1.+.16*(N(vec2(v*32.-k*34.,s))-.5));c=mix(c,fu,ss(ed_+.012,ed_-.03,r)*gw);}
+ /* cloud above it, dust cloud at its foot */
+ if(v<.46){float to_=F(vec2(dx*2.6-k*9.,q.y*3.)+5.);c=mix(c,vec3(.36,.33,.32)*(.55+.9*to_),ss(.0,.34,(1.-v*3.2)*.62+to_*.5-r*.62-.2)*gw*.92);}
+ if(v>.58){float fo=F(vec2(dx*3.4+s*-k*10.,q.y*4.)+1.);c=mix(c,vec3(.58,.49,.4)*(.5+.95*fo),ss(.0,.35,(v-.8)*2.6+fo*.62-r*1.15-.12)*gw*.95);}
+ /* bits flying round */
+ for(int i=0;i<14;i++){float f=float(i),vh=fract(h1(f)+k*(.5+.4*h1(f+2.))*-1.),an=h1(f+5.)*6.28+k*(17.+9.*h1(f+8.)),yy=(vh*2.-1.)*H.y,R0=mix(.36,.13,vh)*(1.1+.9*h1(f+3.));vec2 P=vec2(X+ax(yy,k,H.y)+sin(an)*R0,yy+cos(an)*R0*.22);if(cos(an)<-.1&&abs(sin(an)*R0)<mix(.3,.06,vh))continue;if(abs(q.x-P.x)+abs(q.y-P.y)>.08)continue;vec2 z=rot(an*2.3+f)*(q-P);float sz=(.006+.013*h1(f+6.))*(1.25+.5*cos(an));c=mix(c,at_(A,vec2(h1(f+4.)-.5,h1(f+7.)-.5)*H*1.7,3.)*(.5+.4*cos(an)),ss(.002,-.002,bx(z,vec2(sz,sz*(.35+.6*abs(cos(an*3.)))),.001))*gw*ss(.98,.9,k));}
+`));
+
+/* birds are drawn on moving grids, and one soft cloud says where they are and how close together */
+sky('murmuration','Bird Swarm',3.,`
+/* one bird from the side or above: two bent wings and a small body. f = wing beat */
+float brd(vec2 p,float f,float w){p.x=abs(p.x);float y=p.y+.42*p.x-(.62+.3*f)*p.x*p.x*1.5;float wi=.17*(1.-p.x*.92);return max(ss(wi+w,wi-w,abs(y-.04))*step(p.x,1.),ss(1.+w*6.,1.-w*6.,length(p*vec2(6.,2.6))));}
+`+G(`
+ vec2 H=hs();float ti=eio(rg(0.,.2,k))*(1.-eio(rg(.74,.97,k))),t=k*2.6,m=ss(.48,.56,k);
+ /* the flock as one body: it pours in from the left, folds, and parts in the middle */
+ vec2 w=q+.34*vec2(sin(q.y*2.3+t*2.4)+.5*sin(q.y*4.7-t*3.1),sin(q.x*2.6-t*2.7)*.9);float fo=F(w*1.15+vec2(-t*.75,t*.25));
+ float bd=.32*sin(w.y*2.6+t*2.)+.2*sin(w.x*3.4-t*2.5);float inn=mix(H.x+1.05,-H.x-.95,eo(rg(.03,.47,k))),cov=sat((-(inn)+0.*q.x+(H.x-(q.x+H.x))*1.)*1.+0.);
+ float fr0=mix(-H.x-.75,H.x+.85,rg(.02,.46,k)),D1=(fr0-q.x+bd*.9+(fo-.5)*1.5);
+ float th=eio(rg(.24,.5,k));float dn=ss(-.05,.75,D1)*mix(ss(.34,.62,fo+.1*sin(w.x*5.)),1.,th);
+ float op=eio(rg(.56,.97,k)),x0=q.x+.24*sin(q.y*2.2+1.+t)+.12*sin(q.y*5.-t),D2=abs(x0)-(H.x+.55)*op*1.05+(fo-.5)*.65;dn*=mix(1.,ss(-.06,.4,D2),ss(.55,.6,k));
+ vec3 x=a(uv),y=b(uv),p=mix(x,y,m);float yy=q.y/H.y*.5+.5;vec3 sk_=mix(vec3(.72,.79,.88),vec3(1.,.86,.72),yy)*(1.02-.1*length(q));vec3 z=mix(p,mix(vec3(L(p)),p,.55)*.42+sk_*.56,ti*.85);
+ /* smoke of far away birds behind the ones we can tell apart */
+ float far=ss(.42,1.,dn);vec3 ink_=vec3(.055,.06,.085);vec3 mu=mix(ink_,sk_*vec3(.5,.52,.58),.2+.55*ss(.35,.75,F(w*3.1+vec2(-t*1.6,t*.5))));z=mix(z,mu,far*far*.93);z=mix(z,ink_,dn*.12);
+ for(int j=0;j<4;j++){float f=float(j),n=j==0?44.:j==1?29.:j==2?18.:9.5;vec2 mv=vec2(t*(.42+.16*f),-t*.1*(1.+f*.3)),b0=q-mv+.05*vec2(sin(q.y*4.+t*4.+f),sin(q.x*5.-t*5.+f*2.));vec2 g=b0*n+f*9.1,i=floor(g),r=h22(i+f*31.);
+  float loc=dn;if(r.x>loc*1.25-(j==3?.55:.02))continue;float sz=(.36+.16*r.y)*mix(.7,1.,loc);vec2 u=fract(g)-.5-(r-.5)*.24;u=rot(-.35+.5*sin(q.y*2.+t*2.)+.5*(r.y-.5))*u/sz;float fl=sin(k*95.+r.x*40.+r.y*9.);
+  float s=brd(u,fl,.045+.0035*n*(j==0?.9:.6)+(j==3?.05:0.));z=mix(z,j==3?ink_*.8:mix(ink_,sk_*.4,(3.-f)*.12),s*(j==3?.94:.95));}
+ c=z;`));
+
+/* fine spray with the sun behind us, so there is a bow in it: red outside, violet inside, a faint one turned over further out */
+sky('gardenmist','Garden Mist',2.5,`vec3 bow(float t){vec3 z=vec3(t)-vec3(.8,.52,.2);z/=vec3(.25,.25,.23);vec3 s=exp(-z*z*1.15)*.95;s.r+=.32*exp(-pow((t-.05)*9.,2.));return s*ss(-.12,.06,t)*ss(1.12,.92,t);}
+`+G(`
+ vec2 H=hs();float M=H.x+.7,X=mix(-M,M+.35,eo(rg(0.,.5,k))*.6+rg(0.,.5,k)*.4),fall=eio(rg(.52,.97,k));
+ float n1=F(q*vec2(1.6,2.1)+vec2(-k*4.2,k*1.1)),n2=F(q*vec2(3.6,4.6)+vec2(-k*7.,k*3.)+9.),v=X-q.x+(n1-.5)*1.1;
+ float de=ss(-.05,.85,v)*(.35+.95*n1)*(.72+.5*n2);/* it sinks from the top down */ float top=q.y/H.y+1.05+(n1-.5)*1.2-fall*3.;de*=1.-ss(-.35,.5,-top)*ss(.5,.56,k);
+ float co=rg(.2,.5,k),r=length(q*vec2(.9,.72)),wh=ss(.0,1.,co*1.75-r*1.1+(n1-.5)*.7)*ss(.99,.0,fall*.0)*(1.-ss(-.3,.6,-top)*ss(.5,.56,k));
+ float m=ss(.42,.56,k),e=ss(0.,.08,k)*ss(1.,.92,k);vec3 x=a(uv),y=b(uv);vec2 rf=gN(q*9.+vec2(-k*20.,k*9.))*.004*de*e;x=at_(A,q+rf,0.);y=at_(B,q+rf,0.);
+ float sl=q.x*-.4+q.y*.9;vec3 su=mix(vec3(1.,.985,.94),vec3(1.,.93,.78),ss(-.8,.9,sl));vec3 warm=mix(vec3(1.),vec3(1.1,1.02,.86),e);vec3 p=mix(x,y,m)*warm+vec3(.05,.032,.0)*e;
+ float mi=sat(de*.4+wh*.92)*e;vec3 ms=su*(.82+.24*n2)*(1.-.09*ss(.2,1.,r));mi=mi*(1.-.12*n2);c=mix(p,ms,mi);
+ /* shafts of light through the spray */
+ vec2 b0=rot(.62)*q;float be=N(vec2(b0.x*5.,k*2.))*.6+N(vec2(b0.x*14.,3.+k*2.))*.4;c+=vec3(1.,.9,.66)*ss(.45,.95,be)*.2*sat(de*1.2)*(1.-mi)*e;
+ /* the bow */
+ vec2 bc=vec2(H.x*.12,H.y*.62+.32);float rb=length(q-bc),R1=min(H.x*1.05,.86)+.2,wd=.135,t=(rb-R1)/wd+.5,t2=.5-(rb-R1-.27)/(wd*1.5);float am=e*ss(.1,.75,de+.4*wh)*ss(.12,.34,k)*(1.-ss(.72,.95,k))*ss(.55,-.12,q.y-bc.y)*(.7+.5*n1);
+ vec3 bw=bow(t);c=mix(c,c*(.55+.5*L(c))*.94,am*.42*sat(max(bw.r,max(bw.g,bw.b))*1.3));c*=1.-am*.3*sat(max(bw.r,max(bw.g,bw.b)));c+=bw*am*.5+bow(t2)*am*.07;c+=vec3(1.,.97,.9)*.075*am*ss(R1-wd*.4,R1-wd*1.4,rb);
+ /* drops: each one a spark when the sun catches it */
+ for(int j=0;j<4;j++){float f=float(j),n=9.+f*8.5;vec2 g=rot(.12)*q*n*vec2(1.,.72);g+=vec2(-k*(15.-f*1.5)*(1.+f*.25),-k*k*(13.+3.*f)+f*4.);vec2 i=floor(g),r2=h22(i+f*19.),z=fract(g)-.5-(r2-.5)*.6;z.y*=.72;float s=.045+.06*r2.x*r2.x+.02*(3.-f)*r2.y,d=length(z),tw=.5+.5*sin(k*(50.+40.*r2.y)+r2.x*50.);float on_=step(.42,h2(i+f*7.))*sat(de*1.35)*e;
+  c+=(vec3(1.,.97,.88)*ss(s,s*.35,d)*(.35+.9*tw*tw)+vec3(1.,.9,.65)*exp(-d*d*(150.+60.*f))*.26*tw)*on_*(1.-.55*wh);c+=pal(r2.x+.1)*ss(s*1.5,s,d)*ss(s*.7,s*1.1,d)*.22*on_;}
+`));
+
+/* one candle: its light is the only light there is, so when it goes everything goes */
+sky('candleout','Candle Blown Out',3.1,`
+/* the flame around the top of its wick, p.y down, z = how tall, le = how far it leans */
+vec4 fla(vec2 p,float z,float le,float t){float y=-p.y/z;float x=p.x-le*y*y*z-.006*sin(y*5.-t*31.)*y;x/=z;float w=.2*pow(sat(y+.06),.5)*pow(sat(1.-y),.82)*1.55;float d=abs(x)-w,in0=step(-.06,y)*step(y,1.);
+ float co=ss(.03,-.07,d)*in0;vec3 q3=mix(vec3(1.,.52,.12),vec3(1.,.93,.68),ss(.0,-.13,d));q3=mix(q3,vec3(.95,.45,.14)*.75,exp(-pow((y-.1)*8.,2.)-x*x*230.)*.75);q3=mix(q3,vec3(.2,.38,1.),ss(.14,-.03,y)*.8);return vec4(q3,co);}
+`+G(`
+ vec2 H=hs();float in_=eio(rg(0.,.15,k)),ou=eio(rg(.82,.98,k)),e=in_*(1.-ou),OFF=.4,ON=.63;float fk=.9+.05*sin(k*71.)+.04*sin(k*127.+2.)+.03*sin(k*211.);
+ float cy=H.y*.36+(1.-in_)*.4+ou*.75;vec2 W=vec2(0.,cy);/* top of the wick */
+ float bl_=ss(OFF-.07,OFF,k),die=1.-ss(OFF-.012,OFF+.012,k),re=k>ON?spr(rg(ON,ON+.17,k)):0.,z=(.235*(1.-.5*bl_)*die+.235*re)*(.94+.06*fk),le=bl_*die*1.5+.07*sin(k*23.)*(1.-bl_)+.12*exp(-max(k-ON,0.)*30.)*sin(k*90.);
+ vec2 Lp=W-vec2(-le*z*.5,z*.45);float r=length((q-Lp)*vec2(1.,.9));
+ /* the pool of light: closes in, goes out, opens again */
+ float R0=k<OFF+.02?mix(2.7,.47,eio(rg(.05,.33,k))):mix(.1,3.4,ei(rg(ON,.94,k))*.75+rg(ON,.94,k)*.25),po=exp(-pow(r/R0,1.7))*(k<.5?die:sat(re*1.2))*fk*(1.-.42*bl_);
+ vec3 p=k<.5?a(uv):b(uv);float l=L(p);vec3 dk=ngt(p)*.3,wm=mix(p,mix(vec3(l),p,.72),.6)*vec3(1.42,.88,.46);float bri=mix(1.,1.32,exp(-r*3.));vec3 li=mix(p,wm*bri,k<.5?in_*.92:1.-ss(.74,.97,k));
+ c=mix(dk,li,sat(po*1.12));c=mix(k<.5?p:p,c,k<.5?in_:1.-ou);c+=vec3(1.,.5,.16)*(.2*exp(-r*4.)+.05*exp(-r*1.6))*po*e*1.6;
+ /* the candle: wax that glows near the flame, a pool on top, a bent wick */
+ vec2 u=q-W-vec2(0.,.05);float cw=.115,wob=.006*sin(u.y*17.)+.004*sin(u.y*41.+1.),lt=(k<.5?die:sat(re))*fk;
+ float dr=0.;for(int i=0;i<4;i++){float f=float(i),X=(f-1.5)*.058+.012*sin(f*5.);float ln=.08+.15*h1(f+3.);dr=max(dr,ss(.017,.012,length(vec2(u.x-X,max(u.y-ln,0.)*.9)))*step(-.0,u.y));}
+ float bo=ss(cw+.002,cw-.002,abs(u.x+wob)-.008*dr)*ss(-.006,.004,u.y-.016*pow(abs(u.x)/cw,2.)+.02);float nx=u.x/cw;
+ if(bo>0.){vec3 wx=vec3(.95,.86,.7)*(.09+.1*(1.-nx*nx));wx+=vec3(1.,.56,.22)*(1.15*exp(-max(u.y,0.)*6.5)+.12*exp(-u.y*1.6))*(.62+.38*(1.-nx*nx))*lt;wx*=.88+.12*N(vec2(u.x*20.,u.y*5.));wx+=vec3(1.,.8,.5)*.22*dr*lt*exp(-u.y*4.)*(.5-nx*.5);float rm=exp(-abs(u.y+.014-.016*nx*nx)*190.);wx+=vec3(1.,.82,.5)*.5*rm*lt;wx+=vec3(.32,.4,.55)*.1*(rm+exp(-pow((nx+.75)*7.,2.)));c=mix(c,wx,bo*e);}
+ vec2 wk=q-W;float wx_=wk.x-.07*pow(sat((wk.y+.0)/-.05+1.),2.)*0.-.012*sin(wk.y*30.);float wi=ss(.0055,.003,abs(wx_))*ss(-.012,-.006,wk.y)*ss(.046,.04,wk.y);c=mix(c,vec3(.03,.02,.015),wi*e);
+ float em=(ss(OFF-.02,OFF+.01,k)*(1.-ss(ON-.09,ON,k)*.85))*ss(ON+.02,ON-.0,k);float de=length(wk-vec2(0.,-.006));c+=vec3(1.,.28,.05)*(1.4*exp(-de*de*16000.)+.35*exp(-de*42.))*em*(.8+.2*sin(k*60.))*e;
+ if(z>.004){vec4 f=fla(q-W-vec2(0.,.004),z,le,k);c=mix(c,f.rgb*1.18,f.a*e);c+=vec3(1.,.55,.18)*.36*exp(-length((q-Lp)*vec2(1.,.62))*15.)*sat(z*5.)*e;}
+ /* the thread of smoke: it curls more the higher it gets, and opens into a veil */
+ float sa=ss(OFF,OFF+.03,k)*(1.-ss(ON+.05,.86,k));if(sa>0.){float y=-(q.y-W.y),ri=(k-OFF)*5.2,gone=max(k-ON,0.)*4.2;float cu=sat(y*1.25);float px=.5*bl_*0.+cu*(.1*sin(y*7.5-k*21.)+.055*sin(y*15.-k*33.+1.)+.13*sin(y*2.7-k*8.));float s=0.;
+  for(int i=0;i<3;i++){float f=float(i),X=px+(f-1.)*(.006+.055*cu*cu)*(1.+.7*sin(y*5.-k*13.+f*2.1)),wd=.0032+.017*cu*(.35+.65*abs(sin(y*6.-k*15.+f*1.7)));float d=abs(q.x-W.x-X);s+=exp(-pow(d/wd,2.)*1.2)*(.62-.25*cu)+.12*exp(-d/(wd*3.5+.004));}
+  s*=ss(0.,.02,y)*ss(ri,ri-.35,y)*ss(gone-.1,gone+.35,y);vec3 sc=mix(vec3(.5,.56,.68),vec3(1.,.68,.4),sat(re*1.3)*exp(-y*1.6));c+=sc*s*.62*sa*e*(.7+.45*N(vec2(q.x*20.,y*9.-k*30.)));}
+ c+=gn()*.03*e;`));
 })();
