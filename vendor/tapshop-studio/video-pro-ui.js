@@ -96,10 +96,12 @@ Fun & comic|Comic|toon:speed toon:panels toon:poof toon:lightning toon:slash too
 Fun & comic|Manga & anime|art:mangapage art:powerup art:cleancut art:shockframe art:ribbonspin art:thoughtbubble art:smearframe art:cutinstrip art:celstack
 Fun & comic|Pixel & arcade|art:dither art:brickbreaker art:battleswirl art:clawmachine art:pinball art:knockout art:coderain art:cartridge art:sidescroller art:blaster
 Fun & comic|Everyday life|art:toaster art:latteart art:pizzaslice art:compact art:closetrail art:suitcase art:maproute art:weightdrop art:jumprope art:fridge
+Fun & comic|Crafts & toys|art:crossstitch art:quilt art:fusebeads art:toybricks art:clay art:jigsaw art:stringart art:picturereel art:beadbracelet art:slime
 Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
 Shapes|Open-ups|circle heart star toon:bigstar toon:rings
 Shapes|Patterns|toon:stripes toon:dots toon:checker toon:triangles toon:memphis toon:halftone toon:sunburst toon:honey toon:squares
 Shapes|Shapes & moving words|art:lavalamp art:bauhaus art:chevrons art:wordring art:worddrop art:stretchword art:sliceshift art:bento art:elasticedge art:hypnospiral
+Shapes|3D & unreal places|fx:lidar fx:pinart fx:worldfold fx:tinyplanet fx:carousel fx:dominoes fx:droste fx:ironfilings fx:wireframe fx:zerogravity
 Shapes|Doors & walls|doors blinds toon:shutter real:marbledoors real:vault real:concrete real:planks
 Paint & smoke|Paint|toon:roller toon:brush toon:drips toon:splat toon:spray toon:marker toon:lipstick toon:rainbow real:drip real:pour real:marbling
 Paint & smoke|Ink|toon:inkdrop toon:water real:inkbloom real:inkblue real:redink

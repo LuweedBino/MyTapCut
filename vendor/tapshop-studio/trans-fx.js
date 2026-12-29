@@ -1481,4 +1481,167 @@ vec4 fla(vec2 p,float z,float le,float t){float y=-p.y/z;float x=p.x-le*y*y*z-.0
   for(int i=0;i<3;i++){float f=float(i),X=px+(f-1.)*(.006+.055*cu*cu)*(1.+.7*sin(y*5.-k*13.+f*2.1)),wd=.0032+.017*cu*(.35+.65*abs(sin(y*6.-k*15.+f*1.7)));float d=abs(q.x-W.x-X);s+=exp(-pow(d/wd,2.)*1.2)*(.62-.25*cu)+.12*exp(-d/(wd*3.5+.004));}
   s*=ss(0.,.02,y)*ss(ri,ri-.35,y)*ss(gone-.1,gone+.35,y);vec3 sc=mix(vec3(.5,.56,.68),vec3(1.,.68,.4),sat(re*1.3)*exp(-y*1.6));c+=sc*s*.62*sa*e*(.7+.45*N(vec2(q.x*20.,y*9.-k*30.)));}
  c+=gn()*.03*e;`));
+// ================= 3D & UNREAL PLACES =================
+const D3=`/* a ray into a box around 0, h = half its size: how far, and the side it meets. -1 = past it */
+float ibx(vec3 o,vec3 d,vec3 h,out vec3 n){vec3 m=1./(d+vec3(1e-6)),p=-m*o,e=abs(m)*h,t1=p-e,t2=p+e;float tn=max(max(t1.x,t1.y),t1.z),tf=min(min(t2.x,t2.y),t2.z);n=vec3(0);if(tn>tf||tn<0.)return -1.;n=-sign(d)*step(t1.yzx,t1.xyz)*step(t1.zxy,t1.xyz);return tn;}
+/* 1 inside the frame, soft at its edge */
+float inn(vec2 p,vec2 H){return ss(.004,-.004,bx(p,H,.004));}
+/* a dark hall: a glow on the horizon at height y */
+vec3 hall(vec2 p,float y,vec3 t){return vec3(.012,.012,.022)+t*(.2*exp(-abs(p.y-y)*3.2)+.05*exp(-dot(p,p)*1.4));}
+`,spc=(id,name,dur,src)=>sky(id,name,dur,D3+src);
+
+/* eight sheets of dots, back to front. A dot belongs to the sheet its light and height put it on, so the view can swing round them */
+spc('lidar','Laser Dot Scan',2.9,`
+float dep(vec2 m,float t,float l){vec2 u=pu(m);float x=t<.01?L(textureLod(A,u,l).rgb):t>.99?L(textureLod(B,u,l).rgb):mix(L(textureLod(A,u,l).rgb),L(textureLod(B,u,l).rgb),t);return .62*x+.38*u.y;}
+`+G(`
+ vec2 H=hs();float s1=mix(-H.y-.14,H.y+.14,eio(rg(.0,.27,k))),s2=mix(-H.y-.14,H.y+.14,eio(rg(.73,1.,k)));
+ float l5=lv(.05),l2=lv(.018),e=eio(rg(.1,.36,k))*(1.-eio(rg(.62,.84,k))),n=62.;vec2 cam=vec2(.52*sin((k-.12)*7.2),-.16*sin((k-.1)*4.))*e;
+ vec3 x=vec3(.006,.01,.026)+vec3(.01,.03,.06)*exp(-dot(q,q)*1.6);
+ /* only where the dots are showing */ if(q.y<s1+.02&&q.y>s2-.02)for(int i=0;i<8;i++){float f=float(i),z=(f+.5)/8.-.5,sc=1.+z*.62*e;vec2 p=(q-cam*z)/sc;if(abs(p.x)>H.x||abs(p.y)>H.y)continue;
+  vec2 g=p*n;g.x+=.5*mod(floor(g.y),2.);float rd=length(fract(g)-.5);if(rd>.56)continue;vec2 id=floor(g),mm_=id+.5;mm_.x-=.5*mod(id.y,2.);vec2 m=mm_/n;float r=h2(id+3.),t=ss(r*.55,r*.55+.45,rg(.34,.68,k)),jm=t*(1.-t)*4.;
+  float d=sat(dep(m,t,l5)+(h2(id+17.)-.5)*(.2*e+1.4*jm));if(int(min(d*8.,7.))!=i)continue;
+  float sz=mix(.32,.42+.12*z,e);vec2 u=pu(m);vec3 cc=mix(textureLod(A,u,l2).rgb,textureLod(B,u,l2).rgb,t);
+  vec3 tint=mix(vec3(.32,.2,1.),vec3(.1,.95,1.),d);cc=mix(cc*1.45+.03,tint*(.35+1.1*L(cc)),.28*e+.5*jm);cc*=mix(1.,.62+.75*d,e);
+  float o=ss(sz,sz-.13,rd);x=mix(x,cc*(1.05-.5*rd),o);x+=cc*.22*exp(-rd*rd*14.)*(1.-o);}
+ float near=exp(-abs(q.y-s1)*26.)*step(q.y,s1)+exp(-abs(q.y-s2)*26.)*step(s2,q.y);x+=x*near*1.6;
+ vec3 lz=vec3(.25,1.,.85);c=mix(a(uv),x,ss(-.001,.001,s1-q.y));c=mix(c,b(uv),ss(-.001,.001,s2-q.y));
+ for(int i=0;i<2;i++){float d=q.y-(i==0?s1:s2),wv=.75+.25*sin(q.x*70.+k*90.);c+=lz*(exp(-abs(d)*330.)*1.3+exp(-abs(d)*24.)*.24*wv);}`));
+
+/* a board of steel pins pushed out by light and dark */
+spc('pinart','Pin Art',2.9,G(`
+ vec2 H=hs();float n=40.,up=eio(rg(.08,.3,k))*(1.-eio(rg(.76,.95,k))),in_=rg(.0,.24,k)*1.5,out_=rg(.76,1.,k)*1.5;float fl=rg(.56,.86,k)*1.6,dr=rg(.06,.3,k)*1.6;
+ vec3 x=vec3(.03,.032,.04)+.02*N(q*90.);float D=length(H),lz=lv(.026);vec2 g0=q*n;float sh=0.,cv_=0.;vec3 pn=vec3(0);
+ /* the pins lower down are in front */
+ for(int j=-1;j<=2;j++)for(int i=-1;i<=1;i++){float ry=floor(g0.y)+float(j),of=.5*mod(ry,2.);vec2 id=vec2(floor(g0.x-of)+float(i),ry),m=(id+.5+vec2(of,0.))/n,u=mr(pu(m));
+  float far=length(m)/D,r=h2(id+3.),t=ss(0.,1.,rg(.34,.62,k)*1.9-far*.55-.35*r);vec3 pc=t<.01?textureLod(A,u,lz).rgb:t>.99?textureLod(B,u,lz).rgb:mix(textureLod(A,u,lz).rgb,textureLod(B,u,lz).rgb,t);
+  float lm=ss(.04,.82,L(pc)),ht=(.1+1.25*lm+.35*sin(t*PI)*sin(far*16.-k*50.))*up*.95;
+  {vec2 d=g0-m*n-vec2(.42,.5)*(.35+ht);sh=max(sh,ss(.62,.2,length(d)));}
+  {vec2 d=g0-m*n+vec2(0.,ht);float mt=max(ss(far-.05,far+.25,dr)*(1.-ss(far-.05,far+.3,fl)),0.);vec3 st=vec3(.74,.77,.83);
+   if(abs(d.x)<.16&&d.y>0.&&d.y<ht+.3){float s=d.x/.16;vec3 rod=st*(.12+.75*pow(1.-abs(s+.35)*.7,3.))*mix(.9,.35,sat(d.y/1.1));float o=ss(.16,.12,abs(d.x));pn=mix(pn,mix(pc*(.35+.5*(1.-abs(s))),rod,mt),o);cv_=max(cv_,o);}
+   float rr=length(d),R0=mix(.52,.46,up);if(rr<R0){float z=rr/R0;vec3 nn=normalize(vec3(d/R0*.95,sqrt(max(1.-z*z*.88,0.))));vec3 me=st*(.06+(.2+.5*lm)*sat(dot(nn,normalize(vec3(-.45,-.65,.62))))+.62*lm*up+.25*(1.-up))+stu(nn)*(.22+.5*lm);
+    vec3 cp=pc*(.66+.55*sat(dot(nn,normalize(vec3(-.45,-.65,.62)))))+stu(nn)*.16;float o=ss(R0,R0-.07,rr);pn=mix(pn,mix(cp,me,mt),o);cv_=max(cv_,o);}}}
+ x=mix(x*(1.-.75*sh),pn,cv_);
+ float fr=length(q)/D+.06*(N(q*9.)-.5);c=mix(a(uv),x,ss(fr,fr+.22,in_));c=mix(c,b(uv),ss(fr,fr+.3,out_));`));
+
+/* the ground bends up, stands, and comes over our heads. v = distance along the sheet from where the flap begins */
+spc('worldfold','World Fold',2.9,`
+vec3 grd(sampler2D s,vec2 p,float t,vec2 H){return at_(s,p,max(0.,log2(max(t,1.))*1.5));}
+`+G(`
+ vec2 H=hs();float Z=1.5;float aa=1.22*eio(rg(0.,.34,k))+.36*eio(rg(.34,.8,k)),af=mix(aa,-1.05,eio(rg(.2,.72,k)));af=mix(af,0.,eio(rg(.68,.99,k)));
+ float mv=eio(rg(.62,1.,k)*.94+.06*ss(.62,1.,k)),md=sin(PI*rg(0.,.98,k));vec2 Pf=vec2(mix(.36*H.y*eio(rg(0.,.4,k)),H.y,mv),Z*(1.+.42*md));
+ float ph=max(aa-af,0.),rd=.62*ss(0.,.7,ph)*(1.-.75*mv)+.001;vec2 d=vec2(q.y,Z),uf=vec2(-cos(af),sin(af)),nf=vec2(-sin(af),-cos(af)),ua=vec2(-cos(aa),sin(aa)),na=vec2(-sin(aa),-cos(aa));
+ vec2 Cn=Pf+nf*rd,Pa=Cn-na*rd;float bt=1e3,v=0.,be=af;int hit=0;
+ float t=dot(Pf,nf)/dot(d,nf);if(t>.02){float w=dot(d*t-Pf,uf);if(w>=0.&&w<H.y*2.04+.02){bt=t;v=w;hit=2;}}
+ t=dot(Pa,na)/dot(d,na);if(t>.02&&t<bt){float w=dot(d*t-Pa,ua);if(w<=0.){bt=t;v=w-rd*ph;hit=1;be=aa;}}
+ float qa=dot(d,d),qb=dot(d,Cn),qc=dot(Cn,Cn)-rd*rd,ds=qb*qb-qa*qc;if(ds>0.){ds=sqrt(ds);for(int i=0;i<2;i++){t=(qb+(i==0?-ds:ds))/qa;if(t<.02||t>bt)continue;vec2 w=(Cn-d*t)/rd;float ang=atan(-w.x,-w.y);if(ang>=af-.002&&ang<=aa+.002){bt=t;v=-rd*(ang-af);hit=3;be=ang;}}}
+ float e=ss(0.,.1,k)*(1.-ss(.88,1.,k));vec3 sk=mix(vec3(.86,.72,.66),vec3(.3,.38,.56),sat(.5-q.y/H.y*.5))+.35*vec3(1.,.8,.6)*exp(-dot(q-vec2(.2,.1),q-vec2(.2,.1))*3.);
+ if(hit==0)c=sk;else{vec2 pa=vec2(q.x*bt,-v),pb=vec2(q.x*bt,H.y-v);
+  /* block by block the lifting ground turns into the other city */
+  vec2 ce=floor(pb*7.);float w=v*.42+.22*h2(ce+4.)+.1*abs(pb.x),pr=mix(-.4,2.1,rg(.26,.66,k)),m=ss(0.,.05,pr-w)*(hit==2?1.:max(ss(.72,.8,k),ss(-.09,0.,v)*ss(.3,.36,k)));vec3 x=grd(A,pa,bt,H),y=grd(B,pb,bt,H);
+  c=mix(x,y,m);float ed=exp(-abs(pr-w-.03)*22.)*ss(.24,.3,k)*(1.-ss(.62,.68,k))*step(float(hit),3.)*(hit==2?1.:0.);vec2 cf=abs(fract(pb*7.)-.5);c+=vec3(1.,.78,.5)*ed*(.12+.5*ss(.42,.5,max(cf.x,cf.y)));
+  vec2 nn=vec2(-sin(be),-cos(be));float li=.5+.62*sat(dot(nn,normalize(vec2(-.75,-.66))));float cr=exp(-abs(v+rd*ph*.5)*3.6)*ss(0.,1.6,ph);float roof=ss(.1,-.9,be)*sat(.3+v*.5);
+  c*=mix(1.,li*(1.-.72*cr)*(1.-.5*roof)*1.12,e);float fo=1.-exp(-max(bt-1.15,0.)*.42);c=mix(c,sk,fo*e);float ew=abs(pa.x)-H.x*(1.+.004*e);c+=vec3(1.,.9,.8)*.3*e*ss(-.012*bt,0.,ew);c=mix(c,sk,ss(0.,.004*bt,ew));}
+ c=mix(c,rich(c,1.1),e);`));
+
+/* the strip of picture bends round a point under it until its two ends meet */
+spc('tinyplanet','Tiny Planet',2.9,G(`
+ vec2 H=hs();float ec=k<.5?eio(rg(0.,.4,k)):1.-eio(rg(.6,1.,k)),s1=rg(0.,.62,ec),s2=eio(rg(.34,1.,ec)),ae=2.*H.x/PI,ax=ae/max(pow(s1,1.4),1e-4),ri=ax*mix(1.,.05,s2),yb=mix(H.y,.0,s2),r0=.33;
+ float vy=yb-q.y,dy=ri+vy,r=length(vec2(q.x,dy)),th=atan(q.x,dy),h=(q.x*q.x+2.*ri*vy+vy*vy)/(r+ri),g=mix(1.,2.*H.y/(r0-ri*s2),s2);
+ float sp=2.*H.x*eio(rg(.24,.76,k)),X=th*ax,hh=h*g;float rr=sat(hh/(2.*H.y));/* round it like a ball */ float bal=mix(hh,2.*H.y*(1.-sqrt(max(1.-rr*rr,0.))*.55-.45*(1.-rr)),s2*.8);
+ float fz=log2(max(g*mix(1.,.8,s2),1.));vec2 pa=vec2(X+sp,H.y-bal),pb=vec2(X+sp-2.*H.x,H.y-bal);vec3 x=at_(A,pa,fz*.55),y=at_(B,pb,fz*.55);
+ float sw=(th+PI)/(2.*PI)+.05*sin(r*30.),m=ss(0.,.12,rg(.36,.64,k)*1.14-sw);c=mix(x,y,m);c+=vec3(1.,.85,.55)*exp(-abs(rg(.36,.64,k)*1.14-sw-.05)*30.)*.5*ss(.36,.4,k)*ss(.64,.6,k);
+ float n0=r/max(r0,1e-3);vec2 ld=normalize(vec2(-.6,-.8));vec3 nn=vec3((q-vec2(0.,yb+ri))/r0,sqrt(max(1.-n0*n0,0.)));float sun=sat(dot(nn,normalize(vec3(ld*.8,.75))));c*=mix(1.,.34+.95*sun,s2);c+=vec3(.45,.7,1.)*pow(sat(n0),6.)*.4*s2*(.3+.9*sun);
+ /* the sky it floats in */
+ vec2 w=q+vec2(k*.35,0.);float yy=q.y/H.y*.5+.5,cd=ss(.45,.85,F(w*vec2(1.5,3.)+2.));vec3 sk=mix(vec3(.2,.36,.68),vec3(.98,.76,.72),ss(.0,1.05,yy));sk=mix(sk,vec3(1.,.95,.93),cd*.55);sk+=vec3(1.)*sta(q,11.,k)*ss(.5,0.,yy)*.7;
+ float of=max(r-r0,0.);sk+=vec3(.75,.88,1.)*exp(-of*13.)*.5*s2;sk*=1.-.22*s2*exp(-pow(length((q-vec2(0.,r0+.2))*vec2(1.,5.))/.26,2.));
+ float aa=2./min(R.x,R.y)*g;c=mix(sk,c,mix(1.,ss(2.*H.y+aa,2.*H.y-aa,hh),ss(0.,.06,ec)));`));
+
+/* eight curved screens standing in a ring over a polished floor */
+spc('carousel','Screen Carousel',2.8,`
+vec3 pics(float id,vec2 l,float bl_,vec2 H,float e){id=mod(id+.5,8.);id=floor(id);float z=id<.5||abs(id-5.)<.5?1.:.62+.2*h1(id);vec2 o=(vec2(h1(id+2.),h1(id+7.))-.5)*(1.-z)*H*1.4;vec3 s=vec3(0);bool isA=id<.5||id==2.||id==3.||id==7.;
+ for(int i=0;i<5;i++){vec2 p=l*z+o+vec2(bl_*(float(i)-2.)/5.,0.);float lo=max(0.,lv(abs(bl_)/6.))*step(.004,abs(bl_));s+=isA?at_(A,p,lo):at_(B,p,lo);}return s/5.;}
+/* rgb, and how solid it is */
+vec4 ring(vec3 o,vec3 d,float zc,float Rr,float P,float sp,float bl_,vec2 H,float e){vec2 oc=vec2(o.x,o.z-zc);float A0=dot(d.xz,d.xz),B0=dot(oc,d.xz),C0=dot(oc,oc)-Rr*Rr,ds=B0*B0-A0*C0;if(ds<0.)return vec4(0);ds=sqrt(ds);vec4 r=vec4(0);
+ for(int i=1;i>=0;i--){float t=i==0?C0/(-B0+ds):(-B0+ds)/A0;if(t<=0.||t>14.)continue;vec3 p=o+d*t;float th=atan(p.x,zc-p.z),s=th*Rr+sp,id=floor(s/P+.5),lx=s-id*P;float dd=bx(vec2(lx,p.y),H,.05*e+.001);
+  float fo=exp(-max(t-3.6,0.)*.24);if(dd<0.){vec3 v=pics(id,vec2(lx,p.y),bl_,H,e);if(i==1)v=v*.36;float ni=abs(dot(normalize(vec2(p.x,p.z-zc)),normalize(d.xz)));v*=mix(1.,.5+.55*ni,e);v+=e*vec3(.8,.9,1.)*ss(-.014,0.,dd)*.5;v+=e*.09*ss(.3,-.3,lx+p.y*.6)*(i==0?1.:0.);r=mix(r,vec4(v*mix(1.,fo,e),1.),1.);}
+  else r.rgb+=vec3(.45,.55,1.)*exp(-dd*24.)*.34*e*fo*(1.-r.a);}
+ return r;}
+`+G(`
+ vec2 H=hs();float e=eio(rg(0.,.27,k))*(1.-eio(rg(.73,1.,k))),P=2.*H.x+.13,Re=8.*P/(2.*PI),Rr=Re/max(e*(.5+.5*e),1e-3);float Z=1.5,u=rg(.2,.8,k),sp=5.*P*(u*u*u*(u*(u*6.-15.)+10.)),ve=30.*u*u*(1.-u)*(1.-u)*P*.052;
+ float zn=Z+e*(.85+1.02*H.y),fl=H.y+.07;vec3 o=vec3(0.,-.16*e,0.),d=vec3(q.x,q.y+.16*e*(Z/zn)*.9,Z);vec4 r=ring(o,d,zn+Rr,Rr,P,sp,ve,H,e);
+ vec3 bk_=hall(q,.05,vec3(.6,.42,1.1));if(d.y>0.){float t=(fl-o.y)/d.y;vec3 p=o+d*t;vec4 f=ring(vec3(o.x,2.*fl-o.y,0.),vec3(d.x+.008*(N(vec2(q.x*40.,q.y*150.))-.5),-d.y,Z),zn+Rr,Rr,P,sp,ve+.03,H,e);float dp=sat((q.y-.0)/H.y);bk_=mix(bk_*.6,vec3(.02,.02,.034),.5)+f.rgb*(.42-.3*dp);bk_+=vec3(.2,.22,.5)*.1*exp(-abs(length(p.xz-vec2(0.,zn+Rr))-Rr)*3.);}
+ c=mix(bk_+r.rgb,r.rgb,r.a);c=mix(c,c+gn()*.02,e);`));
+
+/* tall tiles on shelves. Each one tips forward on its foot, knocks the next, lands and slides off */
+spc('dominoes','Domino Fall',2.8,G(`
+ vec2 H=hs();float nr=max(2.,floor(2.*H.y/.56+.5)),nc=max(4.,floor(2.*H.x/.2+.5));vec2 ce=2.*H/vec2(nr*0.+nc,nr);float Z=1.7,ey=-H.y*.95-.35,th=.075;vec3 o=vec3(0.,ey,0.),d=vec3(q.x,q.y-ey,Z);
+ float bt=1e3,ao=0.;vec3 bc=vec3(0);float op=ss(0.,.05,k);
+ for(int j=0;j<4;j++){if(float(j)>=nr)break;for(int i=0;i<10;i++){if(float(i)>=nc)break;float I=float(i),J=float(j),dl=mod(J,2.)<.5?I:nc-1.-I,t0=.04+.56*dl/nc+.07*J+.012*h1(I+J*13.),s=(k-t0)/.15;
+  vec3 F0=vec3(-H.x+(I+.5)*ce.x,-H.y+(J+1.)*ce.y,Z);float an=0.,dr=0.;if(s>0.){an=s<1.?1.52*pow(s,2.1):1.52-.13*exp(-(s-1.)*4.)*abs(sin((s-1.)*7.));dr=max(s-1.35,0.);dr=dr*dr*1.1;}
+  if(dr>2.6)continue;vec2 sd=q-F0.xy;ao=max(ao,.6*ss(ce.x*1.1,0.,abs(sd.x-.03))*ss(.02,-.05,sd.y)*ss(-ce.y*1.02,-ce.y*.6,sd.y)*ss(1.3,.0,abs(s-.35)));
+  F0.y+=dr;F0.z-=dr*.25;float cs=cos(an),sn=sin(an);vec3 uu=vec3(0.,-cs,-sn),ff=vec3(0.,sn,-cs);vec3 mc=F0+uu*ce.y*.5-ff*th*.5,ol=o-mc;vec3 n,lo=vec3(ol.x,dot(ol,uu),dot(ol,ff)),ld=vec3(d.x,dot(d,uu),dot(d,ff));
+  float gp=.0025*op+.004*ss(0.,.2,s);float t=ibx(lo,ld,vec3(ce.x*.5-gp,ce.y*.5-gp,th*.5),n);if(t<0.||t>=bt)continue;vec3 p=lo+ld*t;vec2 e2=vec2(ce.x*.5-gp-abs(p.x),ce.y*.5-gp-abs(p.y));float rim=ss(.012,0.,min(e2.x,e2.y));vec3 v;
+  if(n.z>.5){vec2 pp=vec2(F0.x+p.x,-H.y+(J+.5)*ce.y-p.y);v=at_(A,pp,0.)*mix(1.,.42,sn);v+=op*(.22*rim*(p.y>0.?1.:.2)+.5*exp(-pow((p.y+p.x*.6-ce.y*(.7-1.5*s))*14.,2.))*ss(0.,.1,s));}
+  else if(n.z<-.5){/* the back: ivory with pips */v=vec3(.95,.92,.86)*(.5+.55*sn);vec2 pq=vec2(p.x,abs(p.y)-ce.y*.25)/(ce.x*.27);float hh=floor(h2(vec2(I+sign(p.y)*3.,J))*3.);vec2 a1=hh<.5?vec2(9.):hh<1.5?abs(pq):vec2(abs(pq.x),abs(pq.y));float pi_=min(length(a1-vec2(.72)),hh>1.5?length(pq):9.);if(hh<.5)pi_=length(pq);v=mix(v,vec3(.1,.08,.1)+.25*sat(pq.y*.3+.3),ss(.27,.22,pi_));v=mix(v,vec3(.35,.3,.28),ss(.005,.002,abs(p.y))*step(abs(p.x),ce.x*.38));v+=.35*pow(sat(1.-abs(p.y/ce.y+.3-.5*sn)*2.),6.);v*=1.-.25*rim;}
+  else if(abs(n.x)>.5)v=vec3(.6,.57,.53)*(n.x>0.?.55:.8);else v=vec3(.93,.89,.82)*(.86+.14*rim-.12*sat(-p.z/th+.5));
+  bt=t;bc=v;}}
+ vec3 y=b(uv);c=bt<1e2?bc:y*(1.-ao*.75);`));
+
+/* a picture in a picture in a picture. p is pulled out until it sits between one frame and the next */
+spc('droste','Endless Spiral',2.9,G(`
+ vec2 H=hs();float o1=eio(rg(0.,.26,k)),o2=eio(rg(.74,1.,k)),lS=mix(6.5,1.02,o1)+o2*5.5,z=rg(.12,.84,k),Zl=3.*(z*z*(3.-2.*z)*.7+z*.3),tw=1.35*sin(PI*rg(.04,.96,k));tw*=tw/1.35;
+ float r=length(q)+1e-5,lr=log(r);vec2 p=rot(tw*(lr+.35))*q*exp(-Zl*lS);
+ float m=max(abs(p.x)/H.x,abs(p.y)/H.y),n=max(floor(-log(m+1e-12)/lS),0.),sc=exp(n*lS);p*=sc;m*=sc;
+ if(m>1.)p=p/m*(2.-min(m,1.9));
+ float px=(n-Zl)*lS/log(2.);vec3 x;float lo=max(px,0.);x=n<2.5?at_(A,p,lo):at_(B,p,lo);
+ /* a pale frame round every copy, and its shadow on the one it lies on */
+ float e=ss(.0,.1,k)*(1.-ss(.9,1.,k)),iS=exp(-lS),fr=(m-iS)/iS;vec2 dd=H-abs(p);float ed=min(dd.x,dd.y)/min(H.x,H.y);float fw=.035;
+ x=mix(x,vec3(1.,.985,.96)*(.86+.14*sin(atan(p.y,p.x)*2.+1.)),ss(fw+.006,fw-.006,ed)*e*(n>.5?1.:ss(.1,.25,k)));x*=1.-.62*exp(-max(fr,0.)*6.5)*e*step(iS*.999,m);
+ float gl=ss(.5,0.,r)*sin(PI*k);x*=1.-.28*e*ss(.55,1.15,r);x+=vec3(1.,.86,.66)*exp(-r*r*46.)*.55*gl;c=x;`));
+
+/* four layers of needles, each turned along the pull of two poles. They bunch into the lines between them */
+spc('ironfilings','Iron Filings',2.8,G(`
+ vec2 H=hs();float br=ss(.0,.2,k),al=eio(rg(.12,.36,k)),go_=ei(rg(.56,1.,k)),sw=k*2.6-.6;float W=min(H.x,.75)*.62;vec2 M=rot(sw)*vec2(W,H.y*.22);M*=1.+go_*2.6;vec2 m1=M,m2=-M;
+ vec3 pap=b(uv);float op=eio(rg(.2,.5,k));c=pap*mix(.97,1.,ss(.8,1.,k));vec3 sh=vec3(0);float cov=0.,shd=0.;vec3 col=vec3(0);
+ for(int j=0;j<5;j++){float f=float(j),n=36.+7.*f;vec2 g=rot(f*.9)*q*n+f*5.3,id=floor(g),r=h22(id+f*19.),r2=h22(id+f*7.+60.);vec2 l=fract(g)-.5-(r-.5)*.24;vec2 w=(id+.5+(r-.5)*.24-f*5.3)/n;w=w*rot(f*.9);
+  vec2 d1=w-m1,d2=w-m2;float q1=dot(d1,d1)+.002,q2=dot(d2,d2)+.002;vec2 E=d1/q1-d2/q2;float ps=atan(d1.y,d1.x)-atan(d2.y,d2.x),li=.5+.5*cos(ps*13.),nd=sqrt(min(q1,q2));
+  float dens=mix(1.,.2+.95*pow(li,1.6),al)*mix(1.,ss(1.5-1.75*go_,.35-.9*go_,nd)*1.25,ss(.4,.62,k));if(r2.x>dens)continue;
+  float an=mix(r.x*6.28,atan(E.y,E.x)+(r.y-.5)*.35,al);vec2 lg=rot(f*.9)*vec2(cos(an),sin(an)),z=vec2(dot(l,lg),dot(l,vec2(-lg.y,lg.x)));float le=.5,wi=mix(.4,.13,al)*(.7+.5*r2.y);
+  float dd=bx(z,vec2(le,wi),wi*.9),o=ss(.03,-.03,dd);vec2 z2=z+vec2(-.05,.12);shd=max(shd,ss(.16,-.1,bx(vec2(dot(l-vec2(.1,.16),lg),dot(l-vec2(.1,.16),vec2(-lg.y,lg.x))),vec2(le,wi),wi)));
+  vec3 pc=at_(A,w,lv(.014));float gv=L(pc);vec3 mt=vec3(.085,.09,.1)+vec3(.3,.31,.34)*gv*(1.-.45*al)+vec3(.8,.84,.9)*pow(sat(1.-abs(z.y/wi+.35)*1.5),2.)*(.1+.55*pow(abs(cos(an*1.+f+k*5.)),10.));vec3 cc=mix(pc,mt,ss(.04,.34,k-.06*r.x));col=mix(col,cc,o);cov=max(cov,o);}
+ vec3 un=mix(a(uv)*.5,pap,op);c=mix(un,c,op);c*=1.-.5*shd*(1.-cov)*(1.-ss(.92,1.,k));c=mix(c,col,cov*(1.-ss(.95,1.,k)));
+ float cr=ss(.0,.16,k*1.15-.14*N(q*26.)-.03*length(q)+.02);c=mix(a(uv),c,ss(0.,.11,k-.09*N(q*24.)));`));
+
+/* a height map of the picture as a mesh. We look at it a little from the side */
+spc('wireframe','Wireframe Build',2.9,`
+float hgt(vec2 p,float t){vec2 u=mr(pu(p));float l=lv(.07),o=0.;for(int i=0;i<4;i++){vec2 w=mr(pu(p+vec2(i%2,i/2)*.07-.035));if(t<.999)o+=L(textureLod(A,w,l).rgb)*(1.-t);if(t>.001)o+=L(textureLod(B,w,l).rgb)*t;}return o*.25;}
+`+G(`
+ vec2 H=hs();float X=H.x+H.y*.25,s1=mix(-X-.15,X+.15,eio(rg(0.,.26,k))),s2=mix(-X-.15,X+.15,eio(rg(.44,.66,k))),s3=mix(-X-.3,X+.3,eio(rg(.7,1.,k))),xx=q.x+q.y*.25;
+ float e=ss(.08,.3,k)*(1.-ss(.72,.95,k)),t=ss(0.,1.,rg(.28,.56,k)*1.7-.35*(q.y/H.y+1.));vec2 V=vec2(.15*sin(k*6.-.6),-.13)*e,p=q;if(e>0.)for(int i=0;i<2;i++)p=q-V*(hgt(p,t)-.45);
+ float h=hgt(p,t);vec2 E=vec2(.03,0.);vec2 gd=vec2(hgt(p+E.xy,t)-h,hgt(p+E.yx,t)-h)/.03;vec3 nn=normalize(vec3(-gd*.36,1.));
+ /* the mesh */
+ vec2 g=p*17.,f=abs(fract(g)-.5),fd=fract(g);float px=17./min(R.x,R.y),ln=min(.5-f.x,.5-f.y),di=abs(fd.x-fd.y)*.707;ln=min(ln,di);float w1=ss(px*1.5+.012,px*.4,ln),gl=exp(-ln*13.);vec2 vt=abs(fract(g+.5)-.5);float nd=ss(.11,.04,length(vt));
+ vec3 co=mix(vec3(.12,.45,1.),vec3(.2,1.,.86),ss(.1,.8,h));co=mix(co,vec3(1.,.35,.75),sin(PI*t)*.55);
+ vec2 fg=abs(fract(q*4.)-.5);vec3 bk_=vec3(.012,.016,.035)+vec3(.05,.09,.2)*ss(.485,.5,max(fg.x,fg.y))*.6;vec3 wi=bk_+co*(w1*(.32+1.05*h)+gl*.13*(.3+h)+nd*.7*(.3+h));
+ /* plain gray clay over it, the wires still faint */
+ float la=.24+.8*sat(dot(nn,normalize(vec3(-.5,-.6,.62))))-.12*(1.-h);vec3 cl_=vec3(.62,.63,.66)*la+pow(sat(dot(nn,normalize(vec3(-.3,-.42,.86)))),26.)*.12;cl_=mix(cl_,cl_*.72,w1*.5*(1.-ss(.66,.76,k)));
+ vec3 x=mix(wi,cl_,ss(-.12,.1,s2-xx+.05*sin(floor(g.y)*2.)));vec3 fin=mix(b(uv),at_(B,p,0.),e);x=mix(x,fin,ss(-.09,.09,s3-xx));c=mix(at_(A,mix(q,p,1.),0.),x,ss(-.02,.02,s1-xx));if(k<.001)c=a(uv);
+ c+=co*exp(-abs(s1-xx)*42.)*.9*ss(0.,.03,k)*(1.-ss(.24,.28,k))+vec3(.5,.9,1.)*exp(-abs(s2-xx)*34.)*.35*ss(.44,.47,k)*(1.-ss(.63,.67,k))+vec3(1.,.9,.72)*exp(-abs(s3-xx)*20.)*.38*ss(.7,.74,k)*(1.-ss(.95,1.,k));`));
+
+/* the picture as thick soft-edged slabs. Each one makes half a turn, with clip B on its back */
+spc('zerogravity','Zero Gravity',3.,G(`
+ vec2 H=hs();float nx=H.x>H.y*1.2?5.:3.,ny=H.x>H.y*1.2?3.:H.y>H.x*1.2?5.:3.;vec2 ce=2.*H/vec2(nx,ny);float Z=2.1,e=eio(rg(0.,.24,k))*(1.-eio(rg(.76,1.,k))),bt=1e3,tk=.05;vec3 bc=vec3(0),d=vec3(q,Z);float ao=0.;
+ vec3 bg=mix(textureLod(A,uv,lv(.4)).rgb,textureLod(B,uv,lv(.4)).rgb,ss(.35,.65,k));bg=mix(vec3(.04,.045,.09),bg*vec3(.42,.45,.62),.6)*(1.1-.5*length(q));bg+=mote(q,k*2.)*.3*vec3(.8,.9,1.);
+ for(int j=0;j<5;j++){if(float(j)>=ny)break;for(int i=0;i<5;i++){if(float(i)>=nx)break;vec2 id=vec2(i,j),r=h22(id+3.),r2=h22(id+31.);vec2 C0=-H+(id+.5)*ce;float t=rg(.04+.24*r.x,.7+.25*r.y,k),an=PI*(t*t*(3.-2.*t)),wb=sin(PI*t);
+  vec3 C=vec3(C0*(1.+.1*e)+(r-.5)*.2*wb*vec2(1.,1.)+vec2(0.,-.07*wb*(1.+sin(k*8.+r.x*6.))),Z+(.15+.75*r2.x)*wb+.12*e);
+  vec2 sq=q-C.xy*Z/C.z;float rd=length(vec3(ce*.5,tk))*Z/(C.z-.3)+.01;if(dot(sq,sq)>rd*rd)continue;
+  bool ry=r2.y>.45;vec3 o=-C,dd=d;float w1=(r.x-.5)*.9*wb,w2=(r.y-.5)*.8*wb;o.xy=rot(w1)*o.xy;dd.xy=rot(w1)*dd.xy;
+  if(ry){o.xz=rot(an)*o.xz;dd.xz=rot(an)*dd.xz;o.yz=rot(w2)*o.yz;dd.yz=rot(w2)*dd.yz;}else{o.yz=rot(an)*o.yz;dd.yz=rot(an)*dd.yz;o.xz=rot(w2)*o.xz;dd.xz=rot(w2)*dd.xz;}
+  vec3 n;vec2 hf=ce*.5-.004*e;float th=tk*e+.0005,tt=ibx(o,dd,vec3(hf,th),n);if(tt<0.||tt>=bt)continue;vec3 p=o+dd*tt;float cr=.055*e,bd=bx(p.xy,hf,cr+.0005);
+  if(abs(n.z)>.5&&bd>0.){continue;}
+  vec3 L0=normalize(vec3(-.45+.9*k,-.7,-.55)),nl=n;if(abs(n.z)>.5){float bv=ss(-.03,0.,bd)*e;nl=normalize(n+vec3(p.xy/hf,0.)*bv*.8);}
+  if(ry){nl.yz=nl.yz*rot(w2);nl.xz=nl.xz*rot(an);}else{nl.xz=nl.xz*rot(w2);nl.yz=nl.yz*rot(an);}nl.xy=nl.xy*rot(w1);float li=sat(dot(nl,L0)),sp=pow(sat(dot(reflect(normalize(d),nl),L0)),22.);
+  vec3 v;if(n.z<-.5)v=at_(A,C0+p.xy,0.);else if(n.z>.5)v=at_(B,C0+(ry?vec2(-p.x,p.y):vec2(p.x,-p.y)),0.);else{vec2 pp=clamp(p.xy,-hf*.96,hf*.96);v=mix(at_(A,C0+pp,3.),at_(B,C0+(ry?vec2(-pp.x,pp.y):vec2(pp.x,-pp.y)),3.),ss(-th,th,p.z))*.7+.14;}
+  v=mix(v,v*(.62+.66*li)+vec3(1.,.96,.9)*sp*.4,e);v*=mix(1.,exp(-(C.z-Z)*.55),e);bt=tt;bc=v;}}
+ c=bt<1e2?bc:bg;`));
 })();
