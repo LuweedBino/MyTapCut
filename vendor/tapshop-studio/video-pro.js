@@ -228,7 +228,7 @@ const lazyUsed=()=>clips.filter(c=>c.trans&&packOf(c.trans.type)?.lazy).map(c=>[
 const warm=()=>{for(const [p,id] of lazyUsed()){if(!p.art)askArt(p);else if(p.kit())p.kit().need(id,Math.max(canvas.width,canvas.height)<=520).forEach(p.kit().pic)}};
 const transInfo=id=>transById.get(id)?.info||null;
 const coldTrans=id=>!!packOf(id)?.lazy&&packOf(id).kit().cold(id.split(':')[1],true);
-function runTrans(g,id,A,B,k,w,h,feel,tr){const t=transById.get(id),p=packOf(id);if(p)askArt(p);g.save();g.fillStyle='#000';g.fillRect(0,0,w,h);(t||TRANS[0])[2](g,A,B,(FEEL[feel]||(p?FEEL.steady:FEEL.smooth))(clamp(k,0,1)),w,h,tr);g.restore()}
+function runTrans(g,id,A,B,k,w,h,feel,tr){const t=transById.get(id),p=packOf(id);if(p)askArt(p);if(k<=0||k>=1){g.drawImage(k<=0?A:B,0,0,w,h);return}g.save();g.fillStyle='#000';g.fillRect(0,0,w,h);(t||TRANS[0])[2](g,A,B,(FEEL[feel]||(p?FEEL.steady:FEEL.smooth))(clamp(k,0,1)),w,h,tr);g.restore()}
 // Every cut between two main clips that touch: {i, A, B, cut}. i is B's place in clips.
 function cuts(){const st=startsOf(),o=clips.map((c,i)=>({c,i,a:st[i],b:st[i]+lengthOf(c)})).sort((x,y)=>x.a-y.a),out=[];for(let k=1;k<o.length;k++)if(Math.abs(o[k].a-o[k-1].b)<.06)out.push({i:o[k].i,A:o[k-1].c,aStart:o[k-1].a,B:o[k].c,cut:o[k].a});return out}
 const startsOf=()=>baseStarts();
