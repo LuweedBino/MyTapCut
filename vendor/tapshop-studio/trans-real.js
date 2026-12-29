@@ -106,7 +106,9 @@ TR.run=(g,id,A,B,k,w,h)=>{const it=BY[id];if(!it)return false;if(k<=0||k>=1){g.d
 TR.can=()=>!!start();
 /* its pictures are here but it was never drawn yet: the first time takes a moment, so lists start one at a time */
 TR.cold=(id,small)=>{const l=TR.need(id,small);return !(progs[id]&&l.every(n=>texs.has(n)))&&l.every(n=>pics[n]?.ok);};
-TR.check=()=>{start();return LIST.map(i=>prog(i).bad?i.id:null).filter(Boolean);};
+TR.check=()=>{start();return Object.values(BY).map(i=>prog(i).bad?i.id:null).filter(Boolean);};
+/* another set of transitions on this same graphics chip (trans-fx.js). Its ids must not repeat one of these. */
+TR.more=()=>{const K={LIST:[],pic,run:TR.run,need:TR.need,ready:TR.ready,can:TR.can,cold:TR.cold,add(id,name,dur,tex,src){if(BY[id])throw new Error('Two transitions are called '+id);const it={id,name,dur,colors:[],tex,src};K.LIST.push(it);BY[id]=it;}};return K;};
 })();
 (()=>{const {group,add}=window.TR,G=s=>'void go(vec2 q,inout vec3 c){'+s+'}';
 group('Fire and heat');

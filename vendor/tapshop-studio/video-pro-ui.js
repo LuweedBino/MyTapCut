@@ -87,9 +87,9 @@ Basic|Fades|fade black white blur glow pixels real:rackfocus real:doubleexp
 Basic|Slides|left right up down over peel whipL whipR whipU real:whippan
 Basic|Wipes|wipeR wipeL wipeU wipeD clock tiles
 Basic|Zoom & spin|zoomIn zoomOut punch spin flip tumble real:zoomblast real:cube
-Selling & social|Shopping|toon:bag toon:tags toon:cart toon:truck toon:unbox toon:barcode toon:receipt toon:saletape toon:swipecard toon:coins toon:bills
-Selling & social|Words|toon:wow toon:marquee toon:through toon:count toon:neon toon:before toon:stamp toon:echo toon:flap toon:ransom
-Selling & social|Social & phone|toon:swipeup toon:doubletap toon:notifs toon:chat toon:loading toon:play toon:windows toon:phone
+Selling & social|Shopping|toon:bag toon:tags toon:cart toon:truck toon:unbox toon:barcode toon:receipt toon:saletape toon:swipecard toon:coins toon:bills art:starrating art:codescan
+Selling & social|Words|toon:wow toon:marquee toon:through toon:count toon:neon toon:before toon:stamp toon:echo toon:flap toon:ransom art:checklist art:searchbar
+Selling & social|Social & phone|toon:swipeup toon:doubletap toon:notifs toon:chat toon:loading toon:play toon:windows toon:phone art:storybars art:filterswipe art:poll art:cardflick art:cropframe art:editortimeline
 Fun & comic|Party|toon:confetti toon:balloons toon:hearts toon:gift toon:donuts toon:emoji toon:wand toon:disco toon:gum
 Fun & comic|Comic|toon:speed toon:panels toon:poof toon:lightning toon:slash toon:iris toon:bomb toon:blink
 Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
@@ -111,6 +111,7 @@ Light & luxury|Light & glow|flash leak real:lightleak real:flare real:bokeh real
 Light & luxury|Glass & mirrors|toon:shatter real:shatter real:bullet real:reeded real:frosted real:crystalball real:mirrortiles real:glassblocks real:kaleido
 Light & luxury|Gold & glitter|real:goldglitter real:foilreveal real:liquidgold real:silverglitter real:sequins real:kintsugi real:rosedust real:diamond real:goldleaf real:chrome
 Film & TV|Film & camera|burn toon:film toon:clap toon:shot toon:rec real:filmburn real:filmroll real:shutter real:oldfilm
+Film & TV|Lens & focus|fx:tinytown fx:swirlbokeh fx:squeeze fx:splitfocus fx:loupe fx:fisheye fx:dollyzoom fx:filterslide fx:splitprism fx:tunnelexit
 Film & TV|Glitch & old TV|glitch shake toon:vhs toon:tv real:tape real:tvoff`.trim().split('\n').map(l=>{const [c,n,ids]=l.split('|');return {c,n,ids:ids.split(' ')}});
 const CATS=['All',...new Set(SORT.map(s=>s.c))],setName=id=>P.packOf(id)?.name||'Classic';
 // Going from one kind of transition to another also takes on its natural length, unless the length was changed by hand.
@@ -128,7 +129,7 @@ const BACK=()=>{if(!isMain())return `<p class="pro-note">This is a layer, so wha
    +`<p class="pro-note">Want a moving video behind you? Drag this clip up on the timeline to make it a layer, then put the other video on the main row.</p>`};
 // A graphic transition's own words and colours.
 const colsOf=t=>t.col||P.transInfo(t.type).colors,wordsOf=t=>String(t.txt??P.transInfo(t.type).text).split('|');
-const ownLook=t=>{const q=P.transInfo(t.type);if(!q||!q.text&&!q.colors.length)return '';return `<div class="pro-row wrap">${q.text?`<span class="pro-lab">Words</span>${wordsOf(t).map((w,i)=>`<input class="pro-w" type="text" maxlength="28" data-tw="${i}" value="${h(w)}" aria-label="Words on the transition${i?' 2':''}">`).join('')}`:''}${colsOf(t).length?'<span class="pro-lab">Colors</span>':''}${colsOf(t).map((c,i)=>`<input type="color" class="pro-tc" data-tc="${i}" value="${c}" aria-label="Color ${i+1}">`).join('')}${t.col||t.txt!=null?'<button type="button" data-do="plain">↺ As it was</button>':''}</div>`};
+const ownLook=t=>{const q=P.transInfo(t.type);if(!q||!q.text&&!q.colors.length)return '';return `<div class="pro-row wrap">${q.text?`<span class="pro-lab">Words</span>${wordsOf(t).map((w,i)=>`<input class="pro-w" type="text" maxlength="28" data-tw="${i}" value="${h(w)}" aria-label="Words on the transition${i?' '+(i+1):''}">`).join('')}`:''}${colsOf(t).length?'<span class="pro-lab">Colors</span>':''}${colsOf(t).map((c,i)=>`<input type="color" class="pro-tc" data-tc="${i}" value="${c}" aria-label="Color ${i+1}">`).join('')}${t.col||t.txt!=null?'<button type="button" data-do="plain">↺ As it was</button>':''}</div>`};
 const VIEWS={
  trans(){const l=P.cuts();if(!l.length)return `<p class="pro-note">A transition goes where two clips touch. Add another video, or split this one, and it’ll show up here.</p><div class="pro-row wrap"><button type="button" data-do="addvideo">📹 Add a video</button><button type="button" data-do="split">✂ Split at the playhead</button></div>`;
   cutK=P.clamp(cutK,0,l.length-1);const x=l[cutK],t=x.B.trans,max=Math.max(.2,Math.min(3,Math.min(P.lengthOf(x.A),P.lengthOf(x.B))*.96)),ids=idsIn(),lost=[...new Set(ids.filter(id=>!here(id)&&P.packOf(id)?.failed).map(setName))].join(' and ');

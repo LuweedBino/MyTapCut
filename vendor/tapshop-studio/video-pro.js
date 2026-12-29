@@ -205,10 +205,14 @@ const transById=new Map(TRANS.map(t=>[t[0],t]));
 // a clip's `trans` can also hold `col` (its colours) and `txt` (its words), replaced as a whole, never changed in place.
 // `name` is the small label under each of its cards. A `lazy` set has far too many pictures to fetch at once: each transition fetches its own.
 const PACKS={toon:{file:'trans-cartoon.js',kit:()=>window.TG,name:'Cartoon',base:'/stickers/'},
-  real:{file:'trans-real.js',kit:()=>window.TR,name:'Realistic',base:'/transitions/',lazy:true}};
+  real:{file:'trans-real.js',kit:()=>window.TR,name:'Realistic',base:'/transitions/',lazy:true},
+  // Newer sets, drawn with the tools of the set named in `after`, which is fetched first.
+  fx:{file:'trans-fx.js',after:'real',kit:()=>window.TX,name:'Realistic',base:'/transitions/',lazy:true},
+  art:{file:'trans-art.js',after:'toon',kit:()=>window.TA,name:'Graphic',base:'/stickers/'}};
 const packOf=id=>PACKS[String(id).split(':')[0]],usedPacks=()=>[...new Set(clips.map(c=>c.trans&&packOf(c.trans.type)).filter(Boolean))];
 let packDraw=0;const packAgain=()=>{if(!packDraw)packDraw=setTimeout(()=>{packDraw=0;if(!playing&&!exporting&&usedPacks().length)draw();api.onArt?.()},80)};
 function loadPack(p){return p.ready||(p.ready=(async()=>{
+  if(p.after)await loadPack(PACKS[p.after]);
   if(!p.lazy&&!document.querySelector('link[href="sticker-fonts.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='sticker-fonts.css';document.head.appendChild(l)}
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=p.file;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(p.file))};document.head.appendChild(s)});
   const kit=p.kit(),key=Object.keys(PACKS).find(k=>PACKS[k]===p);kit.base=p.base;kit.onload=packAgain;
