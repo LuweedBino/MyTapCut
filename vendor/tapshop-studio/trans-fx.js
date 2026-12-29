@@ -1055,4 +1055,206 @@ gls('privacyglass','Privacy Glass',2.2,G(`
  c*=1.-.6*fr_*ss(.0045,.0015,d);c+=vec3(.75,1.,.95)*exp(-pow((d-.0075)*360.,2.))*.3*fr_;c+=vec3(.85,.97,1.)*(exp(-pow((d-.007)*230.,2.))*.9+exp(-d*40.)*.2)*ca;c+=vec3(1.)*ca*.03;
  float re=ss(.02,.0,abs(fract((q.x*.7+q.y*.35)*.9+.3)-.5)-.09);c+=vec3(.9,.97,1.)*re*.035*fr_*(1.-.6*fg);
  float rl=ss(.0,.006,H.y-abs(q.y)-.0)*1.;c*=1.-fr_*.0*rl;`));
+
+// ================= FILM & DARKROOM =================
+const FD=`/* gelatine and paper: fine clumps, not dots, new on every film frame */
+float clu(vec2 p,float t){float i=floor(t);return (N(p*210.+i*17.3)-.5)*.65+(N(p*95.+i*31.7)-.5)*.35;}
+/* the holes along both edges of a strip of film. p is measured from the middle of a frame half h big, m = height of the edge.
+   x: 1 inside a hole, y: 1 on its rim */
+vec2 prf(vec2 p,vec2 h,float m){float n=m*1.18,y=abs(p.y)-h.y-m*.52;vec2 g=vec2((fract(p.x/n)-.5)*n,y);float d=bx(g,vec2(m*.3,m*.21),m*.09);return vec2(ss(.002,-.002,d),exp(-abs(d)*420.));}
+/* thin hairs and dust that sit in the gate. s = which ones */
+float hai(vec2 q,vec2 h,float s){float o=0.;for(int i=0;i<3;i++){float f=float(i)+s*3.;vec2 c0=(vec2(h1(f+2.),h1(f+13.))-.5)*1.8*h,p=rot(h1(f+5.)*6.28)*(q-c0);float l=.03+.06*h1(f+8.);p.y+=.9*p.x*p.x*4.*(h1(f+4.)-.3)-.012*sin(p.x*60.+f);o+=ss(.0028,.0008,abs(p.y))*ss(l,l*.7,abs(p.x));}
+ vec2 g=q*13.+s*7.7,i=floor(g),r=h22(i);return sat(o+step(.93,r.x)*ss(.11*r.y+.03,.0,length(fract(g)-.5-(r.yx-.5)*.6)));}
+`,flm=(id,name,dur,src)=>gls(id,name,dur,FD+src);
+
+/* one long strip: clip A, the cut held by tape, clip B. The join rolls up through the gate */
+flm('splice','Cue Mark Splice',2.3,`float sS(float x){return eo(x*2.1)+.03*sin(x*25.)*exp(-x*6.)*ss(.2,.5,x);}
+`+G(`
+ vec2 H=hs();float ag=ss(0.,.16,k)*ss(1.,.8,k),x0=rg(.42,.86,k),S=sS(x0),gp=.05,D=2.*H.y+.44,J=H.y+.22,f0=floor(k*44.);
+ float jp=.075*exp(-max(k-.345,0.)*34.)*step(.345,k);vec2 we=(vec2(h1(f0),h1(f0+9.))-.5)*vec2(.007,.01)*ag;
+ float ve=(sS(x0+.022)-S)*D*.62*step(.42,k);vec2 P=q+we;P.y+=D*S+jp;
+ vec3 x=vec3(0);for(int i=0;i<7;i++){float y=P.y+ve*(float(i)/6.-.5);x+=y<J?at_(A,vec2(P.x,y),0.):at_(B,vec2(P.x,y-D),0.);}x/=7.;
+ float so=min(.03+abs(ve)*.4,.2),v=P.y-J;
+ /* old stock: warm, a little faded, grain and running scratches */
+ vec3 w=mix(vec3(L(x)),x,.8)*vec3(1.1,.99,.8)*.9+vec3(.07,.045,.02);w+=clu(q,k*44.)*.17;
+ for(int i=0;i<3;i++){float f=float(i)+floor(k*15.+float(i)*.37)*3.,X=(h1(f)-.5)*2.*H.x;w+=ss(.0026,.0004,abs(q.x-X+.003*sin(q.y*9.+f)))*(h1(f+3.)>.45?.24:-.2)*step(.35,h1(f+7.))*(.4+.6*N(vec2(q.y*7.,f)));}
+ w=mix(w,vec3(.06,.04,.03),hai(q,H,f0)*.75);w*=1.-.34*ss(.35,1.,length(q/H)*.72);x=mix(x,w,ag);
+ /* the dark line between two pictures, and the tape across it */
+ float ed=.002+abs(ve)*.3;vec3 y=mix(x,vec3(.035,.022,.016),ss(gp*.5+ed,gp*.5-ed,abs(v)));
+ float th=.19+.006*abs(fract(q.x*34.)-.5)*2.,tp=ss(ed,-ed,abs(v)-th),st=N(vec2(P.x*3.,v*46.)),gu=F(vec2(P.x*5.,v*17.)+3.);
+ vec3 t=y*vec3(.99,.93,.74)+vec3(.1,.085,.045);t+=vec3(1.,.96,.85)*(.3*pow(sat(1.-abs(v+.085+.05*N(vec2(P.x*2.2,2.)))*13.),2.)+.13*pow(st,3.));
+ t=mix(t,t*vec3(.74,.55,.3),ss(.52,.72,gu)*.6);vec3 bb=vor(vec2(P.x*13.,v*20.));t+=.2*exp(-abs(bb.x-.2)*30.)*step(.72,h2(bb.yz));t+=.3*exp(-abs(abs(v)-th+.004)*380.);
+ y=mix(y,t,tp);y*=1.-.3*exp(-max(abs(v)-th,0.)*60.)*(1.-tp)*step(abs(v),.4);
+ float cu=v+P.x*.055+.004*(N(vec2(P.x*40.,1.))-.5);y+=vec3(1.,.95,.82)*(ss(.0055+ed,.001,abs(cu))*1.6+.32*exp(-abs(cu)*24.))*step(.42,k);
+ /* the changeover mark */
+ float bl0=step(.1,k)*step(k,.165)+step(.255,k)*step(k,.32);vec2 cm=q+we-vec2(H.x-.15,-H.y+.17);float r=length(cm*vec2(1.,.86))+.004*N(cm*60.+f0);y=mix(y,vec3(.12,.05,.02),ss(.061,.055,r)*bl0*.85);y=mix(y,vec3(1.,.95,.76),ss(.049,.043,r)*bl0);
+ y+=vec3(1.,.86,.6)*.13*exp(-abs(v)*5.)*step(.42,k)*ss(1.,.6,x0);c=y;`));
+
+/* paper in a tray under the red lamp. The darkest parts come up first, as in a real developer bath */
+flm('darkroom','Darkroom Tray',2.7,G(`
+ vec2 H=hs();float re=eio(rg(0.,.15,k)),wa=rg(.07,.36,k),de=rg(.38,.78,k),li=eio(rg(.77,.96,k)),wet=re*(1.-li),Z=mix(1.,.83,eio(rg(.06,.34,k))*(1.-li)),ro=.035*sin(k*7.)*wet;
+ vec2 g=gN(q*3.6+vec2(k*5.,-k*3.))+.55*gN(q*8.+vec2(-k*5.,k*7.)+5.);float dr=length(q-vec2(.12,-.1)),wv=(k-.36)*3.6;g+=normalize(q-vec2(.12,-.1)+1e-4)*sin((dr-wv)*46.)*exp(-pow((dr-wv+.12)*5.5,2.))*2.2*step(.36,k);
+ vec2 p=rot(ro)*(q+g*.006*wet)/Z;float d=bx(p,H,.012)*Z;vec3 x=at_(A,p,0.),y=at_(B,p,0.);float la=L(x),lb=L(y),da=(1.-la)*(1.-ss(.0,.42,wa*1.42-(1.-la)*.8)),n=1.-lb;
+ float t0=1.-de*1.42,db=n*ss(t0,t0+.42,n+(N(q*3.+4.)-.5)*.16)*(.75+.25*de);float mo=k<.37?1.-da:1.-db;mo=mix(mo,mo*.96+.02,wet)+clu(p,3.)*.05*wet;
+ float lamp=1.02*exp(-dot(q-vec2(-.18,-H.y*.62),q-vec2(-.18,-H.y*.62))*1.15)+.2;vec3 rd=vec3(1.,.12,.075);
+ vec3 pa=(mo*.86+.03)*rd*lamp;
+ /* the tray itself */
+ float rim=max(abs(q.x)-H.x,abs(q.y)-H.y);vec3 tr=rd*(.15+.05*N(q*3.))*lamp;tr*=1.-.6*exp(-max(d,0.)*30.);tr+=rd*.28*exp(-abs(rim+.022)*130.)*lamp;tr*=1.-.55*ss(-.022,0.,rim);
+ vec3 r=mix(pa,tr,ss(-.0015,.0015,d));r+=rd*.5*exp(-abs(d)*330.)*lamp*wet;
+ /* light on the water */
+ vec3 nn=normalize(vec3(-g*.42,1.));float sp=pow(sat(dot(nn,normalize(vec3(-.3,-.52,.82)))),46.);r+=vec3(1.,.42,.33)*sp*.95*(.35+lamp)*wet;pa*=1.;r+=rd*.1*(g.x+g.y)*.25*wet*lamp;
+ r+=gn()*.045*vec3(1.,.25,.2)*wet;
+ /* white light on, and the paper keeps its colours */
+ float wh=rg(.8,.95,k);vec3 fin=k<.5?x:mix(vec3(1.-db)*vec3(1.02,1.,.96),y,ss(.35,1.,wh));fin*=mix(.8,1.,wh);fin=mix(fin,vec3(.09,.05,.05),ss(-.0015,.0015,d)*(1.-li));c=k<.5?mix(x,r,re):mix(r,fin,ss(0.,.6,wh));
+ c+=vec3(1.,.97,.9)*.22*exp(-abs(k-.83)*50.);`));
+
+/* a colour negative on a light table, then printed the right way round by a moving band of light */
+flm('colornegative','Color Negative',2.4,`vec3 ng(vec3 x){vec3 n=pow(1.-min(x,1.),vec3(1.05,1.15,1.3));return vec3(.98,.5,.24)*(.24+.9*n*vec3(.86,1.08,1.35));}
+`+G(`
+ vec2 H=hs();float in_=eio(rg(.02,.17,k)),mv=eio(rg(.27,.47,k)),T=rg(.5,.93,k),Z=mix(1.,.8,in_*(1.-eio(rg(.58,.93,k)))),m=.115,D=2.*H.x+.055;
+ vec2 p=q/Z;p.x+=D*mv;float sm=D*.055*sin(rg(.27,.47,k)*PI);float id=p.x>D*.5?1.:0.;vec2 e=p-vec2(id*D,0.);
+ vec3 x=vec3(0);for(int i=0;i<5;i++){vec2 u=e+vec2((float(i)-2.)*sm*.5,0.);x+=id<.5?at_(A,u,0.):at_(B,u,0.);}x/=5.;float d=bx(e,H,.018),fr_=ss(.0015,-.0015,d);
+ vec3 bs=vec3(.98,.5,.24)*1.02,n=mix(bs,ng(x),fr_);n+=clu(p,1.)*.07;vec2 h=prf(p,H,m);float out_=ss(-.002,.002,abs(p.y)-H.y-m);
+ /* edge print: little bars and numbers burnt in along the side */
+ vec2 ep=vec2(p.x*22.,(abs(p.y)-H.y-m*.13)/(m*.13));float bar=step(abs(ep.y),.5)*step(.42,h2(vec2(floor(ep.x*2.),7.)))*step(.3,h2(vec2(floor(ep.x/7.),3.)));n=mix(n,vec3(.52,.16,.05),bar*(1.-fr_)*.8);
+ float gl=1.-.25*dot(q,q);vec3 tb=vec3(1.,.985,.95)*gl;n*=.86+.2*gl;n=mix(n,tb,max(h.x,out_));n-=h.y*.16*step(abs(p.y),H.y+m);n*=1.-.22*exp(-max(abs(p.y)-H.y-m,0.)*24.)*out_;
+ /* a soft shine on the film */
+ float sh=dot(q,vec2(.8,.6))-mix(-1.4,1.5,rg(.12,.6,k));n+=vec3(1.,.95,.9)*(1.-out_)*(1.-h.x)*(.17*exp(-sh*sh*26.)+.09*exp(-pow((sh-.23)*16.,2.)));
+ c=mix(x,n,ss(.0,.22,in_));c+=vec3(1.,.8,.5)*.1*exp(-pow((k-.07)*40.,2.));
+ /* the printing light */
+ if(k>.48){float M=H.y+H.x*.35+.24,v=q.y+q.x*.35-mix(-M,M,eio(T)*.5+T*.5);vec3 pr=mix(vec3(.03,.026,.028),at_(B,e,0.),fr_);pr=mix(pr,vec3(.012),max(h.x,out_));float un=ss(.9,.99,k);
+  pr*=1.+.5*exp(-max(-v,0.)*9.)*(1.-un);c=mix(pr,c,ss(-.012,.012,v));c+=vec3(1.,.94,.82)*(.62*exp(-pow(max(abs(v)-.03,0.)*17.,2.))*(v<0.?1.:.85))*(1.-un)+vec3(1.,.42,.1)*.75*exp(-max(v-.02,0.)*13.)*step(0.,v)*(1.-un);}`));
+
+/* one field of light and dark turns from A into B, so the glowing lines that follow it slide across by themselves */
+flm('solarize','Silver Solarize',2.4,G(`
+ float g0=eio(rg(0.,.16,k)),so=eio(rg(.12,.34,k))*(1.-eio(rg(.68,.86,k))),m=eio(rg(.3,.72,k)),co=eio(rg(.8,.97,k)),am=sin(rg(.24,.78,k)*PI);
+ vec2 fl=(vec2(N(q*2.4+k*2.),N(q*2.4+31.-k*2.))-.5)*.1*am,pa=q+fl,pb=q-fl*.6;
+ vec3 x=at_(A,pa,0.),y=at_(B,pb,0.);float l=mix(L(x),L(y),m),z=.006;float lo=lv(.013);
+ #define FL(o) mix(L(at_(A,pa+o,lo)),L(at_(B,pb+o,lo)),m)
+ float f0=FL(vec2(0.)),fx=FL(vec2(z,0.))-FL(vec2(-z,0.)),fy=FL(vec2(0.,z))-FL(vec2(0.,-z));vec2 gr=vec2(fx,fy)/(2.*z);float sl=length(gr)+.8;
+ float lm=mix(l,f0,.35),con=ss(.04,.94,lm),q0=.5+.1*sin(k*6.),up=con<q0?con/q0:1.-(con-q0)/(1.-q0)*.93;up=pow(up,1.25)*.8+.03;
+ float s=mix(con,up,so);
+ /* silver: a cold metal shine that turns with the slope of the picture */
+ float ny=dot(normalize(gr+1e-4),vec2(-.6,-.8))*sat(length(gr)*.12);vec3 si=vec3(s)*vec3(.93,.965,1.03);si+=vec3(.8,.9,1.)*ny*.2*max(so,.35)*g0;si+=vec3(.75,.85,1.)*.09*so*pow(.5+.5*sin((f0*2.2+q.x*.8+q.y*1.3-k*4.)*6.28),6.);
+ float e1=ss(.0052,.0008,abs(f0-q0)/sl),e2=ss(.0036,.0006,abs(f0-q0*.42)/sl),e3=ss(.0036,.0006,abs(f0-.82)/sl),hz=exp(-abs(f0-q0)/sl*60.);float E=(e1+.55*e2+.55*e3)*so;
+ si=mix(si,vec3(.95,.98,1.),sat(E)*.95);si+=vec3(.5,.68,1.)*hz*.3*so;si+=clu(q,k*40.)*.07*so;
+ vec3 tr=m>.5?y:x;c=mix(k<.5?x:si,k<.5?si:tr,k<.5?g0:co);`));
+
+/* the sheet is one flat map: every frame is as big as the screen, so the camera only has to step back and in again */
+flm('contactsheet','Contact Sheet',2.8,G(`
+ vec2 H=hs();float m=.13,ou=eio(rg(.02,.33,k)),in_=eio(rg(.68,.97,k)),z=ou-in_;vec2 P0=vec2(2.*H.x+.05,2.*H.y+2.*m+.07),ce=H.x>H.y?vec2(1.,1.):vec2(1.,1.);
+ vec2 tg=P0*ce,cm=mix(P0*vec2(.5,.5),tg,eio(rg(.44,.78,k)))*1.;cm=mix(vec2(0.),cm,ou);cm=mix(cm,tg,in_);
+ float Zo=exp2(mix(0.,1.62,z)),an=-.055*z;vec2 w=rot(an)*q*Zo+cm;float lo=max(0.,log2(Zo))+.0;
+ vec2 id=floor(w/P0+.5),e=w-id*P0;float d=bx(e,H,.012*z),me=.0016*Zo,f=ss(me,-me,d);float isA=step(length(id),.1),isB=step(length(id-ce),.1),r=h2(id+3.);
+ vec2 sh=(h22(id+7.)-.5)*.16;float zo=.78+.2*h2(id+11.);bool ub=r>.5;vec2 u=(isA+isB>0.)?e:e*zo+sh*H;ub=isA>0.?false:isB>0.?true:ub;
+ vec3 x=ub?at_(B,u,lo):at_(A,u,lo);float me_=isA+isB;float ex=mix(.55+.75*h2(id+19.),1.,me_);vec3 bw=vec3(ss(.03,.95,L(x)*ex))*vec3(1.02,1.,.965);float keep=isA*(1.-ss(.25,.6,ou))+isB*ss(.05,.7,in_);x=mix(bw,x,keep);
+ /* film base with holes, light print along the edge */
+ vec2 h=prf(e,H,m);vec3 fb=vec3(.02,.019,.02);vec2 ep=vec2(w.x*17.,(abs(e.y)-H.y-m*.16)/(m*.14));float bar=step(abs(ep.y),.5)*step(.45,h2(vec2(floor(ep.x*2.),id.y+7.)))*step(.45,h2(vec2(floor(ep.x/6.),id.y+3.)));fb+=vec3(.72,.7,.64)*bar;
+ vec3 pg=vec3(.93,.925,.9);fb=mix(fb,pg,h.x);float st=abs(e.y)-H.y-m;fb=mix(fb,pg*(1.-.12*exp(-max(st,0.)*60.)),ss(-me,me,st));vec3 y=mix(fb,x,f);
+ /* wax pencil: pressed hard, skipping over the paper, drawn round once and a bit */
+ vec2 g=w-tg;float a0=atan(g.y/(H.y+.1),g.x/(H.x+.1)),t=fract((a0+2.3)/6.2832),dr=rg(.38,.6,k)*1.16;float bs=1.;vec3 wx=vec3(.86,.05,.07);float ink_=0.;
+ for(int i=0;i<2;i++){float tt=t+float(i);if(tt>dr)continue;float rr_=1.+.035*sin(tt*9.+1.)+.05*(tt-.5)+.012*sin(tt*31.),q1=length(g/(H+vec2(.12,.13)))-rr_,wd=.055*(.8+.35*sin(tt*13.+2.));float dd=abs(q1)*min(H.x,H.y)*1.;float gn_=N(w*26.)*.55+N(w*70.)*.45;ink_=max(ink_,ss(wd,wd*.55,dd)*ss(.2,.42,gn_+.35*ss(wd,0.,dd)));}
+ y=mix(y,wx*(.85+.3*N(w*40.)),ink_*.93*ss(.93,.72,in_));
+ /* gloss of the photo paper */
+ float gl=dot(q,normalize(vec2(1.,.55)))-mix(-1.1,1.2,rg(.1,.9,k));y+=vec3(.95,.97,1.)*(.19*exp(-gl*gl*16.)+.12*ss(.05,.035,abs(gl-.33)))*z;y*=1.-.3*z*ss(.45,1.25,length(q));c=y;`));
+
+/* iron salts on watercolour paper: sun, then water */
+flm('sunprint','Sun Print',2.8,G(`
+ vec2 H=hs();float ex=eio(rg(0.,.24,k)),bu=eio(rg(.2,.4,k)),wr=rg(.4,.72,k),co=rg(.68,.97,k),md=ex*ss(1.,.82,k);
+ float pg=N(q*90.)*.5+N(q*210.)*.5;vec2 gp=gN(q*60.);
+ /* the coat was brushed on, so its edge is ragged */
+ float ed=min(H.x-abs(q.x),H.y-abs(q.y)),br=.018+.055*N(vec2((H.x-abs(q.x)<H.y-abs(q.y)?q.y:q.x)*13.,3.))+.02*N(q*50.),ct=mix(1.,ss(br,br+.012,ed),md);
+ float fy=mix(-H.y-.35,H.y+.3,eio(wr)*.6+wr*.4),wx=.11*(F(vec2(q.x*2.2,k*1.6))-.5)*2.+.03*sin(q.x*9.+k*12.),v=q.y-fy-wx,run=ss(.36,.44,k)*ss(.8,.68,k);
+ vec2 wn=gN(vec2(q.x*7.,q.y*3.-k*14.)),rf=wn*.007*ss(.0,-.3,v)*run+vec2(0.,.03)*exp(-abs(v)*26.)*run;
+ vec3 x=at_(A,q+rf,0.),y=at_(B,q+rf,0.);float la=ss(.05,.95,L(x)),lb=ss(.02,.96,L(y));
+ vec3 pap=vec3(.955,.945,.905)*(.95+.07*pg),raw=vec3(.8,.84,.61),deep=vec3(.015,.095,.27),mid=vec3(.09,.32,.58);
+ #define PRU(d) mix(pap,mix(mid,deep,ss(.35,1.,d)),ss(0.,.62,d))
+ /* A bleaches to yellow green, then goes blue with its shadows left white */
+ vec3 su=mix(raw*(.86+.3*la),pap*vec3(.98,1.,.8),.32);vec3 s1=mix(x,su,ex)+vec3(1.,.93,.6)*.3*sin(ex*PI)*exp(-dot(q-vec2(.2,-H.y),q-vec2(.2,-H.y))*.8);
+ float dA=sat(.25+.85*la+(N(q*4.)-.5)*.25);vec3 s2=PRU(dA);float bt=ss(.0,1.,bu*1.5-(1.-la)*.5+(N(q*3.+k)-.5)*.3);vec3 old=mix(s1,s2,ct*bt);old=mix(old,mix(s1,pap,bu),1.-ct);
+ float dB=sat(1.04-lb+(N(q*5.+9.)-.5)*.1);vec3 nw=PRU(dB*(.8+.3*pg));nw=mix(pap,nw,ct);
+ c=mix(nw,old,ss(-.02,.02,v));c+=(gp.x+gp.y)*.012*md;
+ /* running water */
+ float wt=ss(.0,-.05,v)*ss(-.85,-.1,v)*run;c+=vec3(.8,.92,1.)*(pow(sat(.5+wn.y*.32+wn.x*.25),5.)*.9*wt+.55*exp(-pow((v+.012)*70.,2.))*run);c*=1.-.35*exp(-pow((v-.02)*40.,2.))*run;c=mix(c,c*vec3(.8,.9,1.),wt*.5);
+ /* and the real colours come through like a wash */
+ float cw=ss(0.,.3,co*1.45-F(q*2.6+2.)*.95-.12);vec3 tint_=mix(y,y*mix(vec3(1.),vec3(.8,.92,1.12),.8),1.-ss(.5,1.,co));c=mix(c,mix(pap*.98,tint_,mix(1.,ct,ss(1.,.4,co))),cw);`));
+
+/* wet plate: collodion poured over black metal, silver on top */
+flm('tintype','Tintype',2.8,G(`
+ vec2 H=hs();float po=rg(0.,.42,k),ap=eio(rg(.27,.54,k)),bk0=rg(.7,.97,k),pl=ss(1.,.8,k);vec2 dir=normalize(vec2(.42,1.));float M=dot(H,dir)+.3;
+ vec2 p=q;float s=dot(p,dir),t=dot(p,vec2(-dir.y,dir.x)),fg=.2*(F(vec2(t*2.1+3.,k*.7))-.5)*2.+.045*sin(t*11.+k*5.);float v=s-mix(-M,M+.1,eio(po)*.45+po*.55)-fg;
+ vec3 x=a(uv),y=b(uv);float th=ss(0.,-.09,v)*(1.-ss(.35,.7,k)),bd=exp(-pow((v+.045)*23.,2.));
+ /* bare edge and thumb marks, where the liquid never reached */
+ float ed=min(H.x-abs(q.x),H.y-abs(q.y)),wv=.022+.05*N(vec2(atan(q.y,q.x)*3.2,1.))+.03*N(q*7.),co=ss(wv,wv+.022,ed);vec2 cr=(H-.03)*vec2(-1.,1.);float cn=ss(.17,.13,length((q-cr)*vec2(1.,.9))+.03*N(q*20.));co*=1.-cn;
+ float rid=0.;for(int i=0;i<2;i++){vec2 o=i==0?cr+vec2(.13,-.17):(H-vec2(.12,.1))*vec2(1.,-1.),z=rot(i==0?.6:-.5)*(q-o);float r=length(z*vec2(1.3,1.));rid+=ss(.085,.05,r)*(.5+.5*sin((r+.016*N(z*24.))*520.+3.*sin(z.x*30.)));}
+ float lb=ss(.02,.9,L(y)),sv=pow(lb,.92);vec3 met=vec3(.055,.045,.04)+vec3(.88,.82,.725)*sv;
+ float sw=N(vec2(t*5.+N(q*2.)*2.,s*1.2)),sc=0.;met*=.84+.3*sw;for(int i=0;i<4;i++){float f=float(i);vec2 z=rot(h1(f+3.)*2.6)*(q-(vec2(h1(f),h1(f+6.))-.5)*1.5*H);sc+=ss(.0022,.0004,abs(z.y+.02*sin(z.x*4.+f)))*ss(.42,.1,abs(z.x))*step(.35,N(vec2(z.x*30.,f)));}
+ vec3 pv=vec3(.075,.062,.055)*(1.+.5*N(q*vec2(6.,60.)));met=mix(pv,met,mix(0.,co,1.));met+=vec3(.5,.45,.38)*exp(-pow((ed-wv-.01)*75.,2.))*.35;met+=vec3(.62,.58,.52)*rid*.17;
+ vec2 dg=q*42.,di=floor(dg),dh=h22(di);met=mix(met,vec3(.02),step(.955,dh.x)*ss(.3*dh.y+.05,.02,length(fract(dg)-.5)));met+=sc*.42*(.4+sv);
+ /* the plate tips in the light */
+ float gl=dot(q,normalize(vec2(1.,-.45)))-mix(-1.2,1.3,rg(.4,.86,k));met+=vec3(.78,.8,.86)*(exp(-gl*gl*9.)*.24+exp(-pow((gl-.36)*15.,2.))*.1)*(.55+.6*sw);
+ vec3 dk=vec3(.05,.024,.012)*(1.+.8*N(vec2(t*6.,s*2.-k*5.)));vec3 plate=mix(dk,met,ap*ss(.0,.25,ap*1.25-(1.-sv)*.25));
+ /* syrup: clear amber where it's thin, almost black behind, one long highlight on its lip */
+ vec3 am=at_(A,q-dir*.03*exp(-abs(v+.03)*20.),1.)*mix(vec3(1.),vec3(.5,.31,.15),ss(.006,-.05,v));vec3 z0=mix(am,plate,ss(-.06,-.46,v));z0*=1.-.4*bd;
+ vec2 gv=gN(vec2(t*4.,s*2.2-k*5.));z0+=vec3(.95,.95,.92)*(.7*exp(-pow((v+.022+.012*gv.x)*95.,2.))+.3*exp(-pow((v+.085+.03*gv.y)*42.,2.)))*(1.-ss(.36,.46,k));z0+=vec3(.85,.82,.78)*pow(sat(.5+gv.x*.3+gv.y*.2),7.)*.35*th;
+ x*=1.-.45*exp(-max(v,0.)*17.)*step(.005,k);c=mix(z0,x,ss(-.003,.003,v));
+ vec3 mo=mix(vec3(lb)*vec3(1.05,.99,.88),y,ss(.35,1.,bk0));c=mix(c,mo,ss(0.,.7,bk0+(sv-.5)*.2*sin(bk0*PI)));`));
+
+/* the lamp crosses twice: once to copy A, once to bring B */
+flm('copier','Copy Machine',2.4,G(`
+ vec2 H=hs();bool wd=H.x>H.y;float M=(wd?H.x:H.y)+.3,s=wd?q.x:q.y,t=wd?q.y:q.x,p1=rg(.03,.45,k),p2=rg(.53,.97,k),e1=mix(p1,eio(p1),.55),e2=mix(p2,eio(p2),.55),X1=mix(-M,M,e1),X2=mix(M,-M,e2),d1=s-X1,d2=s-X2;
+ vec3 x=a(uv),y=b(uv);float l=L(x),lo=L(textureLod(A,uv,lv(.05)).rgb),ls=L(textureLod(A,uv,lv(.007)).rgb);
+ /* toner: hard black, washed out greys, broken up into tiny grains */
+ float n=(l-.5)*1.9+.56+(l-lo)*1.5+(l-ls)*1.4,g=h2(floor(q*330.))*.6+N(q*150.)*.4;float tn=ss(.36,.6,n+(g-.5)*.62);tn=mix(tn,ss(.2,.8,n),.24);
+ vec2 dg=q*30.,di=floor(dg),dh=h22(di+3.);tn*=1.-step(.88,dh.x)*ss(.12*dh.y*dh.y+.015,.0,length(fract(dg)-.5-(dh.yx-.5)*.7));vec2 d3=q*105.,i3=floor(d3);tn*=1.-step(.955,h2(i3+9.))*ss(.32,.1,length(fract(d3)-.5))*.8;
+ tn*=1.-.45*ss(.0035,.001,abs(t-H.x*.31+.002*sin(s*30.)))*step(.3,N(vec2(s*8.,2.)))-.16*ss(.02,.0,abs(t+.21))*N(vec2(s*5.,8.));
+ float ed=min(H.x-abs(q.x),H.y-abs(q.y));vec3 cp=mix(vec3(.065,.068,.075),vec3(.95,.955,.94),tn);cp*=1.-.75*ss(.035,.0,ed+.02*N(q*12.)-.008)*ss(.06,.2,k);cp*=.95+.08*N(vec2(t*70.,1.));
+ float un=ss(1.,.93,k);c=mix(cp,x,ss(-.004,.004,d1));
+ /* the glow under the glass: strong at the bar, wider in front of it */
+ #define BAR(d,o) (vec3(.9,1.,.91)*(ss(.036,.022,abs(d))*1.25+.8*exp(-abs(d)*(d*o>0.?9.:15.)))+vec3(.35,1.,.6)*.42*exp(-abs(d)*4.6)+vec3(.55,.8,1.)*.35*exp(-pow((abs(d)-.041)*150.,2.)))
+ float on1=ss(0.,.03,k)*step(k,.5);if(k<.5){float gr_=ss(.0,.3,d1);c*=mix(1.,.62,on1*ss(0.,.12,k)*gr_);vec2 rf=uv;c+=BAR(d1,1.)*(.38+.75*c)*on1;}
+ else{c=mix(cp,y*(1.+.35*exp(-max(d2,0.)*8.)*un),ss(-.004,.004,d2));c+=BAR(d2,-1.)*(.38+.75*c)*un;}
+ float fl=exp(-abs(k-.49)*60.);c*=1.-.35*fl;`));
+
+/* the slits really turn: their blur is worked out exactly, so at full speed they melt into an even haze */
+flm('zoetrope','Zoetrope',2.5,`float I_(float x,float d){float f=fract(x);return floor(x)*d+clamp(f-.5+d*.5,0.,d);}
+`+G(`
+ vec2 H=hs();float in_=eio(rg(0.,.2,k)),ou=eio(rg(.79,.98,k)),e=in_*(1.-ou),R0=H.x*1.22,u=mix(q.x,asin(clamp(q.x/R0,-.98,.98))*R0,e)*4.6,op=mix(1.,.27,e);
+ float ph=k<.5?26.*pow(k,2.15)*1.6:0.;ph=30.*(k-.5+.38*sin((k-.5)*6.2832)/6.2832*2.);float w=.03+.97*ss(.2,.42,k)*ss(.8,.58,k);
+ float X=u+ph,av=(I_(X+w*.5,op)-I_(X-w*.5,op))/w,f=fract(X)-.5;float hz=ss(.55,1.,w);
+ /* each slit shows its own slice, squeezed and sliding the other way */
+ vec2 p=q;p.x+=f*.085*e*(1.-hz);p.y+=.012*sin(floor(X)*2.4)*e*(1.-hz);float m=ss(.42,.58,k);
+ vec3 x=a(uv),y=vec3(0);for(int i=0;i<4;i++){vec2 r=p+vec2((float(i)-1.5)*.012*e*hz,0.);y+=mix(at_(A,r,0.),at_(B,r,0.),m);}y*=.25;
+ float lamp=1.18-.55*dot(q/H,q/H)*.5;vec3 wm=mix(vec3(1.),vec3(1.2,.93,.62)*lamp,e);y=mix(y,mix(vec3(L(y)),y,.72),e)*wm;
+ /* card outside of the drum, rounded by the light */
+ float cs=sqrt(max(1.-pow(q.x/R0,2.),0.)),gr=.8+.4*N(vec2(X*22.,q.y*3.))*(1.-hz);vec3 sl=vec3(.085,.052,.036)*gr*(.35+cs);sl+=vec3(.55,.35,.18)*exp(-pow((q.x+H.x*.45)*3.4,2.))*.13;
+ float ed=(exp(-abs(abs(f)-op*.5)*38.))*(1.-hz)*step(op*.5,abs(f));sl+=vec3(1.,.62,.28)*.42*ed;
+ float vis=mix(av,pow(av/op,1.)*.8,hz*e);c=mix(sl,y,sat(mix(av,.76,hz*e)));c+=vec3(1.,.7,.36)*.075*hz*e;c*=1.-.28*exp(-abs(abs(f)-op*.5)*30.)*step(abs(f),op*.5)*(1.-hz)*e;
+ /* its two rims with brass bands */
+ float rm=.095*e,yy=H.y-abs(q.y)+.028*(1.-cs)*e*sign(q.y);vec3 ri=vec3(.075,.045,.032)*(.35+cs)*gr;ri+=vec3(1.,.72,.34)*(.75*exp(-pow((yy-rm+.016)*210.,2.))+.12*exp(-pow((yy-rm*.35)*60.,2.)))*(.25+cs*cs);
+ float st=length(vec2((fract(X*.5)-.5)/4.6*2.,yy-rm*.42));ri=mix(ri,vec3(.95,.68,.33)*(.4+.7*cs),ss(.013,.009,st)*(1.-hz));c=mix(c,ri,ss(rm+.0015,rm-.0015,yy)*step(.002,rm));`));
+
+/* the end of one reel and the start of the next, on the same bare lamp */
+flm('runout','End of Reel',2.6,G(`
+ vec2 H=hs();float in_=eio(rg(0.,.1,k)),ca=rg(.62,.9,k),Z=mix(1.,.86,in_*(1.-eio(rg(.84,.97,k)))),m=.105,f0=floor(k*60.),ch=exp(-rg(.6,1.,k)*5.)*step(.52,k);
+ vec2 ji=vec2((h1(f0)-.5)*.012,(h1(f0+7.)-.5)*.022)*(ss(.04,.16,k)*step(k,.42)*.8+ch*2.2);float W=2.*H.x;
+ vec2 p=(q+ji*ss(.97,.9,k))/Z;float g1=rg(.1,.42,k),X1=(W+.9)*g1*g1*(1.6-.6*g1)*1.02;
+ float t2=rg(.54,.9,k),stp=1.-exp(-5.5*t2)*(1.+.0*t2);stp=stp/(1.-exp(-5.5));float X2=(W+.75)*(1.-stp)+.05*exp(-ca*7.)*sin(ca*42.)*step(.62,k);
+ /* bare lamp: hot middle, dust, one hair */
+ float r=length(q),bz=.97+.03*sin(k*170.);vec3 la=mix(vec3(1.,.985,.93),vec3(1.,.77,.42),ss(.1,1.15,r))*bz*(1.05-.22*r);la=mix(la,vec3(.42,.24,.1),hai(q+vec2(.004*sin(k*90.),0.),H,2.)*.72);c=la;
+ vec2 pg=q;float ga=bx(q,H*.0+hs(),.05);
+ for(int i=0;i<2;i++){bool A1=i==0;if(A1?k>.6:k<.5)continue;float X=A1?-X1:X2;
+  /* the loose end whips past a few more times */
+  float fl=0.;if(A1&&k>.36){float z=rg(.36,.58,k);X=-(W+.9)+(.42+.68*abs(sin(z*12.5)))*(1.-z*.3);fl=1.;}
+  vec2 u=p-vec2(X,0.);float bend=A1?ss(.05,.38,k)*(fl>0.?.32:.12):.07*(1.-stp);u.x+=bend*u.y*u.y*sign(X)*-1.+(fl>0.?.1*sin(u.y*4.+k*60.):0.);
+  float raw=.055*(F(vec2(u.y*6.,A1?2.:8.))-.5)*2.+.02*(N(vec2(u.y*42.,3.))-.5)+(A1?.06*u.y:0.);float en=A1?u.x-(H.x+.33+raw):-(u.x+H.x+.34+raw*.35);
+  float d=bx(u,H,.02),ho=0.;vec2 h=prf(u,H,m);float ou=abs(u.y)-H.y-m;float bl_=A1?min(X1*.05*step(k,.36)+fl*.06,.05):(1.-stp)*.06;
+  vec3 x=vec3(0);for(int j=0;j<5;j++){vec2 v=u+vec2((float(j)-2.)*.5*bl_,0.);x+=A1?at_(A,v,0.):at_(B,v,0.);}x/=5.;
+  float ag=in_*ss(1.,.86,k);vec3 w=mix(x,(mix(vec3(L(x)),x,.86)*1.06+.03)*vec3(1.07,1.,.86),ag);w+=clu(u,k*46.)*.13*ag;
+  vec3 fb=vec3(.07,.042,.028);
+  /* the leader: dark, scribbled on, with a cross */
+  vec2 z=A1?u-vec2(H.x+.17,0.):u+vec2(H.x+.17,0.);float cx=min(abs(z.x+z.y*.5),abs(z.x-z.y*.5));fb+=vec3(.95,.86,.66)*ss(.0085,.004,cx)*step(abs(z.y),.17)*.8;fb+=vec3(.8,.72,.5)*ss(.004,.0015,abs(u.x-(A1?H.x+.06:-H.x-.06)))*step(abs(u.y),H.y)*.35;
+  vec3 y=mix(fb,w,ss(.0015,-.0015,d));y+=la*.12*exp(-abs(en)*26.);y+=la*exp(-pow(max(-en,0.)*130.,2.))*.7;float al=ss(.0025,-.0025,en)*(1.-ss(-.002,.002,ou))*(1.-h.x*step(H.y,abs(u.y)));
+  c*=1.-.32*exp(-max(max(en,ou),0.)*20.);c=mix(c,y,al);}
+ float ex=ss(.2,.4,k)*ss(.72,.55,k);c+=la*.1*ex;c*=1.-.45*in_*ss(1.,.86,k)*ss(-.05,.012,bx(q,H,.09));`));
 })();
