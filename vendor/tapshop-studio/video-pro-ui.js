@@ -99,6 +99,7 @@ Fun & comic|Everyday life|art:toaster art:latteart art:pizzaslice art:compact ar
 Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
 Shapes|Open-ups|circle heart star toon:bigstar toon:rings
 Shapes|Patterns|toon:stripes toon:dots toon:checker toon:triangles toon:memphis toon:halftone toon:sunburst toon:honey toon:squares
+Shapes|Shapes & moving words|art:lavalamp art:bauhaus art:chevrons art:wordring art:worddrop art:stretchword art:sliceshift art:bento art:elasticedge art:hypnospiral
 Shapes|Doors & walls|doors blinds toon:shutter real:marbledoors real:vault real:concrete real:planks
 Paint & smoke|Paint|toon:roller toon:brush toon:drips toon:splat toon:spray toon:marker toon:lipstick toon:rainbow real:drip real:pour real:marbling
 Paint & smoke|Ink|toon:inkdrop toon:water real:inkbloom real:inkblue real:redink
@@ -118,6 +119,7 @@ Nature|Space|toon:rocket toon:warp real:blackhole real:hyperspace real:nebula re
 Light & luxury|Light & glow|flash leak real:lightleak real:flare real:bokeh real:fireworks real:plasma real:godrays real:citylights real:prism
 Light & luxury|Flash & beams|fx:paparazzi fx:ringlight fx:lightpaint fx:uvtorch fx:blindlight fx:torchsearch fx:laserscan fx:powercut
 Light & luxury|Glass & mirrors|toon:shatter real:shatter real:bullet real:reeded real:frosted real:crystalball real:mirrortiles real:glassblocks real:kaleido fx:stainedglass
+Light & luxury|Crystal & reflections|fx:infinitymirror fx:funhouse fx:shopwindow fx:liquidglass fx:mirrorball fx:iridescent fx:geode fx:tripleprism fx:snowglobe fx:privacyglass
 Light & luxury|Gold & glitter|real:goldglitter real:foilreveal real:liquidgold real:silverglitter real:sequins real:kintsugi real:rosedust real:diamond real:goldleaf real:chrome
 Film & TV|Film & camera|burn toon:film toon:clap toon:shot toon:rec real:filmburn real:filmroll real:shutter real:oldfilm fx:slideshow
 Film & TV|Lens & focus|fx:tinytown fx:swirlbokeh fx:squeeze fx:splitfocus fx:loupe fx:fisheye fx:dollyzoom fx:filterslide fx:splitprism fx:tunnelexit
