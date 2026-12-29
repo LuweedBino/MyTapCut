@@ -245,4 +245,116 @@ lit('stainedglass','Stained Glass',2.2,G(`
  float lw=.075*g*(1.-gb),le=ss(lw+.012,lw-.006,v.x)*ss(0.,.012,lw),ro=sqrt(sat(1.-pow(v.x/(lw+1e-4),2.)));
  vec3 lead=vec3(.05,.052,.06)+vec3(.2,.21,.24)*pow(ro,3.)*(.6+.6*N(q*60.))+vec3(1.,.85,.55)*beam*.3*ro;c=mix(c,lead,le);
  c+=vec3(1.,.85,.55)*exp(-abs(da)*5.)*.2*mote(q,k)*(1.-gb)*g;`));
+
+// ================= SPEED & IMPACT =================
+const Z=`/* past the edge the picture carries on mirrored, so a fast move never shows a hole */
+vec2 mr(vec2 p){return 1.-abs(mod(p,2.)-1.);}
+/* starts slowly, flies through the middle */
+float whp(float x){x=sat(x);return x<.5?8.*x*x*x*x:1.-8.*pow(1.-x,4.);}
+/* a hit: straight up, then dies away */
+float hit(float t,float d){return t<0.?0.:(1.-exp(-t*90.))*exp(-t*d);}
+`,spd=(id,name,dur,src)=>lit(id,name,dur,Z+src);
+
+/* red, green and blue each leave and arrive on their own time */
+spd('colorlag','Color Lag',1.3,`float lagp(float t,float i){float x=rg(.04+.1*i,.6+.1*i,t);return whp(x)+.035*hit(t-(.52+.1*i),13.)*sin((t-.52-.1*i)*48.)*step(.52+.1*i,t);}
+ void go(vec2 q,inout vec3 c){float w=1.-ss(.9,.99,k);for(int j=0;j<3;j++){float i=float(j),p=lagp(k,i),v=clamp((lagp(k+.012,i)-lagp(k-.012,i))*1.1,-.5,.5),s=0.,n=h2(uv*R)-.5;
+  for(int f=0;f<7;f++){float x=uv.x+p+v*((float(f)+n)/6.-.5)*.8;vec2 u=vec2(x,uv.y+.012*(i-1.)*sin(p*PI));s+=(x<1.?textureLod(A,u,0.):textureLod(B,mr(vec2(x-1.,u.y)),0.))[j];}
+  c[j]=s/7.;}
+ float sh=hit(k-.76,16.)*.012*sin(k*150.);vec3 z=b(mr(uv+vec2(sh,sh*.4)));c=mix(c,z,ss(.84,.93,k));
+ c*=1.+.12*sin(rg(.1,.8,k)*PI)*L(c);}`);
+
+/* a slow shutter after a soft flash: only the lights keep moving */
+spd('shutterdrag','Shutter Drag',2.,G(`
+ float e=ss(.04,.16,k),fl=hit(k-.05,15.),len=eo(rg(.08,.62,k))*.62+rg(.6,1.,k)*.16,fd=1.-eio(rg(.6,.96,k)),m=eio(rg(.32,.6,k));
+ vec3 tr=vec3(0);float W=0.;for(int i=0;i<18;i++){float f=(float(i)+h2(uv*R+3.)*.9)/18.,s=f*len;vec2 o=vec2(s,.045*sin(s*15.+1.)*ss(0.,.2,s)+.022*sin(s*37.+k*3.));vec2 u=mr(pu(q-o));vec3 v=textureLod(A,u,3.2).rgb;float g=ss(.5,.95,L(v)+.8*(L(v)-L(textureLod(A,u,6.).rgb)))*mix(.95,.3,f);tr=max(tr,rich(v,1.7)*g);W+=g;}
+ vec3 soft=vec3(0);for(int i=0;i<6;i++){float s=(float(i)+.5)/6.*len;vec3 v=textureLod(A,mr(pu(q-vec2(s,.045*sin(s*15.+1.)*ss(0.,.2,s)))),4.).rgb;soft+=v*v/6.;}
+ vec3 x=a(uv)*mix(1.,.45,e),gh=textureLod(A,mr(pu(q-vec2(len*.05,0.))),1.).rgb;x=mix(x,gh*.5,.3*e);
+ c=mix(x,b(uv)*mix(.66,1.,1.-fd),m);c=scr(c,(tr*1.25+soft*.1)*e*fd*vec3(1.08,1.,.94));
+ c+=vec3(1.,.97,.93)*fl*(.75-.35*length(q));c*=1.-.3*e*fd*ss(.35,1.1,length(q));c+=gn()*.025*e*fd;`));
+
+/* every row is exposed a little later than the one above it */
+spd('slitscan','Slit Scan',1.8,G(`
+ float y=uv.y+.07*sin(uv.x*PI)-.035,t0=.03+.47*y,t=rg(t0,t0+.44,k),up=ei(rg(0.,.5,t)),dn=t<.5?1.:1.-spr(rg(.5,1.,t)),e=t<.5?up:dn;
+ float tw=sin(uv.y*5.+1.2)*.16*e,br=1.+.55*max(e,0.);vec2 u=vec2((uv.x-.5-tw)/br+.5,uv.y);
+ u.y=t<.5?uv.y-.34*e*(.35+uv.y*.65):uv.y+.3*e*(1.-uv.y*.5);float bw=abs(e)*.05;vec3 v=vec3(0);
+ for(int i=0;i<7;i++){vec2 o=vec2(0.,bw*(float(i)/6.-.5));v+=mix(a(mr(u+o)),b(mr(u+o)),step(.5,t));}v/=7.;
+ float ed=t-.5,on=ss(0.,.06,t)*ss(1.,.9,t),sl=cos((uv.x-.5-tw)*3.);
+ v*=1.-.34*abs(e)*on*(1.-sl*.7);v+=vec3(1.,.985,.97)*on*(exp(-ed*ed*900.)*.5+exp(-ed*ed*60.)*.2)*(.45+.55*sl);
+ v+=vec3(1.)*on*.16*exp(-pow((uv.x-.3-tw)*9.,2.))*max(e,0.);c=v;`));
+
+/* rolling shutter: every row is read at another moment of the shake */
+spd('jellycam','Jelly Cam',1.6,G(`
+ float t=k-.05,am=t<0.?0.:(1.-exp(-t*34.))*mix(1.,.0,ss(.3,.96,k))*exp(-max(k-.42,0.)*2.6),row=k*7.-uv.y*1.55;
+ float w1=sin(row*6.2832),w2=sin(row*17.1+1.),amp=am*(.085+.05*ss(.1,.4,k));
+ float dx=amp*(w1+.28*w2),dy=amp*.32*sin(row*6.2832+1.3);
+ float m=ss(-.12,.12,(k-.4)*5.+.62*w1*ss(.1,.2,am));vec3 v=vec3(0);float bw=amp*.42*abs(cos(row*6.2832))+hit(t,16.)*.03;
+ for(int i=0;i<8;i++){float f=(float(i)+h2(uv*R)-.5)/7.-.5;vec2 u=mr(pu(q*(1.-.05*am)+vec2(dx+f*bw,dy+f*bw*.4)));v+=mix(a(u),b(u),m);}v/=8.;
+ float ca=amp*.09*w1;vec2 u=mr(pu(q*(1.-.05*am)+vec2(dx+ca,dy)));v.r=mix(v.r,mix(a(u),b(u),m).r,.6);
+ c=v*(1.-.2*amp*8.*abs(cos(row*6.2832))*.5);c+=hit(t,20.)*.28+gn()*.05*am;`));
+
+/* the picture becomes the ground: tip forward, fly over it, level out */
+spd('dronedive','Drone Dive',2.1,G(`
+ vec2 s=hs();float p1=eio(rg(.0,.3,k)),p2=eio(rg(.62,.97,k)),th=1.08*p1*(1.-p2),T=s.y*7.,go1=rg(.06,.95,k),tv=T*mix(eio(go1),whp(go1),.35);
+ float ro=.09*sin(go1*PI*2.)*p1*(1.-p2);vec2 p=rot(ro)*q;p.x*=1.;float dn=p.y*sin(th)+cos(th),ht=1.-.4*sin(rg(.05,.8,k)*PI)+.035*sin(rg(.8,1.,k)*PI);
+ float far=max(dn,.04),t=ht/far;vec2 g=vec2(p.x*t,(p.y*cos(th)-sin(th))*t+sin(th)*ht*mix(1.,1.,p1));g.y-=tv;
+ float v=sin(go1*PI);v*=v;vec3 x=vec3(0);float j=h2(uv*R)-.5,ln=v*(.06+.32*dot(q,q))*min(t,2.5),lod=max(0.,log2(t*1.2))+v*.6,bd=-T*.5+(N(g*3.)-.5)*.5;
+ for(int i=0;i<9;i++){vec2 u=g;float f=(float(i)+j)/8.-.5;u.y+=f*ln*1.3;u.x*=1.+f*ln*.12;float m=ss(.12,-.12,u.y-bd);
+  /* only the picture itself is sharp: the land around it is a soft echo of it */
+  vec2 ub=vec2(u.x,u.y+T);float oa=length(max(abs(u)-s,0.)),ob=length(max(abs(ub)-s,0.));
+  vec3 z=vec3(0);if(m<.999)z+=textureLod(A,mr(pu(u)),lod+4.5*ss(0.,.35,oa)).rgb*(1.-m);if(m>.001)z+=textureLod(B,mr(pu(ub)),lod+4.5*ss(0.,.35,ob)).rgb*m;x+=z;}x/=9.;
+ vec3 sky=mix(textureLod(A,vec2(.5,.2),7.).rgb,textureLod(B,vec2(.5,.2),7.).rgb,ss(.3,.7,k))*.45+vec3(.5,.56,.63);
+ float hz=ss(.42,.04,dn)*sat(th*1.6);c=mix(x,sky,hz);c=mix(c,c*c*(3.-2.*c),.25*v);c*=1.-.35*v*ss(.4,1.15,length(q));
+ float ds=ss(.86,1.,N(vec2(atan(q.y+.5,q.x)*26.,length(q-vec2(0.,-.5))*2.2-k*26.)));c+=ds*v*.22*ss(.35,.9,length(q));`));
+
+/* three pushes of a speaker cone, the last one breaks through */
+spd('bassthump','Bass Thump',1.7,G(`
+ float D=length(hs()),r=length(q),h1_=hit(k-.07,11.)*.55,h2_=hit(k-.26,11.)*.8,h3=hit(k-.46,8.),pu1=h1_+h2_+h3;vec2 dir=q/(r+1e-4);
+ float cone=exp(-r*r*2.2),zm=pu1*(.15+.36*cone),bR=(D+.35)*eio(rg(.44,.82,k)),eR=(D+.3)*eo(rg(.64,1.,k)),eA=(1.-rg(.66,.97,k))*step(.64,k);
+ float w3=r-bR,rg3=exp(-w3*w3*160.)*step(.46,k)*(1.-rg(.7,.84,k)),w4=r-eR,rg4=exp(-w4*w4*90.)*eA;
+ float bend=rg3*.13+rg4*.045,m=ss(.02,-.02,w3+.03*(AN(atan(q.y,q.x),3.,k*2.)-.5)*step(.46,k))*step(.46,k);vec3 v=vec3(0);float j=h2(uv*R);
+ float bl1=pu1*.2*ss(.1,.9,r)+rg3*.05,ca=pu1*.025*r+bend*.3;
+ for(int ch=0;ch<3;ch++){float f0=(float(ch)-1.)*ca;for(int i=0;i<6;i++){float f=(float(i)+j)/6.;vec2 u=mr(pu(q*(1.-zm+f0)-dir*bend-q*bl1*f));if(m<1.)v[ch]+=textureLod(A,u,0.)[ch]*(1.-m);if(m>0.)v[ch]+=textureLod(B,u,0.)[ch]*m;}v[ch]/=6.;}
+ v*=1.-sat(pu1)*.75*ss(.35*D,D*1.05,r);v+=vec3(1.,.97,.95)*(rg3*.42+rg4*.07)+vec3(.9,.95,1.)*m*exp(-max(k-.46,0.)*22.)*.35;c=v;`));
+
+/* down a square shaft with the old clip on its walls */
+spd('tunnelrush','Tunnel Rush',2.,G(`
+ vec2 s=hs();float e=eio(rg(.0,.3,k)),S=mix(.0,.1,ss(.05,.34,k))+pow(rg(.3,.95,k),3.6)*1.05,ro=.32*sin(rg(.05,.95,k)*PI)*(1.-ss(.5,.93,k));
+ vec2 p=rot(ro)*q/s*(1.-.1*sin(k*PI)*0.);vec2 ap=abs(p);float m=max(ap.x,ap.y),d=1./max(m,.03);bool sd=ap.x>ap.y;float ac=(sd?p.y:p.x)/max(m,1e-3),trv=pow(rg(.08,1.,k),1.7)*13.,v=sin(rg(.06,.98,k)*PI);
+ vec3 w=vec3(0);float j=h2(uv*R);for(int i=0;i<8;i++){float dd=d*(1.+((float(i)+j)/8.-.5)*.3*v)-1.+trv;vec2 u=sd?vec2(p.x>0.?1.-dd*.5:dd*.5,ac*.5+.5):vec2(ac*.5+.5,p.y>0.?1.-dd*.5:dd*.5);w+=textureLod(A,mr(mix(p*.5+.5,u,e)),log2(max(d*.7,1.))*e).rgb;}w/=8.;
+ float z=d+trv,st=N(vec2(ac*15.+(sd?40.:0.)+(p.x+p.y>0.?90.:0.),z*.55)),rib=ss(.0,.16,abs(fract(z*.7)-.5)-.1);
+ vec3 gB=textureLod(B,vec2(.5),6.).rgb*.7+.4;w*=mix(1.,(.5+.6*rib)*(.75+.5*st),e);w*=mix(1.,ss(0.,.035,1.-abs(ac))*.45+.55,e);w+=gB*pow(st,9.)*1.3*e*v;w*=mix(1.,1./(1.+.13*d*d),e*(1.-S));
+ w+=gB*exp(-(m-S)*7.)*e*.8*ss(.04,.2,k);vec2 bu=p/max(S,.001)*.5+.5;float in1=ss(S,S-.012*max(1.-S,0.)-.001,m);vec3 y=b(bu)*(1.+.7*(1.-ss(.3,.92,k)));
+ c=mix(w,mix(y,b(uv),ss(.9,.99,k)),in1);`));
+
+/* a strobe photo: one picture, seven moments */
+spd('motionstudy','Motion Study',2.1,G(`
+ vec2 s=hs();float sp=eio(rg(.03,.34,k))*(1.-eio(rg(.68,.97,k))),dr=(k-.5)*.35*sp;vec3 su=vec3(0);float z=mix(1.,.74,sp);
+ for(int i=0;i<7;i++){float f=float(i)-3.,sg=eio(rg(.03+.018*float(i),.3+.018*float(i),k))*(1.-eio(rg(.66+.016*float(i),.93+.01*float(i),k)));
+  vec2 u=q;u.x-=(f*.25+dr*.3)*s.x*2.*sg*.8;u.y-=.02*sin(f*1.7)*sg;u/=mix(1.,.74,sg);vec2 e=s-abs(u);float on=mix(1.,ss(0.,.16,e.x)*ss(0.,.16,e.y),ss(0.,.12,sg));
+  float t0=.4+.034*float(i),m=ss(t0,t0+.02,k),pop=exp(-pow((k-t0-.015)*46.,2.));vec2 p=clamp(pu(u),0.,1.);vec3 v=mix(a(p),b(p),m);
+  v=mix(v,pow(max(v-.03,0.),vec3(1.35))*1.25,sp);su+=v*on*mix(1./7.,.34+.02*float(i),sp*sp*sp)*(1.+pop*.9);}
+ c=mix(su,1.-exp(-su*1.35),sp);c+=vec3(.012,.014,.022)*sp+gn()*.05*sp;`));
+
+/* vapour gathers on the nose of a shock wave, then it goes */
+spd('sonicboom','Sonic Boom',1.7,G(`
+ vec2 s=hs();float bu=eo(rg(.02,.36,k)),sn=mix(whp(rg(.36,.74,k)),ei(rg(.34,.74,k)),.5),X=-s.x-.02+.75*s.x*bu+sn*(s.x*1.7+s.y*.95+.6),ay=abs(q.y+.02*sin(k*40.)*bu);
+ float cv1=sqrt(ay*ay+.006),f=q.x-X+cv1*.92,ca=exp(-max(f,0.)*mix(8.,4.,bu))*step(0.,f)*bu,tu=F(vec2(q.x*2.2-sn*7.-k*3.,q.y*15.)),fw=1.-ss(.7,.97,k);
+ vec2 nn=normalize(vec2(1.,sign(q.y)*.92*ay/cv1));vec3 x;float rf=ca*(.07+.05*bu)+.035*exp(-f*f*900.)*bu;for(int i=0;i<3;i++)x[i]=textureLod(A,mr(pu(q-nn*rf*(1.+(float(i)-1.)*.34))),0.)[i];
+ x*=1.+.25*exp(-pow((f-.09)*22.,2.))*bu-.18*exp(-pow((f-.19)*16.,2.))*bu;
+ float bh=max(-f,0.);vec2 du=vec2(-.09*exp(-bh*3.)*(tu-.3),(tu-.5)*.05*exp(-bh*2.))*fw;vec3 y=mb(B,mr(uv+du),vec2(.12*exp(-bh*2.5)*fw,0.));
+ c=mix(y,x,ss(-.012,.012,f));
+ float pl=F(q*vec2(5.,8.)+vec2(-k*9.-sn*8.,0.)),sk=exp(-abs(f+.05)*mix(9.,13.,sn))*(.5+.9*pl),bk=exp(-bh*mix(1.1,2.2,sn))*step(f,.0)*ss(.32,.85,tu*.72+pl*.4);
+ float body=mix(step(f,0.)*ss(-.9,.2,-bh)*(.82+.25*pl),bk*.95,ss(0.,.35,sn));
+ float va=sat((sk*.95+body)*bu*fw);c=mix(c,vec3(.93,.955,.985)*(.8+.28*pl),va*.94);
+ float li=exp(-f*f*5000.)*bu;c+=vec3(1.)*li*.6*fw;c+=vec3(.95,.97,1.)*tu*tu*.55*exp(-bh*1.3)*step(f,0.)*ss(0.,.3,sn)*fw*.6;`));
+
+/* everything slams to one side, then springs back */
+spd('hardbrake','Hard Brake',1.5,`float lE(float t){float g=rg(.03,.36,t);g=g*g*g*.87;float u=rg(.44,1.,t);return t<.44?g+.012*hit(t-.36,18.)*sin((t-.36)*120.):mix(.87,1.,1.-exp(-3.6*u)*cos(12.*u)*(1.-u)*1.)+.0;}
+ void go(vec2 q,inout vec3 c){float l=lE(k),v=(lE(k+.012)-lE(k-.012))/.024,cm=sat(l/.87)*step(k,.6),bw=clamp(abs(v)*.05,0.,.16),j=h2(uv*R)-.5;
+ float jl=hit(k-.36,11.),ju=jl*.02*sin(k*170.);vec3 x=vec3(0);float w=max(1.-l,.02);
+ for(int i=0;i<9;i++){float f=(float(i)+j)/8.-.5,X=uv.x+f*bw;vec2 u;vec3 z;if(uv.x>l){float t=sat((X-l)/w);t+=.045*cm*sin(t*31.+sin(uv.y*7.)*1.2)*(1.-abs(2.*t-1.)*.4);u=vec2(t+f*cm*.12,uv.y+ju);z=a(mr(u));}
+  else{float st=l<1.?1.-(l-X)*mix(1.,.8,ss(.87,0.,l)):X/l;u=vec2(st,uv.y+ju);z=b(mr(u));}x+=z;}x/=9.;
+ if(uv.x>l){float t=(uv.x-l)/w,fo=cos(t*31.+sin(uv.y*7.)*1.2);x*=1.-cm*(.28-.3*fo);x+=cm*.09*pow(max(fo,0.),4.);}
+ float ed=(uv.x-l)*R.x/min(R.x,R.y),on=ss(.0,.1,l)*ss(1.,.93,l);x*=1.-.5*on*exp(-max(ed,0.)*24.)*step(0.,ed)-.25*on*exp(-max(-ed,0.)*10.)*step(ed,0.);
+ x+=vec3(1.,.96,.92)*jl*.2*uv.x;c=x;}`);
 })();
