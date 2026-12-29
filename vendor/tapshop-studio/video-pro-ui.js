@@ -26,10 +26,10 @@ html body .pro-panel label.pro-c{display:flex;align-items:center;gap:8px;margin:
 html body .pro-panel label.pro-t{display:flex;align-items:center;gap:7px;margin:0;font-size:12.5px;font-weight:600;color:inherit;flex:none;min-height:34px;cursor:pointer}.pro-t input{width:20px;height:20px;margin:0;accent-color:var(--ts-pink,#e3125c)}
 .pro-note{font-size:12.5px;opacity:.75;margin:0;flex:none}
 html body .pro-panel button.pro-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px!important;border-radius:12px!important;width:92px;font-size:11px;font-weight:600;min-height:0}
-.pro-card span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pro-card span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pro-card small{display:block;font-size:10px;font-weight:500;line-height:1.2;opacity:.75}
 .pro-card canvas,.pro-card i{display:grid;place-items:center;width:82px;height:48px;border-radius:8px;background:#0003;font-style:normal;font-size:20px}
 html.ts body .pro-panel button.pro-card:not(#_):not(#_)[aria-pressed=true]{background:color-mix(in srgb,var(--ts-pink,#e3125c) 13%,transparent)!important;color:inherit!important;border-color:var(--ts-pink,#e3125c)!important;box-shadow:0 0 0 1px var(--ts-pink,#e3125c)!important}
-@media(pointer:fine){.pro-row.go.pro-trs.many{flex-wrap:wrap;max-height:250px;overflow-y:auto;scrollbar-width:thin}}
+@media(pointer:fine){.pro-row.go.pro-trs{flex-wrap:wrap;max-height:250px;overflow-y:auto;scrollbar-width:thin}}
 html body .pro-panel input.pro-w{width:170px;min-height:34px;margin:0;padding:6px 10px;font-size:16px}html body .pro-panel input.pro-tc{width:44px;height:36px;margin:0;padding:2px;flex:none}
 .pro-lane{position:relative;height:34px;border-radius:9px;background:var(--ts-hover,#8882);flex:1;min-width:120px;cursor:pointer;touch-action:pan-y pinch-zoom}
 .pro-lane i{position:absolute;top:0;bottom:0;width:2px;background:var(--ts-pink,#e3125c);margin-left:-1px;pointer-events:none}
@@ -48,7 +48,7 @@ html body .layout:has(>.timeline.pro-open) .transport{display:none!important}
 `;document.head.appendChild(css);
 
 const panel=document.createElement('section');panel.className='pro-panel';panel.hidden=true;host.appendChild(panel);
-let tool=null,item=null,armed=false,cutK=0,cat='all',tab='normal',picking=false,busyNow=null,hold=1.5,clip=null;
+let tool=null,item=null,armed=false,cutK=0,cat='All',tab='normal',picking=false,busyNow=null,hold=1.5,clip=null;
 const isMain=()=>item&&'assetId' in item,video=it=>it&&('assetId' in it||(it.type==='video'&&it.media));
 const byPick=()=>{const p=pickedStrip;return p&&(p.kind==='main'?clips:p.kind==='extra'?extraTracks:graphicTracks).find(x=>x.id===p.id)};
 const alive=it=>it&&(clips.includes(it)||extraTracks.includes(it)||graphicTracks.includes(it));
@@ -68,7 +68,7 @@ const card=(act,icon,label,on)=>`<button type="button" class="pro-card" data-do=
 const tick=(k,label,on)=>`<label class="pro-t"><input type="checkbox" data-t="${k}" ${on?'checked':''}>${label}</label>`;
 const colour=(k,label,v)=>`<label class="pro-c">${label}<input type="color" data-c="${k}" value="${v}"></label>`;
 
-function open(t){if(exporting)return;pause();const again=tool===t&&!panel.hidden;tool=t;picking=false;document.body.classList.remove('pro-picking');item=target();if(t==='trans')cutK=nearCut();if(t==='speed'&&item?.still)tab='freeze';
+function open(t){if(exporting)return;pause();const again=tool===t&&!panel.hidden;tool=t;picking=false;document.body.classList.remove('pro-picking');item=target();if(t==='trans'){cutK=nearCut();for(const p of Object.values(P.PACKS))p.failed=false}if(t==='speed'&&item?.still)tab='freeze';
   document.querySelector('.pv-pop .pv-x')?.click();panel.hidden=false;host.classList.add('pro-open');paint();if(t==='cut'&&item?.cut?.on)needCut();if(!again)setTimeout(()=>dispatchEvent(new Event('resize')),0)}
 function shut(){tool=null;picking=false;document.body.classList.remove('pro-picking');panel.hidden=true;host.classList.remove('pro-open');refreshAll();setTimeout(()=>dispatchEvent(new Event('resize')),0)}
 window.veMagic=open;window.veMagicClose=()=>{if(tool)shut()};
@@ -80,13 +80,48 @@ const none=`<p class="pro-note">Add a video first, then come back here.</p>`;
 
 // ---------- Views ----------
 const nearCut=()=>{const l=P.cuts();let b=0;l.forEach((x,i)=>{if(Math.abs(x.cut-playhead)<Math.abs(l[b].cut-playhead))b=i});return b};
-const CATS=[['all','All'],['smooth','Smooth'],['slide','Slide'],['wipe','Wipe'],['zoom','Zoom & spin'],['flashy','Flashy'],...Object.values(P.PACKS).map(p=>[p.cat,p.name])];
-const packIn=()=>Object.values(P.PACKS).find(p=>p.cat===cat);
+// Where every transition shows, by what you see on screen: category|subcategory|ids. Each id is listed once, whatever set
+// it comes from (the set is only the label under its card). A new transition needs its id here; one that's missing shows under All.
+const SORT=`
+Basic|Fades|fade black white blur glow pixels real:rackfocus real:doubleexp
+Basic|Slides|left right up down over peel whipL whipR whipU real:whippan
+Basic|Wipes|wipeR wipeL wipeU wipeD clock tiles
+Basic|Zoom & spin|zoomIn zoomOut punch spin flip tumble real:zoomblast real:cube
+Selling & social|Shopping|toon:bag toon:tags toon:cart toon:truck toon:unbox toon:barcode toon:receipt toon:saletape toon:swipecard toon:coins toon:bills
+Selling & social|Words|toon:wow toon:marquee toon:through toon:count toon:neon toon:before toon:stamp toon:echo toon:flap toon:ransom
+Selling & social|Social & phone|toon:swipeup toon:doubletap toon:notifs toon:chat toon:loading toon:play toon:windows toon:phone
+Fun & comic|Party|toon:confetti toon:balloons toon:hearts toon:gift toon:donuts toon:emoji toon:wand toon:disco toon:gum
+Fun & comic|Comic|toon:speed toon:panels toon:poof toon:lightning toon:slash toon:iris toon:bomb toon:blink
+Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
+Shapes|Open-ups|circle heart star toon:bigstar toon:rings
+Shapes|Patterns|toon:stripes toon:dots toon:checker toon:triangles toon:memphis toon:halftone toon:sunburst toon:honey toon:squares
+Shapes|Doors & walls|doors blinds toon:shutter real:marbledoors real:vault real:concrete real:planks
+Paint & smoke|Paint|toon:roller toon:brush toon:drips toon:splat toon:spray toon:marker toon:lipstick toon:rainbow real:drip real:pour real:marbling
+Paint & smoke|Ink|toon:inkdrop toon:water real:inkbloom real:inkblue real:redink
+Paint & smoke|Smoke & powder|real:smokebomb real:blacksmoke real:powder real:holi real:dustaway
+Paper & fabric|Torn paper|toon:tear toon:ribbons toon:scissors real:tear real:strips real:crumple real:poster
+Paper & fabric|Pages & notes|toon:sticky toon:curl toon:washi toon:polaroid toon:envelope toon:planes real:pagecurl real:foldpaper
+Paper & fabric|Fabric & curtains|toon:curtain real:curtain real:redsilk real:blacksatin real:goldsatin real:ribbon
+Nature|Fire|toon:fire real:firewall real:burnholes real:burncorner real:lavacrack real:lavaflow real:embers real:heat real:boom real:firering real:jet
+Nature|Water|toon:wave toon:soap real:wave real:splash real:dive real:ripple real:rainglass real:wiper real:bubbles real:steam real:whirl real:falls real:tide
+Nature|Weather|toon:snow toon:clouds real:clouds real:blizzard real:sandstorm real:dunes real:lightning real:stormsky real:frostferns real:freeze
+Nature|Leaves & flowers|toon:leaves toon:petals toon:butterflies real:leaves real:petals
+Nature|Space|toon:rocket toon:warp real:blackhole real:hyperspace real:nebula real:eclipse real:moon real:wormhole
+Light & luxury|Light & glow|flash leak real:lightleak real:flare real:bokeh real:fireworks real:plasma real:godrays real:citylights real:prism
+Light & luxury|Glass & mirrors|toon:shatter real:shatter real:bullet real:reeded real:frosted real:crystalball real:mirrortiles real:glassblocks real:kaleido
+Light & luxury|Gold & glitter|real:goldglitter real:foilreveal real:liquidgold real:silverglitter real:sequins real:kintsugi real:rosedust real:diamond real:goldleaf real:chrome
+Film & TV|Film & camera|burn toon:film toon:clap toon:shot toon:rec real:filmburn real:filmroll real:shutter real:oldfilm
+Film & TV|Glitch & old TV|glitch shake toon:vhs toon:tv real:tape real:tvoff`.trim().split('\n').map(l=>{const [c,n,ids]=l.split('|');return {c,n,ids:ids.split(' ')}});
+const CATS=['All',...new Set(SORT.map(s=>s.c))],setName=id=>P.packOf(id)?.name||'Classic';
 // Going from one kind of transition to another also takes on its natural length, unless the length was changed by hand.
 const natural=id=>P.transInfo(id)?.dur||.6;
 const swapTo=(t,id)=>{const o={...t,type:id,dur:!t||Math.abs(t.dur-natural(t.type))<.01?natural(id):t.dur};delete o.col;delete o.txt;return o};
-let sub='all';const inCat=()=>P.TRANS.filter(q=>(cat==='all'||q[2]===cat)&&(!packIn()||sub==='all'||q.info?.group===sub));
-function needPack(){for(const p of Object.values(P.PACKS))if(!p.asked){p.asked=true;P.packArt(p).then(()=>{if(tool==='trans'&&!armed)paint()},e=>{p.asked=false;p.failed=true;console.warn('Transitions:',e);if(tool==='trans'&&!armed)paint()})}}
+// The ids showing now, also the ones whose set isn't here yet: their cards hold their place, so nothing jumps when it arrives.
+let sub='all';const idsIn=()=>{const l=SORT.filter(s=>cat==='All'||s.c===cat&&(sub==='all'||s.n===sub)).flatMap(s=>s.ids);return cat==='All'?[...new Set([...l,...P.transById.keys()])]:l};
+const here=id=>P.transById.has(id),cantDraw=id=>here(id)&&P.packOf(id)?.kit().can?.()===false;
+const trCard=(id,on)=>here(id)?card('tr:'+id,`<canvas width="82" height="48" data-tr="${id}"></canvas>`,h(P.transById.get(id)[1])+`<small>${setName(id)}</small>`,on):P.packOf(id)?.failed?'':'<button type="button" class="pro-card" disabled><i></i><span>…</span></button>';
+// A set that couldn't load is tried again the next time Transitions is opened.
+function needPack(){for(const p of Object.values(P.PACKS))if(!p.asked&&!p.failed){p.asked=true;P.packArt(p).then(()=>{if(tool==='trans'&&!armed)paint()},e=>{p.asked=false;p.failed=true;console.warn('Transitions:',e);if(tool==='trans'&&!armed)paint()})}}
 const BACK=()=>{if(!isMain())return `<p class="pro-note">This is a layer, so whatever is under it on the timeline shows through.</p>`;const b=item.bg,t=b?.type;
   return `<div class="pro-row go"><span class="pro-lab">Behind it</span>${chip('bg:','Nothing',!t)}${chip('bg:blur','Blurred copy',t==='blur')}${chip('bg:color','Colour',t==='color')}${chip('bg:fade','Two colours',t==='fade')}${chip('bg:image','🖼 Picture',t==='image')}</div>`
    +(t==='color'?`<div class="pro-row">${colour('bg.c1','Colour',b.c1)}</div>`:t==='fade'?`<div class="pro-row wrap">${colour('bg.c1','From',b.c1)}${colour('bg.c2','To',b.c2)}</div>`:t==='blur'?`<div class="pro-sl">${sl('Blur','bg.amount',0,1,.05,b.amount??.5)}</div>`:'')
@@ -96,11 +131,11 @@ const colsOf=t=>t.col||P.transInfo(t.type).colors,wordsOf=t=>String(t.txt??P.tra
 const ownLook=t=>{const q=P.transInfo(t.type);if(!q||!q.text&&!q.colors.length)return '';return `<div class="pro-row wrap">${q.text?`<span class="pro-lab">Words</span>${wordsOf(t).map((w,i)=>`<input class="pro-w" type="text" maxlength="28" data-tw="${i}" value="${h(w)}" aria-label="Words on the transition${i?' 2':''}">`).join('')}`:''}${colsOf(t).length?'<span class="pro-lab">Colors</span>':''}${colsOf(t).map((c,i)=>`<input type="color" class="pro-tc" data-tc="${i}" value="${c}" aria-label="Color ${i+1}">`).join('')}${t.col||t.txt!=null?'<button type="button" data-do="plain">↺ As it was</button>':''}</div>`};
 const VIEWS={
  trans(){const l=P.cuts();if(!l.length)return `<p class="pro-note">A transition goes where two clips touch. Add another video, or split this one, and it’ll show up here.</p><div class="pro-row wrap"><button type="button" data-do="addvideo">📹 Add a video</button><button type="button" data-do="split">✂ Split at the playhead</button></div>`;
-  cutK=P.clamp(cutK,0,l.length-1);const x=l[cutK],t=x.B.trans,max=Math.max(.2,Math.min(3,Math.min(P.lengthOf(x.A),P.lengthOf(x.B))*.96));
+  cutK=P.clamp(cutK,0,l.length-1);const x=l[cutK],t=x.B.trans,max=Math.max(.2,Math.min(3,Math.min(P.lengthOf(x.A),P.lengthOf(x.B))*.96)),ids=idsIn(),lost=[...new Set(ids.filter(id=>!here(id)&&P.packOf(id)?.failed).map(setName))].join(' and ');
   return `<div class="pro-row"><button type="button" data-do="cut:-1" ${cutK?'':'disabled'} aria-label="Cut before">◀</button><b style="flex:1;text-align:center">Cut ${cutK+1} of ${l.length}</b><button type="button" data-do="cut:1" ${cutK<l.length-1?'':'disabled'} aria-label="Next cut">▶</button></div>
-  <div class="pro-row go">${CATS.map(([k,n])=>chip('cat:'+k,n,cat===k)).join('')}</div>
-  ${packIn()?.groups?`<div class="pro-row go">${[['all','All 100'],...packIn().groups].map(([k,n])=>chip('sub:'+k,h(n),sub===k)).join('')}</div>`:''}
-  <div class="pro-row go pro-trs ${packIn()||cat==='all'?'many':''}">${card('tr:','<i>🚫</i>','None',!t)}${inCat().map(q=>card('tr:'+q[0],`<canvas width="82" height="48" data-tr="${q[0]}"></canvas>`,h(q[1]),t?.type===q[0])).join('')}${packIn()&&!packIn().groups?`<p class="pro-note">${packIn().failed?'These couldn’t load. Check your internet, then open Transitions again.':'Getting them ready…'}</p>`:''}</div>${packIn()?.kit()?.can?.()===false?'<p class="pro-note">This browser can’t draw these, so they would only fade. Try the newest Chrome, Edge or Safari.</p>':''}`
+  <div class="pro-row go">${CATS.map(c=>chip('cat:'+c,h(c),cat===c)).join('')}</div>
+  ${cat==='All'?'':`<div class="pro-row go">${[['all','All '+SORT.filter(s=>s.c===cat).flatMap(s=>s.ids).length],...SORT.filter(s=>s.c===cat).map(s=>[s.n,s.n])].map(([k,n])=>chip('sub:'+k,h(n),sub===k)).join('')}</div>`}
+  <div class="pro-row go pro-trs">${card('tr:','<i>🚫</i>','None',!t)}${ids.map(id=>trCard(id,t?.type===id)).join('')}</div>${lost?`<p class="pro-note">The ${lost} ones couldn’t load. Check your internet, then open Transitions again.</p>`:''}${ids.some(cantDraw)?'<p class="pro-note">This browser can’t draw the Realistic ones, so they would only fade. Try the newest Chrome, Edge or Safari.</p>':''}`
   +(t?`<div class="pro-sl">${sl('Length','dur',.1,Math.round(max*10)/10,.1,Math.min(t.dur,max),'s')}</div><div class="pro-row go"><span class="pro-lab">Feel</span>${[['smooth','Smooth'],['steady','Steady'],['snappy','Snappy']].map(([k,n])=>chip('feel:'+k,n,(t.feel||(P.transInfo(t.type)?'steady':'smooth'))===k)).join('')}${tick('sound','Blend the sound too',t.sound!==false)}</div>`+ownLook(t):'')
   +`<div class="pro-row go">${t?'<button type="button" data-do="again">▶ Watch it</button><button type="button" data-do="every">Use on every cut</button>':''}<button type="button" data-do="mixup">🎲 Surprise me on every cut</button><button type="button" data-do="clear">Remove all</button></div>`},
  keys(){if(!item)return none;const kf=item.kf||[],len=P.lengthOfItem(item),t=P.kfTime(item,playhead),here=kf.find(k=>Math.abs(k.t-t)<.05),kind=P.kindOf(item),v=P.valuesOf(item),before=kf.filter(k=>k.t<=t+.05).at(-1);
@@ -177,11 +212,11 @@ const PCT=new Set(['px','py','zoom','op','opacity','volume','strength']);
 const scaleOf=k=>k==='scale'?(P.kindOf(item)==='gfx'?100:1):PCT.has(k)?100:1;
 const put=(path,v)=>{const [a,b]=path.split('.');if(b)item[a]={...item[a],[b]:v};else item[a]=v};
 const ACT={done:shut,play(){stopAt=null;togglePlay()},addvideo(){shut();openVideoDialog()},async split(){await splitClip();paint()},
- cut(d){cutK+=+d;const x=P.cuts()[cutK];if(x)seekTimeline(x.cut);paint()},cat(k){cat=k;sub='all';paint()},sub(k){sub=k;paint();const r=panel.querySelector('.pro-trs');r.scrollLeft=r.scrollTop=0},plain(){edit(()=>{const x=P.cuts()[cutK],t={...x.B.trans};delete t.col;delete t.txt;x.B.trans=t})},
+ cut(d){cutK+=+d;const x=P.cuts()[cutK];if(x)seekTimeline(x.cut);paint()},cat(k){cat=k;sub='all';panel.querySelectorAll('.pro-row.go').forEach((r,i)=>{if(i)r.scrollLeft=r.scrollTop=0});paint()},sub(k){sub=k;paint();const r=panel.querySelector('.pro-trs');r.scrollLeft=r.scrollTop=0},plain(){edit(()=>{const x=P.cuts()[cutK],t={...x.B.trans};delete t.col;delete t.txt;x.B.trans=t})},
  tr(id){const x=P.cuts()[cutK];if(!x)return;edit(()=>{if(id)x.B.trans=swapTo(x.B.trans,id);else delete x.B.trans});if(id)watchCut(P.cuts()[cutK])},
  feel(k){const x=P.cuts()[cutK];edit(()=>{x.B.trans={...x.B.trans,feel:k}});watchCut(x)},again(){watchCut(P.cuts()[cutK])},
  every(){const l=P.cuts(),t=l[cutK].B.trans;edit(()=>l.forEach(x=>{x.B.trans={...t}}));toast(`On all ${l.length} cut${l.length>1?'s':''}.`)},
- mixup(){const l=P.cuts(),from=inCat();let last='';if(from.length<2)return;edit(()=>l.forEach(x=>{let t;do t=from[Math.floor(Math.random()*from.length)][0];while(t===last);last=t;x.B.trans=swapTo(x.B.trans,t)}));watchCut(P.cuts()[cutK])},clear(){edit(()=>clips.forEach(c=>delete c.trans))},
+ mixup(){const l=P.cuts(),from=idsIn().filter(id=>here(id)&&!cantDraw(id));let last='';if(from.length<2)return;edit(()=>l.forEach(x=>{let t;do t=from[Math.floor(Math.random()*from.length)];while(t===last);last=t;x.B.trans=swapTo(x.B.trans,t)}));watchCut(P.cuts()[cutK])},clear(){edit(()=>clips.forEach(c=>delete c.trans))},
  kadd(){const s=P.startOfItem(item);if(playhead<s||playhead>s+P.lengthOfItem(item)){toast('Move the playhead onto this strip first.');return}edit(()=>P.putKf(item,P.kfTime(item,playhead),P.valuesOf(item)))},kdel(){const t=P.kfTime(item,playhead);edit(()=>{item.kf=item.kf.filter(k=>Math.abs(k.t-t)>=.05);if(!item.kf.length)delete item.kf;P.forget()})},
  kgo(d){const l=(item.kf||[]).map(k=>P.kfPlace(item,k.t)).sort((a,b)=>a-b),n=+d>0?l.find(t=>t>playhead+.03):l.filter(t=>t<playhead-.03).at(-1);if(n!=null)seekTimeline(n).then(paint)},
  kclear(){edit(()=>{delete item.kf;P.forget()})},ease(k){const t=P.kfTime(item,playhead),b=item.kf.filter(q=>q.t<=t+.05).at(-1);edit(()=>{item.kf=item.kf.map(q=>q===b?{...q,e:k}:q)})},
