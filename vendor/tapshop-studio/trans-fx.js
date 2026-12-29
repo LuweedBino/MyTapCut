@@ -496,4 +496,145 @@ sig('lcdbleed','Leaking Screen',2.3,G(`
  float ln=0.;vec3 lc=vec3(0);for(int i=0;i<4;i++){float x=c0.x+(h1(float(i)+5.)-.5)*.55,z=exp(-abs(q.x-x)*min(R.x,R.y)*.9);lc+=z*pal(float(i)*.31+.1);}
  v=mix(v,v*.5+lc,min(L(lc),1.)*ss(.06,.2,gw)*step(abs(d),9.)*.8);
  c=mix(v,ink,ss(.003,-.003,d)*on);c+=(ir*(rim*1.0+r2)+rim*.12)*on*ss(1.,.93,gw*step(.5,1.-abs(k-.5)));`));
+
+// ================= LIQUIDS & FOAM =================
+const X=`/* what a glossy surface mirrors in a photo studio: a big soft light up left, a thin one on the right. n = its normal, y down */
+vec3 stu(vec3 n){vec3 r=vec3(2.*n.z*n.xy,2.*n.z*n.z-1.);vec2 p=r.xy/(1.15+max(r.z,-.9));float b1=ss(.03,-.03,bx(p-vec2(-.24,-.34),vec2(.2,.1),.04)),b2=ss(.03,-.03,bx(p-vec2(.47,.05),vec2(.035,.3),.03)),b3=ss(.4,0.,length(p-vec2(-.1,.62)));
+ return vec3(.02+.07*sat(.5-r.y*.5))+b1*vec3(1.25,1.22,1.18)+b2*vec3(.6,.75,.95)+b3*vec3(.16,.13,.18);}
+/* bubbles packed together: x = distance to the nearest middle, y = to the next one, zw = the way there. id = which bubble */
+vec4 bub(vec2 p,out vec2 id){vec2 n=floor(p),f=p-n,m=vec2(0);float d1=9.,d2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),r=g+.5+(h22(n+g)-.5)*.8-f;float d=length(r);if(d<d1){d2=d1;d1=d;m=r;id=n+g;}else d2=min(d2,d);}return vec4(d1,d2,m);}
+/* slope of soft noise */
+vec2 gN(vec2 p){float x=N(p);return vec2(N(p+vec2(.08,0.))-x,N(p+vec2(0.,.08))-x)/.08;}
+/* colours of a very thin film, t = how thick */
+vec3 thin(float t){return .5-.5*cos(6.2832*t*vec3(1.,1.22,1.5));}
+`,liq=(id,name,dur,src)=>sig(id,name,dur,X+src);
+
+/* sunlight nets on a pool floor. The new clip opens inside the cells of the net */
+liq('poolcaustics','Pool Light',2.1,G(`
+ float e=eio(rg(0.,.28,k))*(1.-eio(rg(.7,.99,k))),pk=sin(rg(.12,.88,k)*PI);
+ vec2 sw=vec2(N(q*1.7+vec2(k*3.,0.)),N(q*1.7+vec2(7.,k*3.)))-.5,rf=sw*.12*e+(vec2(N(q*6.+k*6.),N(q*6.+30.-k*6.))-.5)*.035*e;
+ vec2 p=q*2.4+sw*1.5+(vec2(N(q*5.+k*4.),N(q*5.+50.-k*4.))-.5)*.5+vec2(k*.8,-k*.5);vec3 v=vor(p),w=vor(p*1.7+sw*2.+vec2(-k*1.3,k)+9.);
+ float th=mix(.75,-.24,eio(rg(.24,.76,k)))+(h2(v.yz)-.5)*.22,m=ss(th,th+.09,v.x);
+ vec3 x=mix(at_(A,q+rf,0.),at_(B,q+rf,0.),m);x*=mix(vec3(1.),vec3(.36,.82,.98),e*.85);x+=vec3(0.,.045,.08)*e;
+ vec3 ca;for(int i=0;i<3;i++){float f=1.+(float(i)-1.)*.16,W=mix(.26,.12,pk)*f;ca[i]=pow(sat(1.-v.x/W),2.6)+.5*pow(sat(1.-w.x/(W*1.15)),2.6);}
+ float br=.55+.9*N(q*1.5+vec2(3.,-k*3.));c=x+ca*(x*1.5+vec3(.2,.27,.27))*e*br*(.42+.62*pk);`));
+
+/* every bead is a tiny lens, so it shows the new clip small and upside down */
+liq('colddrink','Cold Drink',2.4,G(`
+ float mi=ss(0.,.16,k),gw=rg(.05,.62,k),sh=eio(rg(.5,.66,k));vec3 x=bl(A,uv,.022*mi);x=mix(x,x*vec3(.72,.86,.98)*.8+vec3(.17,.21,.24),mi*.8);x+=(h2(uv*R)-.5)*.035*mi;
+ float s=1e-9,rs=0.;vec2 cs=vec2(0),dr=vec2(0);
+ for(int l=0;l<2;l++){float sc=l==0?4.:10.5;vec2 g=q*sc+float(l)*17.3,n=floor(g);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 id=n+vec2(i,j),r=h22(id+3.);float st=l==0?.1+.3*r.x:.42*r.y,
+   ra=(l==0?mix(.16,.5,r.y)*eo(rg(st,st+.35,gw))+.55*ei(rg(.5,1.,gw)):mix(.08,.4,r.x)*eo(rg(st,st+.3,gw)))/sc;if(ra<=.0005)continue;
+   vec2 ce=(id+.5+(r.yx-.5)*.7-float(l)*17.3)/sc,o=q-ce;o.x*=1.+.12*(r.x-.5);float d=length(o)-ra,w=exp(clamp(-d*95.,-24.,24.));s+=w;cs+=w*ce;rs+=w*ra;dr+=w*o/(length(o)+1e-4);}}
+ float d=-log(s)/95.;cs/=s;rs/=s;dr/=s;float t=sat(-d/max(rs,.004)),ed=pow(1.-t,1.6);vec2 rl=(q-cs)/max(rs,.004);
+ vec2 wv=gN(q*3.+vec2(0.,-k*5.))*.028;float mag=.5/max(rs,.03);vec3 y=at_(B,mix(cs*.5-rl*.46,q+wv,sh),mix(clamp(log2(mag),0.,4.),0.,sh));
+ float lt=mix(sat(.62+.62*rl.y)*.9+.25,1.,max(sh,t*.35));y*=lt*(1.-.55*ed*ed*(1.-sh)*sat(.6-rl.y));y+=(exp(-dot(rl-vec2(-.34,-.42),rl-vec2(-.34,-.42))*46.)*1.1+.35*ss(.3,0.,abs(length(rl)-.8))*ss(.3,1.,rl.y))*(1.-sh);
+ y+=pow(sat(1.-abs(d+.006)*120.),2.)*.12*(1.-sh);y+=vec3(.9,.97,1.)*pow(sat(dot(wv,vec2(-22.,-22.))),3.)*.35*sh;
+ float bo=max(ss(.0018,-.0012,d),sh);x*=1.-.4*mi*exp(-max(d,0.)*55.)*ss(-.4,.6,dr.y);vec3 z=mix(x,y,bo);
+ float f=mix(-.16,1.2,eio(rg(.64,.98,k)))+(N(vec2(q.x*4.5,3.))-.5)*.16+(N(vec2(q.x*13.,8.))-.5)*.04-uv.y,on=ss(.62,.68,k);
+ float ri=exp(-f*f*2600.);vec3 cl=at_(B,q+vec2(0.,f*.6*exp(-f*f*900.)),0.);z=mix(z,cl,ss(-.012,.012,f)*on);z+=vec3(.95,.98,1.)*(exp(-pow((f+.012)*120.,2.))*.6-exp(-pow((f-.014)*90.,2.))*.22)*on*(.5+.5*N(vec2(q.x*7.,1.)));c=z;`));
+
+/* one flat world and its mirror image in the wet: tip down, then roll right over */
+liq('puddleflip','Puddle Flip',2.5,G(`
+ vec2 H=hs();float tp=eio(rg(.01,.34,k)),ro=eio(rg(.34,.82,k))*PI,zo=sin(ro);vec2 p=rot(ro)*q*(1.+.16*zo);float yw=p.y+tp*2.*H.y,wy=H.y-4.*ss(.31,.42,k),wa=ss(wy-.004,wy+.004,yw);
+ float we=wa*ss(.02,.2,k)*(1.-eio(rg(.8,.99,k))),dp=yw-wy;vec2 o=vec2(0);float hi=0.;
+ for(int i=0;i<4;i++){float fi=float(i),t=k*2.6-fi*.42;vec2 ce=(vec2(h1(fi+2.),h1(fi+8.))-.5)*H*1.5,v=p-ce;float r=length(v),wv=(r-t*.75)*46.,am=exp(-wv*wv*.012)*exp(-t*1.1)*step(0.,t);o+=v/(r+1e-3)*sin(wv)*am;hi+=cos(wv)*am;}
+ o=o*.03+vec2(N(p*vec2(5.,22.)+vec2(0.,k*9.))-.5,(N(p*vec2(4.,15.)+40.+k*7.)-.5)*.5)*.036;o*=we;
+ float m=ss(-.12,.12,rg(.42,.68,k)*1.7-.2-length(p)*.9);vec3 x=at_(A,vec2(p.x,yw)+o,0.),y=at_(B,-p+o,0.),z=mix(x,y,m);
+ z=mix(z,rich(z*z*.55+z*.42,1.1)*vec3(.88,.97,1.1),we*.85);z+=vec3(.8,.9,1.)*pow(sat(hi),4.)*.22*we;z*=1.-.6*exp(-abs(dp)*36.)*ss(.0,.06,k)*(1.-m);
+ float am=ss(.18,.4,k)*(1.-eio(rg(.64,.9,k))),f=length(p/(H+.04))+(F(p*2.2+5.)-.5)*1.1-mix(2.1,1.02,am);f=mix(-1.,f,wa);
+ float g1=h2(floor(p*230.)),g2=N(p*70.),as=.035+.06*g2+.05*g1*g1;vec3 gr_=vec3(as)*vec3(.95,1.,1.12)+vec3(.7,.8,1.)*step(.985,g1)*.3*g2;gr_+=at_(A,vec2(p.x,yw),5.)*.1*g2*(1.-m)+at_(B,-p,5.)*.1*g2*m;gr_*=mix(.45,1.,ss(0.,.14,f));
+ z=mix(z,gr_,ss(-.006,.02,f)*ss(0.,.1,am));z+=vec3(.85,.92,1.)*exp(-pow((f+.012)*55.,2.))*.2*am*wa;c=z*(1.-.3*zo*ss(.45,1.1,length(q)));`));
+
+/* soap first, then one straight pull after another */
+liq('squeegee','Soapy Squeegee',2.5,G(`
+ float W=R.x/min(R.x,R.y),n=clamp(floor(W/.38+.5),2.,6.),fy=mix(-.3,1.5,eio(rg(0.,.32,k)))-(N(vec2(q.x*11.,1.))*.22+N(vec2(q.x*37.,4.))*.07)-uv.y,on=ss(0.,.025,fy);
+ vec2 fp=vec2(q.x*8.+.5*N(q*3.),q.y*1.5-k*1.1);float st=F(fp),s2=N(vec2(q.x*60.,q.y*3.-k*2.5));vec2 rf=vec2((st-.5)*.09,(s2-.5)*.03);
+ vec3 x=a(uv),y=b(uv),so=mix(at_(A,q+rf,2.),at_(A,q+rf*.5,0.),.45);float mk=.3+.5*ss(.3,.75,st)+.14*s2;so=mix(so,vec3(.9,.95,.98),mk);so+=(thin(st*2.6+q.y*.8+k)-.5)*.15*(1.-mk*.4);
+ for(int j=0;j<2;j++){float sc=j==0?9.:21.;vec2 id;vec4 u=bub(q*sc+vec2(st*.7,-k*sc*.3),id);float ra=.16+.24*h2(id+4.),kp=step(j==0?.62:.5,h2(id+9.)),d=u.x-ra;vec2 nn=-u.zw/ra;float ri=exp(-pow(d*sc*2.2/ (j==0?1.:2.),2.)*1.);
+  so=mix(so,so*.93+(thin(nn.y*.6+h2(id)+.4)-.4)*.14,ss(.03,-.03,d)*kp);so+=ss(.05,0.,abs(d+.02))*(.12+.4*ss(.0,1.,-nn.y-nn.x*.5))*kp+exp(-dot(nn-vec2(-.4,-.45),nn-vec2(-.4,-.45))*40.)*.8*kp;}
+ so+=exp(-pow((fy-.03)*26.,2.))*.35;x=mix(x,so,on);
+ float cx=uv.x*n,ci=min(floor(cx),n-1.),cn=0.,wl=0.;vec4 bl_=vec4(0);
+ for(int i=0;i<6;i++){float fi=float(i);if(fi>=n)break;float t0=.26+.42*fi/n,yb=mix(-.14,1.45,eio(rg(t0,t0+.31,k)))-.5,Y=yb*R.y/min(R.x,R.y),X=((fi+.5)/n-.5)*W,hw=W/n*.5;vec2 v=q-vec2(X+.012*sin(k*30.+fi*2.),Y);
+  float in_=step(abs(v.x),hw+.004);if(in_>.5&&v.y<0.)cn=1.;if(k>t0&&v.y<0.){float e1=abs(v.x-hw)+.0025*(N(vec2(q.y*9.,fi))-.5);wl=max(wl,exp(-e1*e1*60000.)*step(fi,n-1.5)*(.6+.4*N(vec2(q.y*24.,fi+5.))));}
+  if(k>t0){float sd=bx(v-vec2(.012,.05),vec2(hw,.045),.02);bl_.a=max(bl_.a,0.);x*=1.-.4*ss(.05,-.02,sd)*(1.-cn);
+   float r1=bx(v-vec2(0.,.004),vec2(hw+.006,.011),.003),r2=bx(v-vec2(0.,.03),vec2(hw-.004,.019),.006),r3=bx(v-vec2(0.,2.1),vec2(.034,2.02),.02),r4=bx(v-vec2(0.,.066),vec2(.06,.028),.014);
+   float g=(v.y-.011)/.038;vec3 me=vec3(.34,.36,.4)+vec3(.75)*exp(-pow((g-.28)*7.,2.))+vec3(.25)*exp(-pow((g-.8)*8.,2.))-.2*ss(.8,1.,g);
+   vec3 ha=vec3(.93,.12,.42)*(.45+.75*exp(-pow((v.x+.008)*60.,2.)))+vec3(.9)*exp(-pow((v.x+.013)*230.,2.))*.5;float A3=ss(.002,-.002,r3),A4=ss(.002,-.002,r4),A2=ss(.002,-.002,r2),A1=ss(.002,-.002,r1);
+   vec4 z=vec4(0);z=mix(z,vec4(ha,1.),A3);z=mix(z,vec4(me*.9,1.),A4);z=mix(z,vec4(me,1.),A2);z=mix(z,vec4(vec3(.035)+.25*exp(-pow((v.y+.003)*400.,2.)),1.),A1);if(z.a>bl_.a)bl_=z;}}
+ wl*=1.-ss(.86,.98,k);y=mix(y,at_(B,q+vec2(.02,0.),0.),wl*.7)+wl*.26;c=mix(x,y,cn);c=mix(c,bl_.rgb/max(bl_.a,1e-3),bl_.a);`));
+
+/* real little spikes, standing in rows and leaning away from the middle, like magnets pulling from below */
+liq('ferrofluid','Magnetic Liquid',2.3,G(`
+ float D=length(hs()),r=length(q),an=atan(q.y,q.x),i0=eio(rg(.01,.36,k)),o0=eio(rg(.58,.97,k));vec2 di=q/(r+1e-4);
+ float d1=r-i0*(D*1.3+.12)+.06+(AN(an,2.6,3.)-.5)*.34*ss(0.,.3,i0)+(AN(an,8.,9.)-.5)*.07,d2=o0*(D*1.35+.1)-r-.1+(AN(an,3.2,21.)-.5)*.26*ss(.0,.2,o0)+(AN(an,11.,4.)-.5)*.06*ss(0.,.2,o0);
+ float d=max(d1,d2),wh=d1>d2?1.:-1.,am=ss(.14,.4,k)*(1.+.4*sin(rg(.42,.6,k)*PI));vec2 p=q*vec2(6.6,8.6)+vec2(0.,1.2-k*.6),n=floor(p);
+ vec2 sl=di*wh*exp(min(d,0.)*30.)*1.5+gN(q*2.4+k*2.)*.25;float hit_=-9.,tp=0.,hg=0.,sg=0.;
+ for(int j=0;j<=2;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(n.x+float(i),n.y+float(j));float od=mod(g.y,2.);g.x=floor(p.x-od*.5)+float(i);vec2 r2=h22(g+2.);vec2 ce=vec2(g.x+.5+od*.5,g.y+.5)+(r2-.5)*.22;
+  vec2 bq=(ce-vec2(0.,1.2-k*.6))/vec2(6.6,8.6);float br=length(bq),be=max(br-i0*(D*1.3+.12)+.09,o0*(D*1.35+.1)-br-.07),hh=am*(1.05+.6*r2.x)*ss(0.,.16,-be)*(.8+.4*sin(k*22.+r2.y*6.));if(hh<.16)continue;hh=(hh-.16)*1.17+.02;
+  vec2 v=p-ce;float t=-v.y/hh,cx=v.x-bq.x*.75*hh*t*t,w=.56*pow(sat(1.-max(t,0.)),1.55)+.012;if(t<0.)w=.56*sqrt(sat(1.-t*t*hh*hh*9.));if(t>1.02||w<=.0)continue;float e=cx/w;if(abs(e)<1.&&ce.y>hit_){hit_=ce.y;tp=max(t,0.);hg=hh;sg=e;}}
+ vec3 nn;float on=step(-8.,hit_);if(on>.5){float f=ss(-.05,.22,tp);nn=normalize(vec3(mix(sl,vec2(sg*2.1,-.35-.4*tp),f),mix(1.,max(.18,sqrt(1.-sg*sg)*1.3),f)));}else nn=normalize(vec3(sl,1.));
+ vec3 en=mix(at_(A,nn.xy*.9,4.5),at_(B,nn.xy*.9,4.5),ss(.4,.7,k));float fr=pow(1.-nn.z,2.),sv=(k-.5)*.7;vec3 z=vec3(.006,.006,.009)+stu(nn)*.5*(1.-.6*on)+en*(.04+.34*fr);
+ if(on>.5){float up=ss(.0,.35,tp);z+=vec3(1.,.98,.95)*(exp(-pow((sg+.42+sv*.4)*7.,2.))*.95)*up*ss(1.,.7,tp)+vec3(.45,.65,1.)*exp(-pow((sg-.68+sv*.3)*9.,2.))*.6*up;z+=vec3(1.)*ss(.8,.97,tp)*.85;z*=mix(.45,1.,ss(0.,.4,tp));}
+ vec3 v=k<.5?a(uv):b(uv);if(d2>d1)v=b(uv);v*=1.-.5*exp(-max(d,0.)*20.)*ss(0.,.05,k)*ss(1.,.93,k);c=mix(v,z,ss(.0025,-.0025,d));`));
+
+/* round mirrors roll in, join up, and the last big one goes flat */
+liq('quicksilver','Quicksilver Beads',2.3,G(`
+ vec2 H=hs();float D=length(H),fl=eio(rg(.6,.97,k)),gw=ei(rg(.34,.64,k)),s=1e-9,rs=0.,K=mix(46.,9.,ss(0.,.35,gw));vec2 cs=vec2(0),dr=vec2(0);float sd=9.;
+ for(int i=0;i<15;i++){float f=float(i),h=h1(f+3.),ta=.01+.2*h1(f*1.7+9.),e=eo(rg(ta,ta+.3,k));vec2 tg=vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.4)/15.)*H*1.22,di=normalize(tg+1e-3);vec2 ce=mix(rot(.7*(h-.5))*di*(D+.25),tg,e);
+  ce+=rot(1.57)*di*sin(rg(ta,ta+.45,k)*9.)*.03*(1.-gw);float ra=(.07+.085*h)*(1.+.16*sin(k*34.+f)*(1.-gw)*ss(.25,.4,k))+gw*(D*.62);vec2 o=q-ce;float d=length(o)-ra,w=exp(clamp(-d*K,-30.,30.));s+=w;cs+=w*ce;rs+=w*ra;dr+=w*o/(length(o)+1e-4);sd=min(sd,length(o-vec2(.012,.03))-ra);}
+ float d=-log(s)/K;cs/=s;rs/=s;dr/=s;float t=sat(-d/max(rs,.01)),ed=pow(1.-t,1.25)*(1.-fl);vec2 wv=gN(q*2.6+k*3.)*.09*(1.-fl);vec3 nn=normalize(vec3(dr*ed*1.6+wv*2.,1.-.55*ed));
+ vec2 u=mix(nn.xy*(H+.1)*1.05+cs*.25,q+wv*.9,max(fl,gw*.8));float m=ss(.47,.63,k+.05*(N(q*3.)-.5)),lo=mix(clamp(log2(.4/max(rs,.05)),0.,3.),0.,max(fl,gw));vec3 z=mix(at_(A,u,lo+.6*(1.-gw)),at_(B,u,lo),m),mt=rich(z,.62)*.8+.14;float ry=nn.y*1.15;vec3 sk=mix(vec3(.86,.9,.97),vec3(.42,.45,.52),ss(-.75,-.02,ry));sk=mix(sk,vec3(.09,.09,.12),ss(-.04,.05,ry)*ss(.55,.1,ry));sk=mix(sk,vec3(.72,.7,.7),ss(.25,.85,ry));mt=mix(mt,sk*(.55+.7*L(z)),.62*ss(.1,.55,ed+.12));
+ mt+=stu(nn)*(.5+.3*ed)*ss(.05,.3,ed);mt*=1.-.62*ss(.45,1.,ed)*(1.-gw);mt+=vec3(.8,.88,1.)*pow(ed,7.)*.55*ss(.5,-.8,dr.y+dr.x*.4)*(1.-gw);{vec2 w=rot(-.7)*((q-cs)/max(rs,.01)-vec2(-.36,-.42));w.y*=2.;mt+=(exp(-dot(w,w)*22.)*1.25+exp(-dot(w,w)*5.)*.25)*(1.-ss(0.,.4,gw));}z=mix(mt,z,fl);
+ vec3 x=a(uv)*(1.-.45*ss(.04,-.03,sd)*ss(0.,.06,k));c=mix(x,z,max(ss(.002,-.002,d),step(.66,k)));`));
+
+/* clear serum: it covers the old clip, then one stroke pushes all of it away */
+liq('gelswipe','Gel Swipe',2.2,G(`
+ float W=hs().x,sl=q.x+q.y*.22,ex=W+hs().y*.22,f1=mix(-ex-.2,ex+.35,eio(rg(.0,.46,k)))+(N(vec2(q.y*3.2,2.))-.5)*.3+(N(vec2(q.y*8.,5.))-.5)*.08-sl,cv_=.09*(q.y*q.y)/max(hs().y*hs().y,.2),f2=mix(-ex-.22,ex+.3,eio(rg(.4,.98,k)))-cv_+(N(vec2(q.y*6.,9.))-.5)*.025-sl;
+ float i1=ss(-.002,.003,f1);vec2 hv=gN(q*vec2(2.6,3.4)+vec2(-k*1.2,k*.4))*.55+gN(q*vec2(5.,9.)-vec2(k*2.,0.))*.2;float e1=exp(-max(f1,0.)*24.),e2=exp(-max(-f2,0.)*13.)*ss(.4,.5,k);
+ vec2 sl_=hv+vec2(e1*1.5,e1*.3)+vec2(-1.7*e2*(1.-exp(min(f2,0.)*70.))+1.2*exp(min(f2,0.)*70.)*ss(.4,.5,k),0.);vec3 nn=normalize(vec3(sl_,1.25));vec2 rf=nn.xy*.12;vec3 x;for(int i=0;i<3;i++)x[i]=at_(A,q-rf*(1.+(float(i)-1.)*.09),.6)[i];
+ x=x*vec3(.86,.985,1.)+vec3(.02,.05,.055);x*=1.-.22*e1-.12*e2;
+ for(int j=0;j<2;j++){float sc=j==0?7.:17.;vec2 id;vec4 u=bub((q+rf*.5-vec2(k*.12,0.))*sc+float(j)*5.,id);float ra=(.08+.2*h2(id+2.)),kp=step(.5,h2(id+7.)),dd=(u.x-ra);vec2 b2=-u.zw/ra;x=mix(x,at_(A,q-rf-b2*.05,1.)*1.08,ss(.02,-.02,dd)*kp*.8);x*=1.-.42*kp*ss(.045,0.,abs(dd))*ss(-.6,.8,-b2.y+.3);x+=kp*(ss(.04,0.,abs(dd+.02))*ss(.1,1.,b2.y)*.5+exp(-dot(b2-vec2(-.35,-.4),b2-vec2(-.35,-.4))*26.)*.95);}
+ x+=stu(nn)*.2;x+=vec3(.9,.98,1.)*(pow(sat(dot(nn.xy,vec2(-.62,-.78))),2.5)*1.1+.18*pow(sat(dot(nn.xy,vec2(.7,.6))),2.));x+=vec3(.75,.95,1.)*.10*e2;vec3 o=a(uv);o*=1.-.3*exp(-max(-f1,0.)*26.)*ss(.0,.05,k);vec3 z=mix(o,x,i1);
+ float fd=1.-ss(.8,.98,k),sk=N(vec2(q.y*46.,q.x*1.6))*ss(.0,.05,f2)*exp(-f2*2.8)*fd;vec3 y=at_(B,q+vec2(0.,(N(vec2(q.y*40.,q.x*2.))-.5)*.03*sk),0.);y+=vec3(.9,.98,1.)*pow(sk,3.)*.5;y*=1.-.28*exp(-max(f2,0.)*24.)*fd;c=mix(z,y,ss(-.002,.002,f2));c+=vec3(1.)*exp(-pow((f2+.016)*85.,2.))*(.35+.4*N(vec2(q.y*4.,k*2.)))*ss(.4,.46,k)*i1;`));
+
+/* the film drains, so its colours slide down and its top goes dark. Then it's gone in a blink */
+liq('soapfilm','Soap Film Pop',2.,G(`
+ float D=length(hs()),on=eio(rg(0.,.2,k)),t0=.6;vec2 hc=vec2(.12,-.2*hs().y/.5);float e=rg(t0,.8,k),r=length(q-hc),an=atan(q.y-hc.y,q.x-hc.x),hr=(pow(e,.8)*(D*1.5+.2))*(1.+.09*(AN(an,3.,2.)-.5)),d=k<t0?9.:r-hr;
+ vec2 w=F2(q*1.6+vec2(k*.8,-k*1.4));vec2 w2=F2(q*3.4+w*2.4+vec2(0.,-k*2.));float dn=rg(.1,t0,k),y=uv.y+w.y*.5+w2.y*.22,th=max(0.,(y*1.15+.32)*mix(3.1,2.,dn)-dn*1.35+w.x*1.3+w2.x*.5);
+ vec3 fi=thin(th);fi=mix(vec3(.55),fi,.72)*mix(vec3(1.),vec3(1.12,.92,1.05),.6)*exp(-th*.12);float bk=ss(.34,.0,th);vec2 sl=w2*.7+w*.4;vec3 nn=normalize(vec3(sl,1.));vec3 v=at_(A,q+sl*.035*on,0.),x=v*mix(1.,.72,on)+(fi*(.26+.3*L(at_(A,-q*vec2(1.,-1.)*.8+sl*.4,4.)))*(1.-bk))*on;
+ x*=1.-.32*bk*on;x+=stu(nn)*.24*on*(1.-.7*bk);float ap=ss(.0,.06,on)*(1.-on);x+=vec3(1.)*exp(-pow((uv.y-mix(-.2,1.2,on))*16.,2.))*.3*ap;
+ float fd=1.-ss(.78,.96,k);vec3 z=b(uv);x+=(fi*.8+.25)*exp(-max(d,0.)*20.)*step(d,8.)*.75;c=mix(z,x,ss(-.002,.002,d));c+=(thin(an*1.6+k*9.)*.6+.55)*exp(-pow(d*70.,2.))*step(d,8.)*fd;
+ float sp=0.;for(int j=0;j<2;j++){float n=j==0?46.:80.,sc=an/6.2832*n,i=floor(sc),h=h1(i+float(j)*50.),u=rg(t0+.015,.95,k),rp=.04+(D*1.25)*eo(u)*(.35+.75*h),ro=(fract(sc)-.5-(h1(i+9.)-.5)*.5)*6.2832/n*r,z2=(.0035+.006*h1(i+5.))*(1.-u);vec2 dd=vec2(ro,(r-rp)*.55);sp+=ss(z2,z2*.3,length(dd))*step(.001,u)*step(.3,h1(i+31.));}
+ c=mix(c,c*.55+thin(an*3.)*.3+.45,sat(sp)*fd*.9);`));
+
+/* thick and slow. Light coming through turns deeper gold where there's more of it */
+liq('honeydrip','Honey Drip',2.7,`float ff(float x,float s){return (N(vec2(x*2.3,s))-.5)*.62+(N(vec2(x*5.6,s+4.))-.5)*.3;}
+ float hh(vec2 p,float t,float f1,float f2){float w=p.y*5.4-t*7.+1.7*N(vec2(p.x*1.7,p.y*1.2-t*1.5))+.5*sin(p.x*4.+t*2.);float fo=.5+.5*sin(w*1.6);fo=1.-pow(1.-fo,1.8);float h=.55+.36*fo+.2*N(p*1.9-vec2(0.,t*2.));
+  h*=1.-exp(-max(f1,0.)*15.);h+=.42*exp(-pow((f1-.1)*13.,2.));h*=1.-exp(-max(f2,0.)*9.);return h;}
+ void go(vec2 q,inout vec3 c){vec2 H=hs();float T=eio(rg(0.,.5,k))*.65+rg(0.,.5,k)*.35,B0=eio(rg(.52,.985,k)),t=k*.9;vec2 E=vec2(.012,0.);float yt=mix(-H.y-.52,H.y+.62,T),yo=mix(-H.y-.45,H.y+.5,B0);
+  #define FR1(p) (yt+ff(p.x,2.)-p.y)
+  #define FR2(p) (p.y-yo-ff(p.x,31.)*.7)
+  float f1=FR1(q),f2=FR2(q),h=hh(q,t,f1,f2);vec2 px=q+E.xy,py=q+E.yx;vec2 g=vec2(hh(px,t,FR1(px),FR2(px))-h,hh(py,t,FR1(py),FR2(py))-h)/E.x;
+  float in_=ss(-.003,.004,min(f1,f2)),fd=1.-eio(rg(.76,.99,k));vec3 nn=normalize(vec3(-g*.17,1.));vec2 rf=nn.xy*.24*sat(h*2.);float m=ss(.4,.6,k+.1*(N(q*2.5)-.5)),lo=.8+1.4*h;vec3 x=mix(at_(A,q-rf,lo),at_(B,q-rf,lo),m);
+  vec3 ab=exp(-h*vec3(.10,.72,2.7));vec3 z=(x*.82+.2)*ab*1.12;z+=vec3(1.,.5,.07)*(.17+.2*sat(nn.y*1.4+.25))*ss(0.,.4,h);z+=vec3(1.,.72,.26)*pow(sat(nn.y),2.)*.55;z+=stu(nn)*vec3(1.,.94,.82)*.42*ss(0.,.2,f2)+vec3(1.,.93,.7)*pow(sat(dot(nn,normalize(vec3(-.35,-.62,.62)))),26.)*.75;
+  vec3 o=f2<0.?b(uv):(k<.5?a(uv):mix(a(uv),b(uv),m));float sh=exp(-max(-f1,0.)*20.)*ss(0.,.08,k);o*=1.-.4*sh*step(f1,0.)*step(k,.6);if(f2<0.){float fi=exp(f2*2.4)*fd;o*=mix(vec3(1.),vec3(1.04,.84,.46),sat(fi+.22*fd*ss(.5,.6,k)));o+=vec3(1.,.8,.4)*pow(N(vec2(q.x*26.,q.y*1.5)),4.)*fi*.35;}
+  c=mix(o,z,in_);}`);
+
+/* creamy foam with round bubbles sitting in it. Everything pops on its own, the small ones first */
+liq('bathfoam','Bubble Bath',2.6,G(`
+ vec2 H=hs();float D=length(H),up=eio(rg(0.,.42,k)),pt=rg(.33,.99,k);vec3 v=k<.35?a(uv):b(uv);float ln=F(q*2.2+4.),fr=mix(-.35,1.75,up)-(1.-uv.y)-(ln-.5)*.5-.12*abs(uv.x-.5);c=v;
+ vec2 sl=gN(q*2.3+vec2(0.,up*2.))*1.1+gN(q*5.5+vec2(3.,up*3.))*.6;float lit=.9+dot(sl,vec2(-.13,-.2));lit=mix(lit,1.,.25);vec3 cr=mix(vec3(.66,.72,.83),vec3(1.,.995,.985),ss(.55,1.02,lit));
+ float edge=exp(-max(fr,0.)*7.);cr*=1.-.16*edge;c*=1.-.35*exp(-max(-fr,0.)*14.)*ss(0.,.1,up)*step(k,.35);
+ for(int j=0;j<2;j++){float fj=float(j),sc=j==0?17.:33.;vec2 id;vec2 p=q*sc+fj*13.7+F2(q*2.+fj)*1.4;p.y+=(1.-up)*sc*.25;vec4 u=bub(p,id);vec2 ce=(p+u.zw-fj*13.7)/sc;float h=h2(id+3.),lc=length(ce)/D;
+  float tp=.02+.56*lc+(1.-fj)*.05+.1*h+.12*length(max(abs(ce)/H-.7,0.)),ap=fr+(h-.5)*.12+.02*fj,cv_=ss(0.,.04,ap)*(1.-ss(tp,tp+.03,pt));if(cv_<=.001)continue;
+  float ex=.5*(u.y-u.x),ra=u.x/(u.x+ex+1e-3);cv_*=mix(1.,ss(.95,.75,u.x*2.),ss(tp-.1,tp-.01,pt));vec2 nn=-u.zw/(u.x+1e-3)*ra;vec3 f=cr*(1.-.13*ss(.55,1.,ra)*ss(-.6,1.,nn.y+nn.x*.4))+.05*ss(.2,1.,dot(nn,vec2(-.5,-.8)));f*=1.-.10*ss(.07,0.,ex);
+  c=mix(c,f,cv_);}
+ for(int j=0;j<3;j++){float fj=float(j),sc=j==0?13.:j==1?7.5:4.2;vec2 id;vec2 p=q*sc+fj*23.7+90.;p.y+=(1.-up)*sc*.25;vec4 u=bub(p,id);vec2 ce=(p+u.zw-90.-fj*23.7)/sc;float h=h2(id+11.),rr=min(.24+.26*h2(id+5.),.5*(u.x+u.y)),d=u.x-rr;if(h>(j==0?.62:j==1?.5:.42)||d>.2)continue;
+  float lc=length(ce)/D,co=length(max(abs(ce)/H-.55,0.)),tp=min(.1+.52*lc+.05*fj+.22*h+.2*co,.93),ap=fr-.03+(h-.5)*.1,gro=ss(0.,.1,ap),cv_=gro*(1.-ss(tp,tp+.018,pt)),bu=ss(tp,tp+.012,pt)*(1.-ss(tp+.012,tp+.05,pt));
+  float aa=sc/min(R.x,R.y)*1.5;vec2 n=-u.zw/rr;float r=length(n),in_=ss(aa,-aa,d);if(cv_>.001){c*=1.-.22*cv_*exp(-max(d,0.)*16.)*(1.-in_)*ss(-.8,.6,n.y);
+   vec3 un=mix(c,textureLod(B,mr(uv+n*.05*r*r),0.).rgb,ss(.05,.3,pt)*step(L(cr),2.)*.35*ss(.15,.45,pt)*ss(.7,.2,abs(L(c)-L(b(uv)))));vec3 z=un*mix(.97,.80,ss(.35,1.,r)*ss(-.9,.9,n.y));z+=(thin(n.y*.8+n.x*.35+h*3.+r*r*.9)-.45)*.2*ss(.15,.95,r);
+   z+=vec3(1.)*exp(-pow((r-.95)*17.,2.))*(.22+.5*ss(.2,1.,dot(n,vec2(-.55,-.8)))+.25*ss(.3,1.,dot(n,vec2(.5,.8))));vec2 w=n-vec2(-.42,-.48);w=rot(-.7)*w;z+=vec3(1.)*exp(-dot(w*vec2(1.,2.3),w*vec2(1.,2.3))*26.)*.95;z+=vec3(.9,.95,1.)*exp(-dot(n-vec2(.45,.5),n-vec2(.45,.5))*60.)*.35;c=mix(c,z,in_*cv_);}
+  c+=bu*exp(-pow((r-1.02-.3*(pt-tp)*20.)*9.,2.))*.2*step(.3,fract(atan(n.y,n.x)*2.2+h*7.));}
+ `));
 })();

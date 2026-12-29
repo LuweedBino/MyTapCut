@@ -95,6 +95,7 @@ Fun & comic|Party|toon:confetti toon:balloons toon:hearts toon:gift toon:donuts 
 Fun & comic|Comic|toon:speed toon:panels toon:poof toon:lightning toon:slash toon:iris toon:bomb toon:blink
 Fun & comic|Manga & anime|art:mangapage art:powerup art:cleancut art:shockframe art:ribbonspin art:thoughtbubble art:smearframe art:cutinstrip art:celstack
 Fun & comic|Pixel & arcade|art:dither art:brickbreaker art:battleswirl art:clawmachine art:pinball art:knockout art:coderain art:cartridge art:sidescroller art:blaster
+Fun & comic|Everyday life|art:toaster art:latteart art:pizzaslice art:compact art:closetrail art:suitcase art:maproute art:weightdrop art:jumprope art:fridge
 Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
 Shapes|Open-ups|circle heart star toon:bigstar toon:rings
 Shapes|Patterns|toon:stripes toon:dots toon:checker toon:triangles toon:memphis toon:halftone toon:sunburst toon:honey toon:squares
@@ -108,6 +109,7 @@ Paper & fabric|Pages & notes|toon:sticky toon:curl toon:washi toon:polaroid toon
 Paper & fabric|Fabric & curtains|toon:curtain real:curtain real:redsilk real:blacksatin real:goldsatin real:ribbon
 Nature|Fire|toon:fire real:firewall real:burnholes real:burncorner real:lavacrack real:lavaflow real:embers real:heat real:boom real:firering real:jet
 Nature|Water|toon:wave toon:soap real:wave real:splash real:dive real:ripple real:rainglass real:wiper real:bubbles real:steam real:whirl real:falls real:tide
+Nature|Liquids & foam|fx:poolcaustics fx:colddrink fx:puddleflip fx:squeegee fx:ferrofluid fx:quicksilver fx:gelswipe fx:soapfilm fx:honeydrip fx:bathfoam
 Nature|Weather|toon:snow toon:clouds real:clouds real:blizzard real:sandstorm real:dunes real:lightning real:stormsky real:frostferns real:freeze
 Nature|Leaves & flowers|toon:leaves toon:petals toon:butterflies real:leaves real:petals
 Nature|Space|toon:rocket toon:warp real:blackhole real:hyperspace real:nebula real:eclipse real:moon real:wormhole
