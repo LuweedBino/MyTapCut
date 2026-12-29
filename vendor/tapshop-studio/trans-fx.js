@@ -266,7 +266,7 @@ spd('colorlag','Color Lag',1.3,`float lagp(float t,float i){float x=rg(.04+.1*i,
 /* a slow shutter after a soft flash: only the lights keep moving */
 spd('shutterdrag','Shutter Drag',2.,G(`
  float e=ss(.04,.16,k),fl=hit(k-.05,15.),len=eo(rg(.08,.62,k))*.62+rg(.6,1.,k)*.16,fd=1.-eio(rg(.6,.96,k)),m=eio(rg(.32,.6,k));
- vec3 tr=vec3(0);float W=0.;for(int i=0;i<26;i++){float f=(float(i)+h2(uv*R+3.)*.8)/26.,s=f*len;vec2 o=vec2(s,.045*sin(s*15.+1.)*ss(0.,.2,s)+.022*sin(s*37.+k*3.));vec2 u=mr(pu(q-o));vec3 v=textureLod(A,u,3.2).rgb;float g=ss(.5,.95,L(v)+.8*(L(v)-L(textureLod(A,u,6.).rgb)))*mix(.95,.3,f);tr=max(tr,rich(v,1.7)*g);W+=g;}
+ vec3 tr=vec3(0);float W=0.;for(int i=0;i<18;i++){float f=(float(i)+h2(uv*R+3.)*.9)/18.,s=f*len;vec2 o=vec2(s,.045*sin(s*15.+1.)*ss(0.,.2,s)+.022*sin(s*37.+k*3.));vec2 u=mr(pu(q-o));vec3 v=textureLod(A,u,3.2).rgb;float g=ss(.5,.95,L(v)+.8*(L(v)-L(textureLod(A,u,6.).rgb)))*mix(.95,.3,f);tr=max(tr,rich(v,1.7)*g);W+=g;}
  vec3 soft=vec3(0);for(int i=0;i<6;i++){float s=(float(i)+.5)/6.*len;vec3 v=textureLod(A,mr(pu(q-vec2(s,.045*sin(s*15.+1.)*ss(0.,.2,s)))),4.).rgb;soft+=v*v/6.;}
  vec3 x=a(uv)*mix(1.,.45,e),gh=textureLod(A,mr(pu(q-vec2(len*.05,0.))),1.).rgb;x=mix(x,gh*.5,.3*e);
  c=mix(x,b(uv)*mix(.66,1.,1.-fd),m);c=scr(c,(tr*1.25+soft*.1)*e*fd*vec3(1.08,1.,.94));
@@ -313,7 +313,7 @@ spd('bassthump','Bass Thump',1.7,G(`
  float w3=r-bR,rg3=exp(-w3*w3*160.)*step(.46,k)*(1.-rg(.7,.84,k)),w4=r-eR,rg4=exp(-w4*w4*90.)*eA;
  float bend=rg3*.13+rg4*.045,m=ss(.02,-.02,w3+.03*(AN(atan(q.y,q.x),3.,k*2.)-.5)*step(.46,k))*step(.46,k);vec3 v=vec3(0);float j=h2(uv*R);
  float bl1=pu1*.2*ss(.1,.9,r)+rg3*.05,ca=pu1*.025*r+bend*.3;
- for(int ch=0;ch<3;ch++){float f0=(float(ch)-1.)*ca;for(int i=0;i<6;i++){float f=(float(i)+j)/6.;vec2 u=mr(pu(q*(1.-zm+f0)-dir*bend-q*bl1*f));v[ch]+=mix(textureLod(A,u,0.)[ch],textureLod(B,u,0.)[ch],m);}v[ch]/=6.;}
+ for(int ch=0;ch<3;ch++){float f0=(float(ch)-1.)*ca;for(int i=0;i<6;i++){float f=(float(i)+j)/6.;vec2 u=mr(pu(q*(1.-zm+f0)-dir*bend-q*bl1*f));if(m<1.)v[ch]+=textureLod(A,u,0.)[ch]*(1.-m);if(m>0.)v[ch]+=textureLod(B,u,0.)[ch]*m;}v[ch]/=6.;}
  v*=1.-sat(pu1)*.75*ss(.35*D,D*1.05,r);v+=vec3(1.,.97,.95)*(rg3*.42+rg4*.07)+vec3(.9,.95,1.)*m*exp(-max(k-.46,0.)*22.)*.35;c=v;`));
 
 /* down a square shaft with the old clip on its walls */
