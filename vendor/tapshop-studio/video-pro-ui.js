@@ -94,6 +94,7 @@ Selling & social|Social & phone|toon:swipeup toon:doubletap toon:notifs toon:cha
 Fun & comic|Party|toon:confetti toon:balloons toon:hearts toon:gift toon:donuts toon:emoji toon:wand toon:disco toon:gum
 Fun & comic|Comic|toon:speed toon:panels toon:poof toon:lightning toon:slash toon:iris toon:bomb toon:blink
 Fun & comic|Manga & anime|art:mangapage art:powerup art:cleancut art:shockframe art:ribbonspin art:thoughtbubble art:smearframe art:cutinstrip art:celstack
+Fun & comic|Pixel & arcade|art:dither art:brickbreaker art:battleswirl art:clawmachine art:pinball art:knockout art:coderain art:cartridge art:sidescroller art:blaster
 Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
 Shapes|Open-ups|circle heart star toon:bigstar toon:rings
 Shapes|Patterns|toon:stripes toon:dots toon:checker toon:triangles toon:memphis toon:halftone toon:sunburst toon:honey toon:squares
@@ -116,6 +117,7 @@ Light & luxury|Glass & mirrors|toon:shatter real:shatter real:bullet real:reeded
 Light & luxury|Gold & glitter|real:goldglitter real:foilreveal real:liquidgold real:silverglitter real:sequins real:kintsugi real:rosedust real:diamond real:goldleaf real:chrome
 Film & TV|Film & camera|burn toon:film toon:clap toon:shot toon:rec real:filmburn real:filmroll real:shutter real:oldfilm fx:slideshow
 Film & TV|Lens & focus|fx:tinytown fx:swirlbokeh fx:squeeze fx:splitfocus fx:loupe fx:fisheye fx:dollyzoom fx:filterslide fx:splitprism fx:tunnelexit
+Film & TV|Screens & signals|fx:datamosh fx:pixelsort fx:pixeldive fx:degauss fx:eink fx:ledwall fx:moire fx:thermal fx:hologram fx:lcdbleed
 Film & TV|Glitch & old TV|glitch shake toon:vhs toon:tv real:tape real:tvoff`.trim().split('\n').map(l=>{const [c,n,ids]=l.split('|');return {c,n,ids:ids.split(' ')}});
 const CATS=['All',...new Set(SORT.map(s=>s.c))],setName=id=>P.packOf(id)?.name||'Classic';
 // Going from one kind of transition to another also takes on its natural length, unless the length was changed by hand.
