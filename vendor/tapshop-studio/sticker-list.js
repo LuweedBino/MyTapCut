@@ -14,7 +14,7 @@ function lines(cat,txt){for(const l of txt.trim().split('\n')){let [d,w,a,p,f]=l
   if(d==='versus'&&t[0]==='TEAM RED')c=['#f5142d','#2c8dff'];if((d==='bolt'||d==='rays'||d==='battery')&&c[1]===K)c[1]=WH;if(d==='eq')c=[['#19c8c0',PK],['#c8ff3d','#ff7a1a'],['#58b4ff','#8b46ff']][n%3];if(d==='spot')c=['#ffffff','#ffd86a'];if(d==='retro')c=[['#ff5a36','#fff1d6','#ffd21a'],['#1434e0','#ffe9c9','#19c8c0'],['#a3003f','#ffd9e6','#ff7a1a']][n%3];if(d==='candy')c=[['#ffffff','#f5142d'],['#ffd21a','#ff7a1a'],['#b9f3ff','#2c8dff'],['#ffe3ef',PK]][p?+p:n%4];if(d==='balloon')c=[BR[p?+p:[5,6,0,3,4,8][n%6]]];if(d==='price'||d==='strike')c=[...PAL[p?+p:[3,1,0,4,5,12][n%6]]];if(d==='strike'&&c[2]===PAL[1][2])c=[K,'#ffffff','#ffd21a'];if(d==='bulbs')c=[...PAL[p?+p:[3,0,4,1,5][n%5]].slice(0,2),'#ffd21a'];
   c=c.slice(0,N[d]);let id=cat+'-'+t[0].toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,26);while(used.has(id))id+='x';used.add(id);
   let s={a:a||null,f:FN[f]||null,o:no?{no:1}:null,ds:d};if(a){let b=a.replace('y_','');if(PARTS[b]){s.slots=a.startsWith('y_')?[a]:PARTS[b].map((_,i)=>b+(i?'/'+i:''));for(const [i] of s.slots.entries())c.push(a.startsWith('y_')?Y0:PARTS[b][i][0])}}
-  s.flip=c[0]===PK&&c[1]===WH;add(cat,id,cap(t.filter(Boolean).join(' ')).slice(0,34),t,c,D[d],s)}}
+  add(cat,id,cap(t.filter(Boolean).join(' ')).slice(0,34),t,c,D[d],s)}}
 lines('sale',`
 price|$5;ONLY||3
 gold|MEGA SALE
