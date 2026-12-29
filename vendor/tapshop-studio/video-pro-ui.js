@@ -99,8 +99,9 @@ Shapes|Doors & walls|doors blinds toon:shutter real:marbledoors real:vault real:
 Paint & smoke|Paint|toon:roller toon:brush toon:drips toon:splat toon:spray toon:marker toon:lipstick toon:rainbow real:drip real:pour real:marbling
 Paint & smoke|Ink|toon:inkdrop toon:water real:inkbloom real:inkblue real:redink
 Paint & smoke|Smoke & powder|real:smokebomb real:blacksmoke real:powder real:holi real:dustaway
-Paper & fabric|Torn paper|toon:tear toon:ribbons toon:scissors real:tear real:strips real:crumple real:poster
-Paper & fabric|Pages & notes|toon:sticky toon:curl toon:washi toon:polaroid toon:envelope toon:planes real:pagecurl real:foldpaper
+Paper & fabric|Torn paper|toon:tear toon:ribbons toon:scissors real:tear real:strips real:crumple real:poster art:tearstub
+Paper & fabric|Folded & cut paper|art:papercrane art:popupbook art:papercanyon art:paperfan art:paperweave art:holepunch
+Paper & fabric|Pages & notes|toon:sticky toon:curl toon:washi toon:polaroid toon:envelope toon:planes real:pagecurl real:foldpaper art:scrapspread art:calendar art:flipbook
 Paper & fabric|Fabric & curtains|toon:curtain real:curtain real:redsilk real:blacksatin real:goldsatin real:ribbon
 Nature|Fire|toon:fire real:firewall real:burnholes real:burncorner real:lavacrack real:lavaflow real:embers real:heat real:boom real:firering real:jet
 Nature|Water|toon:wave toon:soap real:wave real:splash real:dive real:ripple real:rainglass real:wiper real:bubbles real:steam real:whirl real:falls real:tide
@@ -108,9 +109,10 @@ Nature|Weather|toon:snow toon:clouds real:clouds real:blizzard real:sandstorm re
 Nature|Leaves & flowers|toon:leaves toon:petals toon:butterflies real:leaves real:petals
 Nature|Space|toon:rocket toon:warp real:blackhole real:hyperspace real:nebula real:eclipse real:moon real:wormhole
 Light & luxury|Light & glow|flash leak real:lightleak real:flare real:bokeh real:fireworks real:plasma real:godrays real:citylights real:prism
-Light & luxury|Glass & mirrors|toon:shatter real:shatter real:bullet real:reeded real:frosted real:crystalball real:mirrortiles real:glassblocks real:kaleido
+Light & luxury|Flash & beams|fx:paparazzi fx:ringlight fx:lightpaint fx:uvtorch fx:blindlight fx:torchsearch fx:laserscan fx:powercut
+Light & luxury|Glass & mirrors|toon:shatter real:shatter real:bullet real:reeded real:frosted real:crystalball real:mirrortiles real:glassblocks real:kaleido fx:stainedglass
 Light & luxury|Gold & glitter|real:goldglitter real:foilreveal real:liquidgold real:silverglitter real:sequins real:kintsugi real:rosedust real:diamond real:goldleaf real:chrome
-Film & TV|Film & camera|burn toon:film toon:clap toon:shot toon:rec real:filmburn real:filmroll real:shutter real:oldfilm
+Film & TV|Film & camera|burn toon:film toon:clap toon:shot toon:rec real:filmburn real:filmroll real:shutter real:oldfilm fx:slideshow
 Film & TV|Lens & focus|fx:tinytown fx:swirlbokeh fx:squeeze fx:splitfocus fx:loupe fx:fisheye fx:dollyzoom fx:filterslide fx:splitprism fx:tunnelexit
 Film & TV|Glitch & old TV|glitch shake toon:vhs toon:tv real:tape real:tvoff`.trim().split('\n').map(l=>{const [c,n,ids]=l.split('|');return {c,n,ids:ids.split(' ')}});
 const CATS=['All',...new Set(SORT.map(s=>s.c))],setName=id=>P.packOf(id)?.name||'Classic';
