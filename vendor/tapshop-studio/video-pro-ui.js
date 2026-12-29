@@ -87,11 +87,13 @@ Basic|Fades|fade black white blur glow pixels real:rackfocus real:doubleexp
 Basic|Slides|left right up down over peel whipL whipR whipU real:whippan
 Basic|Wipes|wipeR wipeL wipeU wipeD clock tiles
 Basic|Zoom & spin|zoomIn zoomOut punch spin flip tumble real:zoomblast real:cube
+Basic|Speed & impact|fx:colorlag fx:shutterdrag fx:slitscan fx:jellycam fx:dronedive fx:bassthump fx:tunnelrush fx:motionstudy fx:sonicboom fx:hardbrake
 Selling & social|Shopping|toon:bag toon:tags toon:cart toon:truck toon:unbox toon:barcode toon:receipt toon:saletape toon:swipecard toon:coins toon:bills art:starrating art:codescan
-Selling & social|Words|toon:wow toon:marquee toon:through toon:count toon:neon toon:before toon:stamp toon:echo toon:flap toon:ransom art:checklist art:searchbar
+Selling & social|Words|toon:wow toon:marquee toon:through toon:count toon:neon toon:before toon:stamp toon:echo toon:flap toon:ransom art:checklist art:searchbar art:waitforit
 Selling & social|Social & phone|toon:swipeup toon:doubletap toon:notifs toon:chat toon:loading toon:play toon:windows toon:phone art:storybars art:filterswipe art:poll art:cardflick art:cropframe art:editortimeline
 Fun & comic|Party|toon:confetti toon:balloons toon:hearts toon:gift toon:donuts toon:emoji toon:wand toon:disco toon:gum
 Fun & comic|Comic|toon:speed toon:panels toon:poof toon:lightning toon:slash toon:iris toon:bomb toon:blink
+Fun & comic|Manga & anime|art:mangapage art:powerup art:cleancut art:shockframe art:ribbonspin art:thoughtbubble art:smearframe art:cutinstrip art:celstack
 Fun & comic|Games & music|toon:vinyl toon:blocks toon:snake toon:synth toon:slots
 Shapes|Open-ups|circle heart star toon:bigstar toon:rings
 Shapes|Patterns|toon:stripes toon:dots toon:checker toon:triangles toon:memphis toon:halftone toon:sunburst toon:honey toon:squares
