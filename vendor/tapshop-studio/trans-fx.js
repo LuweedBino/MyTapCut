@@ -637,4 +637,247 @@ liq('bathfoam','Bubble Bath',2.6,G(`
    z+=vec3(1.)*exp(-pow((r-.95)*17.,2.))*(.22+.5*ss(.2,1.,dot(n,vec2(-.55,-.8)))+.25*ss(.3,1.,dot(n,vec2(.5,.8))));vec2 w=n-vec2(-.42,-.48);w=rot(-.7)*w;z+=vec3(1.)*exp(-dot(w*vec2(1.,2.3),w*vec2(1.,2.3))*26.)*.95;z+=vec3(.9,.95,1.)*exp(-dot(n-vec2(.45,.5),n-vec2(.45,.5))*60.)*.35;c=mix(c,z,in_*cv_);}
   c+=bu*exp(-pow((r-1.02-.3*(pt-tp)*20.)*9.,2.))*.2*step(.3,fract(atan(n.y,n.x)*2.2+h*7.));}
  `));
+
+// ================= MATERIALS & UNBOXING =================
+const M6=`/* light on a small bump: s = its slope, up left is the lamp */
+float lam(vec2 s){return clamp(1.-dot(s,vec2(.45,.65)),.15,2.2);}
+/* fine grains, each its own brightness */
+float gra(vec2 p){return h2(floor(p*250.));}
+/* brushed metal, u = -1..1 across a rounded bar */
+vec3 mtl(float u){float x=.32+.95*exp(-pow((u+.42)*3.6,2.))+.4*exp(-pow((u-.55)*5.,2.))-.22*ss(.55,1.,abs(u));return vec3(x)*vec3(.96,.98,1.04);}
+`,mat=(id,name,dur,src)=>liq(id,name,dur,M6+src);
+
+/* the roll gets thicker with all the film it has already taken up, so it starts as a thin cone in the corner */
+mat('filmpeel','Screen Protector Peel',2.1,G(`
+ vec2 H=hs(),n=normalize(vec2(-H.x,-H.y)*vec2(1.,1.)+vec2(-.25,-.35)),m=vec2(-n.y,n.x);float s=dot(q,n),t=dot(q,m),M=dot(H,abs(n));
+ float on=ss(0.,.1,k),e=rg(.1,.97,k),S=mix(-M-.02,M+.34,mix(e*e,eio(e),.65));float sm=max((-H.x-m.x*t*sign(-n.x))/-abs(n.x)*-1.,-9.);
+ vec2 en=(-sign(n)*H-m*t)/n;sm=max(en.x,en.y);float le=S-sm,r=le>0.?.105*sqrt(le)*(1.+.1*(N(vec2(t*3.,k*4.))-.5)):0.;
+ vec3 y=b(uv);y=mix(y,rich(y*1.07+.012,1.1),ss(1.,.86,k));vec2 fq=q*1.;
+ vec3 x=a(uv);float sh=pow(sat(1.-abs(fract(s*.62+.1*sin(t*2.)-.25+k*.18)-.5)*3.4),2.);
+ vec3 f=mix(vec3(L(x)),x,.84)*.86+.075;f+=sh*vec3(.1,.11,.125);
+ for(int i=0;i<3;i++){float fi=float(i);vec2 c0=(vec2(h1(fi+3.),h1(fi+7.))-.5)*H*1.5,v=rot(fi*1.3-.5)*(q-c0);float d=length(v*vec2(1.35,1.));float rd=sin((d+.012*sin(v.x*38.+fi)+.02*N(v*20.))*330.);f+=ss(.115,.05,d)*(.5+.5*rd)*.085*(.4+N(v*24.+fi));}
+ vec2 dg=floor(q*95.),dr=h22(dg);f+=step(.972,dr.x)*ss(.42,.1,length(fract(q*95.)-.5-(dr.yx-.5)*.4))*.42;vec2 sg=rot(.7)*q;f+=step(.86,h2(vec2(floor(sg.y*70.),floor(sg.x*3.))))*ss(.5,.0,abs(fract(sg.y*70.)-.5)*9.)*.1;
+ f=mix(x,f,on);
+ float ds=S-s;
+ #define SCN(u_) 0
+ vec3 z=mix(f,y,step(0.,ds));
+ if(le>0.){z*=1.-.5*exp(-max(ds-r*.6,0.)/(r*.7+.004))*step(0.,ds)*ss(0.,.05,le);z*=1.-.38*exp(-max(-ds-r*.9,0.)/(r*.45+.003))*step(ds,0.);z+=exp(-ds*ds*50000.)*.35;
+  float u=(s-S)/max(r,1e-4);if(abs(u)<1.&&r>.001){float nz=sqrt(1.-u*u);vec2 rf=q-n*u*abs(u)*r*.9+m*.012*(N(vec2(t*22.,u*2.))-.5);float s2=dot(rf,n);vec3 g=s2>S?mix(at_(A,rf,1.),vec3(.8),.06)*.9:at_(B,rf,1.);
+   float la=0.;for(int j=1;j<5;j++){float R1=1.-.17*float(j)-.03*sin(t*4.+float(j));la+=exp(-pow((abs(u)-R1)*26.,2.))*(.5-.08*float(j));}
+   vec3 tf=thin(1.1+u*1.35+.45*N(vec2(t*4.5,u*1.5))+t*.35);float fr=pow(1.-nz,1.5);
+   g=g*(.9-.28*fr)+tf*(.12+.42*fr+.24*exp(-pow((u-.18)*3.,2.)))+la*vec3(.4,.44,.5)*.75;
+   g+=vec3(1.1)*exp(-pow((u+.02+.05*sin(t*5.))*13.,2.))*(.55+.45*N(vec2(t*6.,2.)))+vec3(.75,.85,1.)*exp(-pow((u-.62)*17.,2.))*.5+vec3(1.,.9,.95)*exp(-pow((u+.7)*15.,2.))*.35;
+   z=mix(z,g,ss(1.,.965,abs(u)));}}
+ c=z;`));
+
+/* one sheet of round domes. Each has its own moment to pop, in runs along the rows */
+mat('bubblewrap','Bubble Wrap',2.5,G(`
+ vec2 H=hs();float dn=spr(rg(0.,.2,k)),of=ei(rg(.76,.985,k)),lay=ss(0.,.09,k);vec2 p=rot(.05*(1.-dn)-.14*of)*(q-vec2(-.25*of,of*(H.y*2.+.75)))/(1.+.35*(1.-dn));
+ float ce=.142;vec2 g=p/ce;g.y/=.866;float ro=floor(g.y);vec2 v,id=vec2(0);float bd=9.;
+ for(int j=-1;j<=1;j++){float r=ro+float(j),o=mod(r,2.)*.5,cx=floor(g.x-o);for(int i=0;i<=1;i++){vec2 c0=vec2(cx+float(i)+o,r+.5);vec2 w=(g-c0)*vec2(1.,.866);w.x=g.x-c0.x;float d=length(w);if(d<bd){bd=d;v=w;id=vec2(cx+float(i),r);}}}
+ float run=floor((id.y+20.)/2.),lr=mod(run,2.)<.5?1.:-1.,ix=(id.x*ce*lr+H.x)/(2.*H.x),t0=.24+.36*(.55*sat(ix)+.45*h1(run*3.+1.))+.05*h2(id),po=rg(t0,t0+.035,k),aft=rg(t0+.02,t0+.12,k);
+ float ra=.435,d=bd/ra;vec2 nn=v/ra;float in_=ss(1.,.965,d);
+ vec2 sh_=vec2(.03,.045)*(1.-dn);vec3 un=mix(a(uv),b(uv),0.);
+ float gone=ss(.0,1.,po)*ss(.62*aft+.35,.62*aft+.3,bd*(1.+.12*(N(v*9.+id)-.5)));vec3 A0=a(uv),B0=b(uv);
+ float edge=max(abs(p.x)-H.x-.12,abs(p.y)-H.y-.12);float sheet=ss(.003,-.003,edge)*lay;
+ float und=max(gone,ss(.7,.76,k));vec3 base=mix(A0,B0,und);base=mix(base,mix(A0,B0,ss(.68,.75,k)),1.-sheet);
+ /* the flat film between the domes */
+ vec2 wr=gN(p*9.+4.)*.012;vec3 film=mix(at_(A,q+wr,0.),at_(B,q+wr,0.),und)*.95+.03;film+=pow(sat(N(p*vec2(5.,16.)+3.)*1.4-.5),5.)*.35;film*=1.-.28*ss(1.35,1.,d)*ss(.94,1.,d)*(.6+.6*nn.y);
+ /* a full dome */
+ float z=sqrt(max(1.-d*d*.97,0.)),pr=pow(d,3.);vec2 rf=q-v*ce*(.62-.95*pr);vec3 dome=at_(A,rf,1.)*mix(1.06,.66,pr*pr)+.025;vec3 no=normalize(vec3(nn*(.35+.65*d*d),z+.12));dome+=stu(no)*.62;
+ dome+=vec3(1.)*exp(-dot(nn-vec2(-.42,-.5),nn-vec2(-.42,-.5))*150.)*.95+vec3(.75,.88,1.)*exp(-pow((d-.86)*17.,2.))*ss(-.1,.9,dot(nn,vec2(.5,.75)))*.5;
+ dome=mix(dome,dome*vec3(.9,.97,1.03),.6);
+ /* popped: a crumpled little skin */
+ float cr=N(v*13.+id*7.)+.5*N(v*27.+id*3.);vec2 cg=gN(v*12.+id*7.);vec3 fl=mix(at_(A,q+cg*.006,0.),at_(B,q+cg*.006,0.),und);fl=fl*(1.-.1*ss(.6,.95,cr))+pow(sat(dot(cg,vec2(-.5,-.7))),3.)*.32;fl+=exp(-pow((d-.93+.05*cr)*22.,2.))*(.3*sat(-nn.y+.3)+.05)-exp(-pow((d-1.)*22.,2.))*.12*sat(nn.y);
+ vec3 bu=mix(dome,fl,ss(.1,.7,po));bu+=vec3(1.)*exp(-pow((d-.3-po*1.1)*7.,2.))*sin(po*PI)*.75;
+ vec3 w=mix(film,bu,in_);w+=exp(-pow(edge*160.,2.))*.4;
+ float ed2=max(abs(p.x-sh_.x)-H.x-.12,abs(p.y-.03)-H.y-.12);base*=1.-.35*ss(.05,-.03,ed2)*(1.-sheet)*ss(.76,.8,k);c=mix(base,w,sheet);`));
+
+/* the cloth moves apart with the tear, so its weave does too */
+const DEN=`vec3 den(vec2 p,float px){vec2 g=p*vec2(118.,118.);float ro=floor(g.y),sl=g.x+g.y,tw=fract(sl/3.),th=fract(g.y),fx=fract(g.x);
+ float warp=ss(0.,.18,tw)*ss(.74,.56,tw);float hi=warp*(.55+.45*sin(tw*4.6))*(.75+.25*sin(th*PI))+(1.-warp)*.35*sin(fx*PI);
+ float slub=N(vec2(p.x*95.,p.y*3.))*.6+N(vec2(p.x*31.,p.y*1.3))*.4,sl2=N(vec2(p.x*4.,p.y*110.));vec3 ind=mix(vec3(.05,.105,.235),vec3(.17,.29,.5),slub*slub*1.25),wh=vec3(.63,.68,.74)*(.7+.4*sl2);
+ vec3 c=mix(wh*.62,ind,.28+.72*warp)*(.6+.75*hi);float fd=F(p*1.7+3.);c=mix(c,c*1.5+.05,ss(.5,.85,fd)*.55);return c*(.86+.3*h2(floor(g)));}
+`;
+mat('denimrip','Denim Rip',2.6,DEN+G(`
+ vec2 H=hs();float dn=eio(rg(0.,.2,k)),ls=H.y*2.*dn-H.y+.03*sin(q.x*5.+1.)*(1.-dn)+(dn>=1.?1.:0.);vec2 p=rot(-.2)*q;
+ float D=dot(H,vec2(.2,1.))+.1,tr=rg(.24,.5,k),op=rg(.26,.97,k),wx=dot(H,vec2(1.,.2))+.1;float hx=mix(-wx-.15,wx+.5,eio(tr));
+ float back=sat((hx-p.x)/.7);float jag=(N(vec2(p.x*7.,2.))-.5)*.1+(N(vec2(p.x*31.,5.))-.5)*.028;float g=back>0.?.012*ss(0.,.04,back)+(.1*op+D*1.12*pow(op,3.2))*ss(0.,1.,back)*(1.+.22*(N(vec2(p.x*2.6,9.))-.5)):0.;
+ float yc=p.y-jag,sd=sign(yc),ay=abs(yc),ed=ay-g;/* >0 is cloth */
+ float fz=(h2(vec2(floor(p.x*150.),sd))-.35)*.02*ss(0.,.05,g);vec2 cp=vec2(p.x,yc-sd*g*.86);vec3 y=b(uv),x=a(uv);
+ vec3 cl_=den(cp+vec2(0.,sin(p.x*3.)*.004),1.);
+ /* folds pulled towards the tear */
+ float fo=F(vec2(p.x*3.2+sd*2.,ed*1.6+1.)),pu_=exp(-max(ed,0.)*5.)*ss(0.,.1,g);cl_*=.66+.66*fo;cl_*=1.+.34*sin(p.x*17.+4.*N(p*3.)+sd)*pu_;
+ /* two rows of orange stitching on a seam */
+ float sx=p.x-(-.17),se=ss(.075,.07,abs(sx));cl_*=1.-.45*ss(.012,0.,abs(abs(sx)-.074))+.16*se*sin(cp.y*60.)*ss(.074,.0,abs(sx))*.6;
+ for(int i=0;i<2;i++){float u=sx-(i==0?-.052:.052),v=fract(cp.y*17.)-.5,b1=bx(vec2(u,v/17.),vec2(.0068,.0205),.006);cl_*=1.-.5*ss(.007,-.002,bx(vec2(u-.003,v/17.-.004),vec2(.0068,.0205),.006));cl_=mix(cl_,vec3(.93,.52,.13)*(.62+.55*sqrt(sat(1.-u*u/4.7e-5)))*(.85+.25*sin((u*1.4+v/17.)*900.)),ss(.0015,-.0015,b1));}
+ /* the bleached, frayed rim */
+ float ri=exp(-max(ed-fz,0.)*32.)*ss(0.,.03,g);cl_=mix(cl_,vec3(.82,.86,.9)*(.55+.55*h2(vec2(floor(p.x*190.),floor(yc*24.)))),ri*.8);
+ float cloth=ss(-.002,.002,ed-fz);vec3 un=y*(1.-.5*exp(-max(-ed,0.)*9.)*(1.-ss(.8,1.,op)));vec3 z=mix(un,cl_,g<=0.?1.:cloth);
+ /* white threads over the gap: whole, then snapped and curling back */
+ if(g>0.006&&ed<.02){for(int l=0;l<3;l++){float fl=float(l),nn=l==0?46.:l==1?29.:71.,ix=floor(p.x*nn);for(int o=-1;o<=1;o++){float id=ix+float(o),r1=h2(vec2(id,fl+3.)),r2=h2(vec2(id,fl+11.));float g1=.1+.3*r1,sn=ss(g1,g1+.1,g),ln=g*(1.-sn)+sn*(.05+.1*r2)*(1.+.3*sin(k*40.+id));if(r2<.24)continue;
+   float hy=ay,u=sat((g-hy)/max(ln,.004)),cu=sn*(.045*sin(u*5.+r1*6.)*u+.03*(r1-.5)*u*u*6.)+.006*sin(yc*22.+id)*(1.-sn)*ss(0.,.1,g);float X=(id+.5+.6*(r1-.5))/nn+cu*(sd>0.?1.:-.8);
+   float ok=step(hy,g+.02)*step(g-ln,hy)+(1.-sn)*step(hy,g);float w=(.0021+.0016*r1)*(1.-.5*u*sn),dd=abs(p.x-X);z*=1.-.3*ss(w*3.4,0.,abs(p.x-X-.006))*sat(ok)*(1.-.5*sn);z=mix(z,vec3(.96,.955,.93)*(.68+.4*sqrt(sat(1.-dd*dd/(w*w))))*(.9+.14*sin(yc*700.+p.x*500.)),ss(w,w*.5,dd)*sat(ok));}}}
+ float lb=ls-q.y;c=mix(x*(1.-.55*exp(lb*14.)*step(lb,0.)),z,step(0.,lb));if(dn<1.)c=mix(c,c*.55+vec3(.1,.16,.28)*.4,ss(.03,.0,lb)*step(0.,lb));`));
+
+/* two printed halves, held together by the teeth on their edges */
+mat('zipper','Zipper',2.5,G(`
+ vec2 H=hs();float on=eio(rg(0.,.13,k)),Ys=mix(-H.y-.16,H.y+.5,mix(rg(.13,.74,k),eio(rg(.13,.74,k)),.55)),op=ei(rg(.52,.97,k));
+ float dy=Ys-.05-q.y,g=dy>0.?(.135*(1.-exp(-dy*2.6))*sat(dy*6.)+dy*.05):0.;g+=(H.x*1.25+.2)*op*(dy>0.?ss(-.1,1.,dy/1.2+op):0.);
+ float sd=q.x<0.?-1.:1.,ax=abs(q.x),e=ax-g;/* e: distance into the cloth */
+ vec3 y=b(uv);y*=1.-.62*exp(-max(-e,0.)*(16.-9.*op))*step(e,0.)*(1.-ss(.9,1.,k))*step(.0005,g);
+ float fold=exp(-max(e,0.)*7.)*ss(0.,.2,g);vec2 sp=vec2(sd*(e+g*.12*exp(-e*3.)),q.y);vec3 x=mix(a(uv),at_(A,sp,0.),ss(0.,.02,g));
+ float we=.5+.5*sin(q.x*430.+sd*g*-430.)*sin(q.y*430.);x*=mix(1.,.86+.2*we,on);x*=1.+.32*fold*sin(e*21.-.7);x*=1.-.35*on*exp(-pow((e-.074)*60.,2.))+0.;x+=.16*on*exp(-pow((e-.086)*80.,2.));
+ /* the seam's own stitching */
+ float st=ss(.0016,.0004,abs(e-.094))*ss(.16,.24,abs(fract(q.y*26.)-.5));x=mix(x,x*.35+.62*sqrt(max(x,0.)),st*on);
+ /* cloth tape */
+ float tp=ss(.063,.0605,e);float rib=.75+.25*sin(q.y*520.)*sin(e*620.);vec3 ta=vec3(.055,.05,.065)*(.9+.9*rib)+.05*exp(-pow((e-.05)*150.,2.));x=mix(x,ta,tp*on);
+ vec3 z=e>0.?x:y;
+ /* teeth: the halves sit half a step apart, so they lock into each other */
+ float pt=.0415,v=q.y/pt+(sd>0.?.5:0.),iv=floor(v),fv=(fract(v)-.5)*pt,yc=(iv+.5-(sd>0.?.5:0.))*pt;float dc=Ys-.05-yc,gc=dc>0.?.135*(1.-exp(-dc*2.6))*sat(dc*6.)+dc*.05+(H.x*1.25+.2)*op*ss(-.1,1.,dc/1.2+op):0.;
+ for(int s=0;s<2;s++){float S=s==0?-1.:1.,vv=q.y/pt+(S>0.?.5:0.),ii=floor(vv),f=(fract(vv)-.5)*pt,y0=(ii+.5-(S>0.?.5:0.))*pt,d0=Ys-.05-y0,G0=d0>0.?.135*(1.-exp(-d0*2.6))*sat(d0*6.)+d0*.05+(H.x*1.25+.2)*op*ss(-.1,1.,d0/1.2+op):0.;
+  float X=S*q.x-G0;/* 0 = the edge, teeth reach over it */float t1=bx(vec2(X-.0085,f),vec2(.0205,.0092),.004),t2=length(vec2((X+.0105)*1.,f))-.0112;float t=min(t1,t2);z*=1.-.5*on*ss(.009,-.002,bx(vec2(X-.006,f-.007),vec2(.021,.0095),.005));
+  vec3 m=mtl(f/.0095)*vec3(1.,.985,.95);m*=1.-.5*exp(-pow((X+.0105)*190.,2.)-f*f*42000.);m+=.5*ss(.0035,.0,abs(X-.024))*exp(-f*f*90000.);m*=.78+.3*N(vec2(X*300.,f*900.+ii));z=mix(z,m,ss(.0012,-.0012,t)*on);}
+ /* the slider */
+ vec2 w=q-vec2(0.,Ys);w.x+=.0;float bw=mix(.066,.05,sat(w.y/.1+.5)),bd=bx(w,vec2(bw,.068),.026);float notch=bx(w-vec2(0.,-.075),vec2(.013,.026),.012);bd=max(bd,-notch);z*=1.-.55*ss(.035,-.02,bx(w-vec2(.008,.018),vec2(.062,.07),.03))*on;
+ vec3 me=mtl(w.x/bw)*(.82+.25*ss(.07,-.07,w.y));float rm=ss(-.012,-.002,bd);me=mix(me,me*.6+.5*sat(dot(normalize(w+1e-4),vec2(-.6,-.8))),rm);z=mix(z,me,ss(.0015,-.0015,bd)*on);
+ float sw=.13*sin(k*21.)*(1.-ss(.6,.8,k));vec2 l=rot(sw)*(w-vec2(0.,.012));float br=bx(l-vec2(0.,-.006),vec2(.02,.03),.012);z=mix(z,mtl(l.x/.02)*1.05,ss(.0015,-.0015,br)*on);
+ float pd=bx(l-vec2(0.,.118),vec2(.0295,.105),.022),ho=bx(l-vec2(0.,.178),vec2(.0125,.026),.012),h3=bx(l-vec2(0.,.035),vec2(.016,.012),.008);pd=max(pd,-min(ho,h3));z*=1.-.45*on*ss(.022,-.012,bx(l-vec2(.012,.134),vec2(.03,.105),.02));
+ vec3 pm=mtl(l.x/.031)*(.95+.12*sin(l.y*60.));pm=mix(pm,vec3(1.12)*sat(.5-dot(normalize(l-vec2(0.,.118)+1e-4),vec2(.5,.7))),ss(-.006,-.0015,pd)*.7);z=mix(z,pm,ss(.0015,-.0015,pd)*on);c=z;`));
+
+/* stitches: two slanted legs of yarn each, coloured by the picture under them */
+const KNT=`/* a length of twisted wool. u = -1..1 across it, s = along it */
+vec3 wool(vec3 col,float u,float s,vec2 p){float pl=.5+.5*sin(s*1.-u*2.3),z=sqrt(sat(1.-u*u));float fz=N(p*170.)*.5+N(p*vec2(80.,320.))*.5;return col*(.3+.62*z+.26*pl*z)*(.8+.4*fz)+.05*z*fz-(.12*sat(u*.6+.2))*col;}
+`;
+mat('knitunravel','Unravel',2.7,KNT+G(`
+ vec2 H=hs();float on=eio(rg(0.,.16,k)),cw=.074,rh=.052;vec2 g=q/vec2(cw,rh);float fx=fract(g.x)-.5,ci=floor(g.x),vy=g.y+abs(fx)*1.5,ri=floor(vy),fy=fract(vy)-.5;
+ float un=rg(.14,.93,k),ed=mix(-H.y-.12,H.y+.42,mix(un,un*un,.45)),wob=.016*sin(q.x*9.-k*50.)+.022*sin(q.x*3.4+k*27.);
+ float rowY=(ri+.0)*rh,gone=ed+wob-rowY;vec2 cc=vec2((ci+.5+sign(fx)*.22)*cw,(ri+.5-.35)*rh);
+ vec3 col=mix(at_(A,cc,lv(.03)),at_(A,q,2.),.25);col=rich(col*1.12+.02,1.12);float lx=(abs(fx)-.25)/.262,ta=fy*2.;
+ float wd=.96*pow(sat(1.-pow(abs(ta),3.2)*.55),.5);vec3 st=wool(col,(abs(fx)-.25-.03*ta)/.25/wd*(1.),(fy*2.+lx*.4)*7.+ci,q);float ins=ss(1.02,.86,abs(lx)/wd);
+ st=mix(col*.12,st,ins);st*=.62+.5*ss(-.5,.3,-fy+.0)+.12*lx*sign(fx);st*=.93+.14*N(q*4.);
+ float pull=exp(-max(rowY-ed,0.)*9.)*on;st*=1.+.2*pull*sin(q.x*30.-k*60.);
+ vec3 x=mix(a(uv),st,on*ss(0.,.55,on*1.6-h2(vec2(ci,ri))*.5));vec3 y=b(uv);float d=ed+wob-q.y;y*=1.-.48*exp(-max(d,0.)*13.)*(1.-ss(.9,1.,k));
+ vec3 z=gone>0.?y:x;
+ /* open loops along the top row */
+ float lp_=gone-0.;if(gone>0.&&gone<rh*2.2){vec2 u=vec2(fx*cw,q.y-(ed+wob)+.004);float t0=abs(length(u*vec2(1.,.62)-vec2(0.,.004))-.021);float w=.0125;if(t0<w)z=wool(rich(at_(A,vec2((ci+.5)*cw,ed+wob+rh),lv(.05)),1.15)*1.12+.02,t0/w*sign(fx),atan(u.y,u.x)*4.,q);}
+ /* the pulled-out wool, still kinked from its stitches, whips upwards row by row */
+ if(un>0.&&un<1.)for(int j=0;j<6;j++){float f=float(j)+fract(un*17.),li=float(j)-floor(un*17.),ls=f*f*.021+f*.028,am=.021*exp(-f*.2)+.012,ph=q.x*6.2832/cw;float sl=.05*f*sin(q.x*(2.2+.4*sin(li))+li*2.1+k*14.),yy=ed+wob-.028-ls+sl+am*sin(ph*.5*(1.-.09*f)+li*1.7+1.2*sin(q.x*7.+li));
+  float dyx=am*cos(ph*.5+li*1.7)*43.*(1.-.06*f),sc=1./sqrt(1.+dyx*dyx*.55),dd=(q.y-yy)*sc,w=.0118;if(ed-ls<-H.y-.2)continue;z*=1.-.34*ss(w*2.6,0.,abs(dd-.013))*exp(-f*.15);if(abs(dd)<w){vec3 yc=rich(at_(A,vec2(q.x,ed-ls*.6-.05),lv(.07)),1.15)*1.12+.02;z=mix(z,wool(yc,dd/w,q.x*330.+li,q),ss(w,w*.82,abs(dd)));}}
+ c=z;`));
+
+/* slab by slab from the right: cut, lean, crumble, fall */
+mat('kineticsand','Sand Slice',2.7,G(`
+ vec2 H=hs();float W=H.x*2.,n=clamp(floor(W/.27+.5),4.,7.),on=eio(rg(0.,.15,k)),sw=W/n;vec3 y=b(uv),z=y;float sha=0.,fin=ss(.93,1.,k);
+ bool hit_=false;vec4 bla=vec4(0);
+ for(int i=0;i<8;i++){float fi=float(i);if(fi>=n)break;float t0=.15+.56*fi/n,cu=rg(t0,t0+.055,k),fa=rg(t0+.045,t0+.27,k);float xr=H.x-fi*sw,xl=xr-sw,th=fa*fa*(.62+.2*h1(fi+4.)),dr=fa*fa*fa*(H.y*2.+.9);
+  if(fi==0.)xr+=.2;if(fi==n-1.)xl-=.0;
+  vec2 pv=vec2(xl+sw*.9,H.y),p=q-pv-vec2(fa*fa*.2,dr);p=rot(th)*p+pv;if(fi==0.)p.x-=0.;
+  float ro=.5*F(p*vec2(15.,15.)+fi*5.)+.3*N(p*60.)+.2*gra(p);float cr=fa>0.?.004+.2*fa*fa:0.;float dl=p.x-xl-(fa>0.?1.:0.)*(ro*cr),dr_=xr-p.x-(cu>=1.||fi>0.?.0:0.)-ro*cr*(fi>0.||fa>0.?1.:0.),dt=p.y+H.y+.02-ro*cr*1.6+.02;
+  if(fi==n-1.)dl=max(dl,p.x+H.x+.3-ro*cr);
+  float d=min(min(dl,dr_),dt);if(!hit_){if(d>0.){hit_=true;vec2 cp=p;vec3 s=at_(A,cp,1.6*on);float g1=gra(cp),g2=h2(floor(cp*130.)+9.),lo=N(cp*24.);vec2 sl=gN(cp*17.)*.05+gN(cp*70.)*.03;
+    vec3 sa=rich(s,.92)*(.86+.17*g1+.09*g2)*(lam(sl*2.6)*.35+.65)+.03;sa+=step(.988,g1)*.13*g2-step(.985,h2(floor(cp*250.)+31.))*.07;sa=mix(s,sa,on);
+    /* a soft rounded lip and the fresh cut face */
+    if(fa>0.){float fc=.02+.05*th;float f=ss(fc,fc*.75,dl);sa=mix(sa,sa*1.22+.05,f);sa*=1.-.32*ss(.03,.0,dr_);}sa*=1.-.2*fa;if(cu>0.&&fa<=0.){float below=step(-H.y+cu*(H.y*2.+.1),q.y);sa*=1.-.62*ss(.006,.001,abs(p.x-xl))*(1.-below);}
+    z=sa;}
+   else{float s0=ss(-.12,0.,d);sha=max(sha,s0*(fa>0.?1.-fa*.7:1.));}}
+  /* sand pouring off and bouncing */
+  if(fa>0.&&fa<1.)for(int j=0;j<2;j++){float fj=float(j),sc=52.+37.*fj;vec2 u=rot(.5+fj*.6)*(q-vec2(xl+sw*(.6+fa*.6),0.));float ux=q.x-xl-sw*(.6+fa*.6);u+=vec2(sin(.5+fj*.6),-cos(.5+fj*.6))*ei(fa*1.02)*(H.y*2.+.6)*(.55+.3*fj);vec2 id=floor(u*sc),r=h22(id+fi*9.);float de=ss(sw*(.45+fa*.45),0.,abs(ux))*sat(1.-fa*.85)*ss(0.,.25,fa)*.5;if(r.x<de&&length(fract(u*sc)-.5-(r.yx-.5)*.62)<.26*(.35+r.y)){z=at_(A,vec2(xl+sw*.5+(r.x-.2)*sw,q.y),3.)*(.65+.6*r.y);sha=0.;}}
+  /* the blade */
+  float bt=t0-.02,bu=eo(rg(t0+.055,t0+.09,k)),by=mix(-H.y-.02,H.y+.12,eio(cu))-bu*(H.y*2.+.4);if(k>bt&&bu<1.){vec2 u=q-vec2(xl-.001,by);float w=.0085,bd=max(abs(u.x)-w*(u.y>-.04?sat(-u.y/.04):1.),u.y);float hs_=bx(u-vec2(0.,-H.y*2.-.02),vec2(.03,.08),.02);bla.a=max(bla.a,ss(.0012,-.0012,bd));if(bd<.0012)bla.rgb=mtl(u.x/w)*1.05;sha=max(sha,.0);z*=1.-.38*ss(.03,0.,abs(u.x-.02))*step(u.y,0.)*(1.-bla.a);}}
+ if(!hit_)z*=1.-.42*sha*(1.-fin);c=mix(z,bla.rgb,bla.a);`));
+
+/* one soft sheet of wax. Its top edge has long thin tails, its body runs in ridges */
+const WAX=`float smn(float a_,float b_,float w){float h=max(w-abs(a_-b_),0.)/w;return min(a_,b_)-h*h*w*.25;}
+/* below zero = wax. The sheet itself, and the thin trails it leaves behind, each with a bead at its top */
+float wsd(vec2 p){float e=rg(.1,1.,k),Hy=hs().y,go=mix(-Hy-.16,Hy+.5,mix(e,e*e,.5)),d=(go-(N(vec2(p.x*3.1,1.))*.5+N(vec2(p.x*7.3,4.))*.5)*.3*sin(e*PI)-p.y)*.8;float g=p.x/.135,n=floor(g);
+ for(int i=-1;i<=1;i++){float id=n+float(i),r=h1(id+3.),r2=h1(id+17.);if(r2<.2)continue;float xc=(id+.5+(r-.5)*.5)*.135+.006*sin(p.y*9.+id),tp=go-.12-(.12+.5*r)*sin(rg(.1,.95,k)*PI),bw=.012+.012*r2;vec2 v=vec2(p.x-xc,p.y-tp);float t=length(vec2(v.x,min(v.y,0.)))-mix(bw,.0045+.05*pow(sat((p.y-tp)/(.2+.4*r)),2.5),ss(0.,.035,v.y));d=smn(d,t,.045);}return d;}
+float wht(vec2 p){float e=ss(.03,.4,k),d=-wsd(p),nd=1.-exp(-max(d,0.)*22.);float ri=N(vec2(p.x*8.+.5*N(p*2.),p.y*1.05-k*3.4))*.6+N(vec2(p.x*17.+N(p*3.),p.y*1.7-k*5.))*.26;return d<0.?0.:sqrt(nd)*(.075+ri*.17*e*nd);}
+`;
+mat('waxmelt','Wax Melt',2.5,WAX+G(`
+ vec2 H=hs();float e=ss(.02,.34,k),h0=wht(q);float ep=.006;vec2 gd=vec2(wht(q+vec2(ep,0.))-h0,wht(q+vec2(0.,ep))-h0)/ep;float d=-wsd(q);
+ vec2 sg=vec2(gd.x*.012,0.);float run=(N(vec2(q.x*6.,3.))*.6+N(vec2(q.x*15.,7.))*.4),sag=e*(run*.34+.1)*rg(.03,.75,k)*1.5+rg(.3,1.,k)*.35;vec2 p=q-vec2(0.,sag)+sg*e+vec2((N(vec2(q.x*4.,q.y*3.-k*2.))-.5)*.05*e,0.);
+ vec3 w=mix(at_(A,p,0.),(at_(A,p,2.)+at_(A,p-vec2(0.,.05),3.)+at_(A,p-vec2(0.,.11),3.)+at_(A,p+vec2(0.,.05),3.))*.25,e*.62);w=mix(w,rich(w,1.3)*1.02+.01,e);
+ vec3 n=normalize(vec3(-gd*mix(.05,.62,e),1.));float th=sat(h0/.12);
+ /* light glows through where it's thin */
+ vec3 glow=rich(w,1.75)*1.3+vec3(.16,.06,.01);vec3 x=w*(.74+.42*sat(dot(n,normalize(vec3(-.4,-.6,.8)))));x=mix(x,glow,(1.-ss(.0,.75,th))*.62*e);x*=1.-.24*e*ss(.1,.9,n.y);
+ x+=(vec3(1.,.98,.95)*(pow(sat(dot(n,normalize(vec3(-.36,-.42,.83)))),110.)*.95+pow(sat(dot(n,normalize(vec3(-.36,-.42,.83)))),14.)*.12)+vec3(.8,.88,1.)*pow(sat(dot(n,normalize(vec3(.62,-.1,.77)))),50.)*.3)*e;x=mix(a(uv),x,ss(0.,.12,k));
+ vec3 y=b(uv);float sh=ss(.06,0.,wsd(q-vec2(.012,.02)));y*=1.-.42*sh*(1.-ss(.92,1.,k));c=mix(y,x,ss(-.0018,.0018,d));`));
+
+/* powder in a pan: cracks, crumbs, then a brush in three strokes */
+const BRU=`/* a fluffy brush with its tip at (0,0) and the handle going up. xyz = colour, w = how solid */
+vec4 bru(vec2 p,float bend){float L_=.4,u=-p.y/L_;p.x-=bend*pow(sat(1.-u),1.6)*.2;float w=.047+.155*pow(sat(1.-u),.62)*(1.-.0*u);w*=sqrt(sat(1.-pow(sat(.33-u)/.33,2.2)));vec4 r=vec4(0);
+ float x=p.x/max(w,.004),fi=N(vec2(x*34.*(.4+w*4.),u*2.6))*.6+N(vec2(x*85.*(.4+w*4.),u*4.+7.))*.4;float ed=1.-abs(x)-fi*.2-.12*ss(.4,.0,u);
+ if(u<1.02&&u>-.02){vec3 h=mix(vec3(.96,.86,.8),vec3(.2,.115,.1),ss(.12,.95,u+fi*.3-.15));h*=.5+.72*sqrt(sat(1.-x*x))+.1;h*=.72+.52*fi;h+=.17*exp(-pow((x+.35)*3.,2.));r=vec4(h,ss(-.02,.16,ed+ss(.15,.45,u)*.12));}
+ float f=bx(p-vec2(0.,-L_-.075),vec2(.05,.085),.01);if(f<.002){float g=sin(p.y*150.);vec3 m=mtl(p.x/.05)*vec3(1.06,.82,.66);if(abs(p.y+L_+.05)<.02||abs(p.y+L_+.12)<.02)m*=.88+.2*g;r=mix(r,vec4(m,1.),ss(.002,-.002,f));}
+ float h=bx(p-vec2(0.,-L_-1.15),vec2(.04,1.),.03);if(h<.002&&f>0.)r=mix(r,vec4(vec3(.05,.035,.045)+.7*exp(-pow((p.x+.016)*150.,2.))+.12*exp(-pow((p.x-.024)*120.,2.)),1.),ss(.002,-.002,h));return r;}
+`;
+mat('pressedpowder','Broken Palette',2.8,BRU+G(`
+ vec2 H=hs();float on=eio(rg(0.,.13,k)),cr=rg(.13,.34,k),im=length(q-vec2(.05,-.08));float cg=rg(im*.32,im*.32+.45,cr*1.3);vec2 wp=q*3.9+(vec2(N(q*9.),N(q*9.+20.))-.5)*.55;vec3 v=vor(wp);float id=h2(v.yz),id2=h2(v.yz+7.);
+ /* each chunk slides and tips a little */
+ vec2 of=(h22(v.yz+3.)-.5)*.034*cg;float tl=(id-.5)*cg;vec2 p=q-of;vec3 s=mix(at_(A,p,0.),at_(A,p,1.5),on*.7);
+ float g1=gra(p),lo=N(p*20.),em=exp(-pow((abs(fract((p.x+p.y)*7.)-.5)-.25)*34.,2.));vec2 sl=gN(p*24.)*.05+gN(p*62.)*.03;vec3 x=rich(s,1.06)*(.82+.22*g1)*(.62+.42*lam(sl*2.+vec2(tl*.9,tl)))+.05;x*=1.-.07*em*(1.-cg);
+ vec2 mg=floor(p*165.),mr_=h22(mg+2.);float mi=step(.88,mr_.x)*pow(.5+.5*sin(mr_.y*40.+k*26.+p.x*9.),7.)*ss(.45,.1,length(fract(p*165.)-.5));x+=mi*(s*.9+vec3(.5,.42,.36))*.95;
+ float w=.01+.075*cg*(.3+1.5*id2)+(.045*(N(q*17.)-.5)+.04*(N(q*60.)-.5))*cg;float ck=ss(w+.035,w-.01,v.x)*ss(0.,.08,cg),sd=ss(w+.13,w,v.x)*ss(0.,.1,cg);x*=1.-.12*sd;x+=.2*ss(w+.09,w+.045,v.x)*ss(w+.03,w+.05,v.x)*ss(0.,.2,cg);
+ vec3 pan=vec3(.8,.7,.665)*(.72+.2*N(q*vec2(3.,150.))+.22*ss(.25,.8,N(q*2.3+3.)));pan*=.42+.58*ss(w-.004,w-.075,v.x);
+ for(int j=0;j<2;j++){vec2 bi;float sc=j==0?34.:62.;vec4 bu=bub(q*sc,bi);float r0=.14+.3*h2(bi+float(j)*5.),on_=step(h2(bi+9.),.62);pan=mix(pan,pan*.55,ss(r0+.2,r0-.1,length(bu.zw+vec2(.12,.16)))*on_);pan=mix(pan,at_(A,(bi+.5)/sc,2.)*(.72+.5*sat(.5+dot(bu.zw/r0,vec2(.5,.7))))+.03,ss(r0,r0-.12,bu.x)*on_);}
+ x=mix(x,pan,ck);
+ x=mix(a(uv),x,on);
+ float f1=bx(q,H-.012,.05);float rm=on*(1.-ss(.8,.95,k));
+ /* three strokes, top to bottom, left and right in turn */
+ vec3 y=b(uv);float bh=H.y*2./3.,rv=0.,du=0.;vec2 bp=vec2(9.);float bd=1.,ba=0.,near=0.;
+ for(int i=0;i<3;i++){float fi=float(i),t0=.34+.19*fi,e=eio(rg(t0,t0+.21,k)),dr=i==1?-1.:1.,cx=dr*mix(-H.x-.42,H.x+.5,e),cy=-H.y+bh*(fi+.5);float ye=q.y-cy-.05*sin(q.x*3.+fi*2.);float bw=bh*.5+.105,ny=(N(q*vec2(5.,30.)+fi*9.)-.5)*.09+(N(q*vec2(12.,95.))-.5)*.05;
+  float ba_=ss(bw+.03,bw-.03,abs(ye)+ny*.7),fr=(cx-q.x*1.)*dr+ny*1.6-.02;float dn=ss(-.03,.05,fr)*ba_*step(t0,k);rv=max(rv,dn);du=max(du,exp(-max(fr,0.)*4.5)*step(0.,fr)*ba_*sin(e*PI));near=max(near,exp(-pow(fr*7.,2.))*ba_*step(.001,e)*step(e,.999));if(k>t0-.03&&k<t0+.2){bp=q-vec2(cx,cy+bh*.36);bd=dr;ba=1.;}}
+ rv=max(rv,ss(.9,.95,k));float left=du*.55*N(q*vec2(9.,60.));y=mix(y,at_(A,q,3.)*(.8+.4*g1)+.05,left);vec3 z=mix(x,y,rv);z=mix(z,at_(A,q,4.)*(.75+.5*g1),near*.45*(1.-rv));
+ z=mix(z,mtl((f1+.009)/.012)*vec3(1.05,.86,.76),ss(-.02,-.017,f1)*rm);
+ if(ba>0.){vec2 bq=rot(-.42*bd)*bp;float bs=min(1.25,bh/.5);bq/=bs;vec4 sh=bru(rot(-.42*bd)*(bp-vec2(.035,.05))/bs,-bd*.8);z*=1.-.36*sh.w;vec4 br=bru(bq,-bd*.8);br.rgb=mix(br.rgb,at_(A,q,4.)*1.05+.05,.45*ss(-.2,.03,bq.y)*br.w);z=mix(z,br.rgb,br.w);}
+ /* sparkling dust hangs behind the brush */
+ float dh=F(q*3.4+vec2(k*2.5,k*3.));z=mix(z,at_(A,q,6.)*.7+.36,du*sat(dh*1.5-.5)*.5);for(int j=0;j<3;j++){float sc=22.+17.*float(j);vec2 u=q*sc+vec2(N(q*3.+k*3.)*2.,k*sc*.45),i=floor(u),r=h22(i+float(j)*13.);float tw=pow(.5+.5*sin(r.x*50.+k*55.),3.);z+=step(.74,r.y)*exp(-dot(fract(u)-.5-(r-.5)*.5,fract(u)-.5-(r-.5)*.5)*150.)*tw*sat(du*1.7)*vec3(1.2,1.02,.86);}
+ c=z;`));
+
+/* a feather along x from the quill (0) to the tip (1) */
+const FEA=`vec4 fea(vec2 p,float so,float sd,vec3 tint){p.y-=.15*sin(p.x*2.1+sd*.3)*p.x;float x=p.x,ay=abs(p.y),s=p.y<0.?-1.:1.;if(x<-.16||x>1.02||ay>.36)return vec4(0);
+ float w=.25*pow(sat(x*1.05+.015),.45)*pow(sat(1.-x),.42)*(s<0.?.74:1.),v=ay/max(w,.004);float bu=x-ay*(1.3-.6*x)+.35*ay*ay;
+ float gp=N(vec2(bu*9.+s*5.,sd)),sp=ss(.74,.8,gp)*ss(.45,1.,v);float wn=w*(.93+.1*N(vec2(bu*24.,s+sd))+.05*N(vec2(bu*150.,s)));
+ float e=ss(w*.16+.006+so*.05,-.012-w*.1-so*.05,ay-wn)*(1.-sp*.8*(1.-so));e*=1.-.55*(1.-so)*ss(.72,1.02,v)*N(vec2(bu*330.,s*3.+ay*7.));float down=ss(.2,.0,x);e*=1.-down*.6*N(p*vec2(45.,45.)+sd);
+ float f1=.5+.5*sin(bu*760.+3.*N(p*22.)),fr=mix(f1,.5,sat(so*1.6)),ri=N(vec2(bu*46.,sd+s));
+ float li=.86+.085*fr*(1.-down)+.12*ri*(1.-so*.7)-.27*exp(-v*4.5)*(s>0.?1.:.5)-.1*(s<0.?1.:0.)+.1*v;li*=.9+.2*N(vec2(bu*5.,sd+2.));vec3 c=tint*li;c*=mix(vec3(1.),vec3(1.02,.94,.92),exp(-v*3.));c+=vec3(.12,.11,.1)*pow(N(vec2(bu*95.,s*4.+sd)),4.)*(1.-so);
+ float qw=.0066*(1.15-sat(x)),qu=ss(qw+so*.012,qw*.4-so*.004,ay)*ss(1.,.9,x)*ss(-.16,-.14,x);c=mix(c,vec3(1.,.95,.87)*(.66+.42*sat(1.-p.y/qw*.8)),qu);return vec4(c,max(e*.97,qu));}
+`;
+mat('featherbrush','Feather Sweep',2.5,FEA+G(`
+ vec2 H=hs();vec3 x=a(uv),y=b(uv);float n=clamp(floor(H.y*2./.42+.5),2.,5.),bh=H.y*2./n,rv=0.,dk=0.;vec3 z;vec4 st=vec4(0);
+ for(int i=0;i<5;i++){float fi=float(i);if(fi>=n)break;float od=mod(fi*2.+1.,n),t0=.02+.34*od/n,e=rg(t0,t0+.6,k);e=mix(e,eio(e),.6);float dr=mod(fi,2.)<.5?1.:-1.,cx=dr*mix(-H.x-.5,H.x+.55,e),cy=-H.y+bh*(fi+.5)+.04*sin(e*6.+fi);
+  float bn=.05*sin(q.y*5.+fi*2.+k*4.),fr=(cx-q.x)*dr+bn,bm=ss(bh*.5+.14,bh*.5-.02,abs(q.y-cy));rv=max(rv,ss(-.1,.12,fr)*bm);}
+ rv=max(rv,ss(.86,.95,k));z=mix(x,y,rv);
+ for(int i=0;i<5;i++){float fi=float(i);if(fi>=n)break;float od=mod(fi*2.+1.,n),t0=.02+.34*od/n,e=rg(t0,t0+.6,k);e=mix(e,eio(e),.6);if(e<=0.||e>=1.)continue;float dr=mod(fi,2.)<.5?1.:-1.,cx=dr*mix(-H.x-.5,H.x+.55,e),cy=-H.y+bh*(fi+.5)+.04*sin(e*6.+fi);
+  for(int j=0;j<2;j++){float fj=float(j);vec2 p=(q-vec2(cx-dr*(fj*.2-.05),cy+(fj-.5)*.07));p.x*=dr;float an=1.2+.3*sin(e*4.+fi+fj*.5)-fj*.2;float sz=1.06+.14*fj;mat2 m=rot(-an);vec2 o=m*p/sz+vec2(.5,0.);vec3 ti=fj<.5?vec3(1.,.955,.93):vec3(.97,.9,.9);
+   vec4 s=fea(m*(p-vec2(.03,.045))/sz+vec2(.5,0.),.9,fi*3.+fj,ti);z*=1.-.3*s.w;vec4 f=fea(o,.0,fi*3.+fj,ti);z=mix(z,f.rgb,f.w*.97);}}
+ /* two right in front of the lens, far out of focus */
+ for(int i=0;i<2;i++){float fi=float(i),e=rg(.08+.3*fi,.66+.3*fi,k);if(e<=0.||e>=1.)continue;float dr=fi<.5?1.:-1.;vec2 p=q-vec2(dr*mix(-H.x-1.2,H.x+1.2,e),H.y*(.55-1.1*fi)+.1*sin(e*5.));p.x*=dr;vec4 f=fea(rot(-.75-.4*e)*p/2.1+vec2(.5,0.),1.,fi+20.,vec3(1.,.96,.94));z=mix(z,f.rgb*1.03,f.w*.86);}
+ for(int j=0;j<2;j++){float sc=5.+4.*float(j);vec2 u=q*sc+vec2(-k*3.,-k*2.+.5*sin(k*5.)),i=floor(u),r=h22(i+float(j)*7.);z+=step(.7,r.x)*exp(-dot(fract(u)-.5-(r-.5)*.5,fract(u)-.5-(r-.5)*.5)*(400.))*.35*sin(k*PI);}
+ c=z;`));
+
+/* burnt line by line into pale wood, then the colour soaks in */
+const WOO=`vec3 woo(vec2 p){float w=N(p*vec2(1.1,2.2))*.6;vec2 g=vec2(p.x*1.3,p.y*7.+w*3.);float r=sin((g.y+N(vec2(p.x*2.,p.y*3.))*1.6)*6.)*.5+.5,f=N(vec2(p.x*7.,p.y*190.)),po=ss(.72,.95,N(vec2(p.x*13.,p.y*240.+9.)));
+ vec3 c=mix(vec3(.9,.755,.565),vec3(.79,.61,.4),r*.55+.22*F(vec2(p.x*1.5,p.y*16.)));c*=.93+.12*f;return c*(1.-.2*po);}
+`;
+mat('laseretch','Laser Etch',2.8,WOO+G(`
+ vec2 H=hs();float on=eio(rg(0.,.16,k));vec3 wd=woo(q),y=b(uv);wd*=1.-.12*ss(.4,1.2,length(q/H)*.8);
+ float n=floor(H.y*2./.05+.5),t=clamp((k-.15)/.57,0.,1.4)*n,ro=min(floor(t),n),fx=t-ro,yr=(uv.y*n),pr=floor(yr),dr=mod(ro,2.)<.5?1.:-1.,hx=dr*(fx*2.-1.)*H.x,hy=((ro+.5)/n-.5)*H.y*2.;if(t>=n)hx=9.;
+ float dn=pr<ro?1.:pr>ro?0.:step(0.,(hx-q.x)*dr);
+ /* the engraving: darker parts are burnt deeper, in fine passes */
+ float l=L(bl(B,uv,.004)),de=sat(1.12-l*1.12),ln=.5+.5*sin(q.y*2.*PI*(n/(H.y*2.))*5.),sd=L(at_(B,q+vec2(.004,.005),0.))-l;de=pow(de,.9);
+ vec3 et=wd*mix(vec3(1.),vec3(.27,.135,.065),sat(de*1.02));et*=1.-.24*ln*de;et+=clamp(sd,-.3,.3)*.35;et=mix(et,vec3(.09,.045,.025),ss(.8,1.05,de)*.55);
+ vec3 z=mix(wd,et,dn);
+ float ag=(t-pr)-(mod(pr,2.)<.5?uv.x:1.-uv.x);if(t<n+1.6&&dn>0.){float ho=exp(-max(ag,0.)*2.6);z=mix(z,z+vec3(1.25,.38,.05)*(.25+.9*de),ho*.9);z+=vec3(1.,.75,.4)*exp(-max(ag,0.)*20.)*.8;}
+ float bd=(t/n-uv.y)*n;z*=1.-.16*exp(-pow((bd+.4)*.8,2.))*step(.0,t)*step(t,n);
+ if(t>0.&&t<n){vec2 v=q-vec2(hx,hy);float d=length(v);z+=vec3(1.4,1.25,1.1)*exp(-d*d*9000.)*2.+vec3(1.2,.62,.2)*exp(-d*34.)*1.1+vec3(.9,.35,.12)*exp(-d*8.)*.32;
+  z+=vec3(.55,.62,1.)*exp(-pow(v.x*230.,2.))*step(v.y,0.)*.0;for(int i=0;i<7;i++){float f=float(i),a1=h1(f+ro*3.)*PI+PI,lf=fract(fx*3.+h1(f*5.));vec2 s=v-vec2(cos(a1),sin(a1))*lf*.17-vec2(0.,lf*lf*.12);z+=vec3(1.5,.75,.2)*exp(-dot(s,s)*60000.)*(1.-lf);}}
+ /* the colour comes in, front by front */
+ float cf=rg(.7,.96,k),m=ss(0.,.3,cf*1.75-.28-(uv.y*.62+.5*F(q*2.6+4.)*.62));vec3 wy=mix(y,y*wd*1.18,.55*(1.-cf));z=mix(z,wy,m);z+=vec3(1.,.7,.35)*.14*sin(m*PI);
+ z=mix(a(uv),z,on*ss(-.15,.35,on*1.4-F(q*3.)*.9+.0));z=mix(z,mix(wd,z,ss(.1,.16,k)),ss(.1,.14,k)*step(k,.16));
+ /* smoke: a thin curl over the point */
+ float sk=ss(.15,.22,k)*ss(.84,.72,k),sx=t<n?hx:0.,sy=t<n?hy:H.y;float hl=sy-q.y;if(sk>0.&&hl>-.02){float cx=sx*exp(-hl*1.6)+.0+.13*hl*sin(hl*6.-k*30.)+.05*sin(hl*15.-k*52.)*sat(hl*3.),wi=.008+.1*hl,u=(q.x-cx)/wi,wsp=F(vec2(u*.9+sin(hl*8.-k*25.),hl*4.-k*16.));
+  float s=exp(-u*u*1.1)*ss(-.01,.05,hl)*exp(-hl*1.15)*(.35+1.1*pow(wsp,1.5))+exp(-pow(abs(u)-.8,2.)*22.)*.28*exp(-hl*1.7)*wsp;z=mix(z,vec3(.9,.89,.88),sat(s*.72)*sk);}
+ c=z;`));
 })();
