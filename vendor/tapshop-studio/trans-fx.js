@@ -109,4 +109,140 @@ add('tunnelexit','Tunnel Exit',1.6,G(`
  float th=mix(1.02,-.3,eio(e1))+r*.12;float bx=ss(th,th+.42,L(x)*.55+L(gx)*.45);x=x*(1.+.9*ei(e1))+gx*gx*1.1*eio(e1);x=mix(x,W,bx);x+=W*.4*eio(e1)*exp(-r*r*3.);
  float t2=mix(-.42,1.05,eio(rg(0.,.86,e2)))-r*.1;float by=ss(t2,t2+.44,L(y)*.6+L(gy)*.4);y=y*(1.+.6*(1.-e2))+gy*gy*.7*(1.-eio(e2));y=mix(y,mix(vec3(1.,.93,.78),W,by*by),by*ss(1.,.82,k));
  y*=mix(vec3(1.07,1.,.88),vec3(1.),ss(.35,1.,e2));c=mix(min(x,1.),min(y,1.),ss(.45,.56,k));`));
+
+// ================= LIGHT & FLASH =================
+const V=`/* film grain that is new on every frame, but always the same on that frame */
+float gn(){return h2(uv*R+floor(k*48.)*13.7)-.5;}
+/* specks of dust hanging in a beam */
+float mote(vec2 p,float t){float s=0.;for(int j=0;j<3;j++){float f=float(j);vec2 g=p*(5.+f*4.5)+vec2(t*(.9+f*.5),-t*(.6+f*.3))+f*7.3,i=floor(g),r=h22(i+f*31.),d=fract(g)-.5-(r-.5)*.6;s+=step(.5,r.x)*exp(-dot(d,d)*(110.+260.*r.y))*(.35+.65*r.y);}return s;}
+/* half the frame, measured like q */
+vec2 hs(){return R/min(R.x,R.y)*.5;}
+`,lit=(id,name,dur,src)=>add(id,name,dur,V+src);
+
+/* exactly three flashes: the first on A, a frozen glimpse of B, then B for good */
+lit('paparazzi','Paparazzi',1.9,G(`
+ vec2 s=hs();int n=k<.388?0:k<.688?1:2;float t0=n==0?.1:n==1?.4:.7,e=k-t0,fa=ss(-.012,0.,e)*exp(-max(e,0.)*12.);
+ vec2 C=n==0?vec2(-s.x*.82,-s.y*.74):n==1?vec2(s.x*.86,-s.y*.46):vec2(-s.x*.5,-s.y*.9);
+ float m=n==1?1.-ss(.5,.6,k):n==2?1.:0.,amb=mix(1.,.3,ss(0.,.09,k));amb=mix(amb,1.,ss(.72,.97,k));
+ vec2 u=n==1?(uv-.5)*.94+.5:uv;vec3 x=mix(a(u),b(u),m);vec2 dl=C-q;float d=length(dl);dl/=d+1e-4;
+ float l0=L(mix(textureLod(A,u,3.).rgb,textureLod(B,u,3.).rgb,m)),l1=L(mix(textureLod(A,pu(q+dl*.045),3.5).rgb,textureLod(B,pu(q+dl*.045),3.5).rgb,m));
+ float fall=ss(.02,.3,l1-l0)*.75,ls=2.9*(1.-fall)/(1.+3.2*d*d);
+ vec3 y=x*amb*mix(vec3(1.),vec3(.8,.88,1.1),(1.-amb)*1.2);vec3 hard=mix(x,vec3(L(x)),.3);y+=hard*ls*fa*vec3(.97,1.,1.06);
+ vec2 g=q-C;float an=atan(g.y,g.x),st=pow(abs(cos(an*3.+.4)),46.)*.5+pow(abs(cos(an*2.+1.1)),90.)*.35;
+ y+=vec3(.95,.98,1.)*fa*(exp(-d*d*70.)*1.9+exp(-d*5.)*.55+st*exp(-d*3.4)*.75);
+ float gh=length(q+C*.55);y+=vec3(.4,.55,1.)*fa*.12*ss(.1,.085,gh);
+ y+=vec3(.5,.18,.5)*exp(-d*d*26.)*ss(0.,.06,e)*exp(-max(e,0.)*9.)*.22*ss(1.,.9,k);
+ y*=1.-.35*(1.-amb)*ss(.35,1.1,length(q));y+=gn()*.09*(1.-amb+.2*fa);c=y;`));
+
+/* a real ring lamp: soft tube, haze round it, and it passes the camera */
+lit('ringlight','Ring Light',1.8,G(`
+ float D=length(hs()),g=rg(.16,.97,k),r0=.1*spr(rg(0.,.17,k))+D*1.42*(g*g*(.72+.28*g)),w=.009+.07*r0,r=length(q),d=r-r0,on=ss(0.,.05,k);
+ vec3 ga=bl(A,uv,.045*on),gb=bl(B,uv,.03*(1.-g)+.002);float near=exp(-max(d,0.)*3.6)*on;
+ vec3 x=a(uv);x=mix(x,scr(x*.92,ga*.5),near*.7);x*=1.-.4*on*(1.-near);x=scr(x,vec3(1.,.95,.92)*near*.16);
+ float hz=1.-ss(.55,1.,k);vec3 y=b(uv);y=scr(mix(y,gb,.35*hz),gb*.1*hz+vec3(1.,.95,.93)*.1*hz*exp(min(d,0.)*4.));
+ c=mix(y,x,ss(-w*.4,w*.1,d));
+ float f=d/w,tube=ss(1.,.72,abs(f)),an=atan(q.y,q.x),seam=1.-.17*ss(.012,.004,abs(fract(an/6.2832*4.+.125)-.5)*r0);
+ vec3 lamp=vec3(1.,.985,.96)*mix(vec3(.9,.72,.66),vec3(1.),ss(0.,.75,sqrt(sat(1.-f*f))))*seam;lamp-=.09*(.5+.5*cos(an*120.))*ss(.6,.1,abs(f))*ss(.12,.4,r0);
+ c=mix(c,lamp,tube*on);float o1=max(abs(d)-w,0.);c+=vec3(1.,.93,.9)*on*(exp(-o1/(.008+w*.35))*.26+exp(-o1/(.03+w*.9))*.08)*(1.-tube);
+ c+=mote(q,k*1.2)*near*.12*hz+gn()*.02*hz;`));
+
+/* a light pen in a long exposure */
+lit('lightpaint','Light Painting',2.1,`vec2 lpP(float u,vec2 s){float t=u*18.;return vec2(s.x*(.62-.1*cos(t*.5))*sin(t),s.y*mix(-.6,.6,u)+min(.24,s.y*.3)*cos(t));}
+ void go(vec2 q,inout vec3 c){vec2 s=hs();float hd=eio(rg(.05,.62,k))*.9+rg(.05,.62,k)*.1,gr=ei(rg(.46,.98,k)),D=length(s),md=9.,mu=0.;
+  /* the path turns by the same angle each step, so no sin or cos inside the loop */
+  float st=hd*9./44.;vec2 z=vec2(cos(st),sin(st)),e=vec2(1.,0.);
+  vec2 p=lpP(0.,s);for(int i=1;i<=44;i++){float u1=hd*float(i)/44.;e=vec2(e.x*z.x-e.y*z.y,e.x*z.y+e.y*z.x);vec2 n=vec2(s.x*(.62-.1*e.x)*2.*e.x*e.y,s.y*mix(-.6,.6,u1)+min(.24,s.y*.3)*(e.x*e.x-e.y*e.y)),pa=q-p,ba=n-p;float h=sat(dot(pa,ba)/(dot(ba,ba)+1e-6)),d=length(pa-ba*h);if(d<md){md=d;mu=u1-hd*(1.-h)/44.;}p=n;}
+  float on=ss(.03,.1,k),w=(.028+.014*N(vec2(mu*30.,2.)))*on+gr*D*.95,age=sat((hd-mu)*2.4+gr*4.),dk=ss(0.,.16,k);
+  vec3 x=a(uv);x=mix(x,x*vec3(.2,.19,.27)+.012,dk);
+  float ed=md-w,fd=1.-ss(.7,.97,k);vec3 hot=mix(vec3(1.,.97,.93),vec3(1.,.16,.56),ss(0.,.6,age));
+  vec3 y=b(uv),yy=y*(1.+.12*fd)+hot*.13*fd*(1.-sat(gr*3.)*.8);yy=mix(yy,vec3(1.,.95,.95),exp(-age*14.)*fd*.85);
+  c=mix(yy,x,ss(-.004,.006,ed));
+  c+=hot*fd*on*(exp(-abs(ed)*130.)*(.8+.3*sin(ed*900.+mu*40.))+exp(-max(ed,0.)*22.)*.36+exp(-max(ed,0.)*6.)*.13);
+  vec2 T=lpP(hd,s)-q;float td=length(T),live=on*ss(.68,.58,k);c+=vec3(1.,.95,.9)*live*(exp(-td*td*900.)*1.6+exp(-td*13.)*.5+exp(-abs(T.y)*140.)*exp(-abs(T.x)*7.)*.45);
+  c+=gn()*.05*dk*fd;}`);
+
+/* an old carousel projector: slide out, bright gate, next slide in, focus */
+lit('slideshow','Slide Projector',2.3,`
+ float bx(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+ void go(vec2 q,inout vec3 c){vec2 s=hs();float g=eio(rg(0.,.17,k))*(1.-eio(rg(.8,.985,k))),t1=rg(.24,.38,k),t2=rg(.45,.56,k);
+  vec2 p=rot(.017*g)*q;p.x+=.012*g*p.y;float z=mix(1.,.88,g);vec2 u=p/z,G0=s*z+(1.-g)*.05;
+  float gate=bx(p,G0,.03*g),ge=ss(.008*g+.001,-.008*g-.001,gate);
+  float o1=-(t1*t1*(1.+.4*t1))*2.3*s.x+.03*sin(t1*PI)*s.x,o2=(1.-spr(t2))*-2.3*s.y;
+  vec3 lamp=vec3(1.,.94,.79)*(1.12-.3*dot(p,p)/dot(s,s)),W=mix(vec3(1.),lamp,g),pic=lamp*.98;
+  if(k<.42){vec2 v=u-vec2(o1,0.);float d=bx(v,s+(1.-g)*.05,0.),in1=ss(.004,-.004,d);vec3 x=mb(A,pu(v),vec2(t1*(1.-t1)*.35,0.));pic=mix(pic,x*W,in1);pic*=1.-(1.-in1)*ss(.09,.06,d)*.93;}
+  else if(k>.44){vec2 v=u-vec2(0.,o2);float f=rg(.52,.84,k),br=.05*(1.-f)*abs(cos(f*8.5))*ss(.86,.78,k),d=bx(v,s+(1.-g)*.05,0.),in1=ss(.004+br*.3,-.004-br*.3,d);vec3 y=bl(B,pu(v),br);pic=mix(pic,y*W,in1);pic*=1.-(1.-in1)*ss(.09,.06,d)*.93;}
+  pic+=g*(mote(q*.8,k*2.)*.16*vec3(1.,.9,.7)+gn()*.05);float hair=abs(q.x+.31*s.x+.04*sin(q.y*9.)-.02);pic*=1.-g*.3*ss(.0022,.0008,hair)*ss(.12,.08,abs(q.y-s.y*.5));
+  vec3 wall=vec3(.045,.036,.032)*(1.+.5*F(q*5.))+vec3(1.,.8,.5)*.11*exp(-max(gate,0.)*16.);
+  c=mix(wall,pic,ge);c+=vec3(.9,.45,.1)*g*.22*exp(-abs(gate)*150.);}`);
+
+/* black light: bright things glow, everything else goes violet */
+lit('uvtorch','UV Torch',2.,`vec3 neon(vec3 x,vec3 g){float v=max(x.r,max(x.g,x.b)),sa=v-min(x.r,min(x.g,x.b));vec3 hu=rich(x/(v+.04),1.9),ink=mix(vec3(.42,.72,1.),hu,ss(.06,.4,sa));
+  return vec3(.13,.02,.36)*(.18+1.1*L(x))+rich(ink,1.5)*pow(v,1.8)*1.08+vec3(.38,.3,1.)*pow(L(g),2.)*.5;}
+ void go(vec2 q,inout vec3 c){vec2 s=hs();float e=eio(rg(0.,.17,k)),bk=eio(rg(.74,.98,k)),t=eio(rg(.14,.76,k));
+  vec2 C=vec2(mix(-s.x-.2,s.x+.4,t),s.y*.32*sin(t*7.5+.6)),d=q-C;float r=length(d*vec2(1.,.94)),pool=exp(-r*r*5.5),hot=exp(-r*r*34.);
+  float m=ss(.12,-.2,q.x-C.x+.05*sin(q.y*6.));vec3 x=a(uv),y=b(uv),nx=neon(x,textureLod(A,uv,4.).rgb),ny=neon(y,textureLod(B,uv,4.).rgb);
+  vec3 v=mix(nx*(.6+pool*.6),ny*(.78+.62*pool),m)+vec3(.3,.1,.85)*(pool*.14+hot*.16);
+  vec2 o1=vec2(s.x*.35,s.y+.45),bd=C-o1;float bt=sat(dot(q-o1,bd)/dot(bd,bd)),bw=length(q-o1-bd*bt),wd=.05+.2*bt,cone=exp(-bw*bw/(wd*wd))*(1.-.75*bt);
+  float on=ss(.1,.2,k)*ss(.86,.72,k);v+=on*cone*vec3(.34,.12,.95)*(.3+.35*F(q*4.+vec2(k*2.,0.)))+on*mote(q,k*1.6)*(cone+pool)*vec3(.55,.45,1.)*.5+gn()*.05;
+  c=k<.5?mix(x,v,e):mix(v,y*mix(vec3(1.16,1.,.86),vec3(1.),bk),bk);}`);
+
+/* low sun through the slats */
+lit('blindlight','Window Blind Light',2.,G(`
+ float e=eio(rg(0.,.24,k)),o1=eio(rg(.24,.96,k)),fd=1.-ss(.76,.98,k);vec2 p=rot(-.33)*q;
+ float v=p.y/(1.+p.x*.16)*6.2+k*1.5+.3,f=abs(fract(v)-.5)*2.,i=floor(v),pen=.09+.1*sat(p.x+.5)+.25*o1;
+ float wd=mix(.42,1.45,o1)+.06*(h1(i)-.5),li=ss(wd+pen,wd-pen,f);li*=mix(1.,mix(.35,1.,ss(.02,.05,abs(p.x-.16-p.y*.12))),1.-o1);
+ li*=1.-.42*ss(.5,.68,F(q*3.4+vec2(k*1.4,k*.5)))*(1.-o1);
+ float m=ss(.22,.46,k+.05*(h1(i+3.)-.5));vec3 x=a(uv),y=b(uv),lt=mix(x,y,m),sun=mix(vec3(1.),vec3(1.18,1.03,.82),fd*e),sd=mix(vec3(1.),vec3(.36,.38,.52),e*fd);
+ vec3 gl=mix(textureLod(A,uv,4.).rgb,textureLod(B,uv,4.).rgb,m),lx=lt*sun+gl*gl*.18*fd*e*vec3(1.,.8,.5)+vec3(.09,.055,.015)*fd*e;
+ c=mix(mix(x,y,ss(.6,.9,k))*sd,lx,mix(1.,li,e*ss(1.,.9,k)));
+ c+=vec3(1.,.78,.42)*e*fd*li*(mote(q,k*1.3)*.2+.05*F(q*2.6+k));c+=gn()*.03*e*fd;`));
+
+/* a hand torch in the dark: hot middle, ring marks, ragged spill */
+lit('torchsearch','Flashlight Search',2.3,G(`
+ vec2 s=hs();float D=length(s),dk=eio(rg(0.,.14,k)),op=ei(rg(.68,.97,k)),t=rg(.12,.7,k);
+ float on=ss(.1,.115,k)*(1.-.55*ss(.13,.138,k)*ss(.165,.155,k));
+ vec2 C=vec2(s.x*.62*sin(t*7.2-1.5),s.y*.58*cos(t*4.6+.35))+.018*vec2(sin(k*61.),cos(k*47.));C*=1.-eio(rg(.6,.74,k));
+ vec2 d=q-C;float an=atan(d.y,d.x),r=length(d)/(1.+.16*dot(normalize(d+1e-4),normalize(C+.001))*length(C)/D),R0=.33+.03*sin(t*9.)+op*D*1.5;
+ r*=1.+.05*(AN(an,2.2,3.)-.5)+.022*(AN(an,8.,9.)-.5);float n=r/R0,sp=ss(1.04,.86,n),spill=exp(-max(n-1.,0.)*4.2)*.16;
+ float hot=exp(-n*n*5.),lg=(.66+.7*hot)*(1.+.1*cos(n*17.)*(1.-min(n,1.)*.6));lg=mix(lg,1.,ss(.2,.9,op));
+ vec3 y=b(uv),x=a(uv),wm=mix(vec3(1.06,1.,.86),vec3(1.),op);
+ c=x*mix(vec3(1.),vec3(.045,.055,.085),dk)+x*spill*on*(1.-op)*.5*wm;c=mix(c,y*lg*wm+hot*.05*(1.-op),sp*on);
+ c+=vec3(1.,.95,.82)*on*(1.-op)*(sp*mote(q,k*2.)*.4+exp(-n*2.4)*.05*(1.+F(q*4.+k*3.)));
+ float gl=ss(.66,.78,k)*(1.-ss(.8,.96,k));c+=vec3(1.,.97,.9)*gl*(exp(-dot(q,q)*12.)*.34+exp(-abs(q.y)*60.)*exp(-abs(q.x)*3.)*.3);
+ c+=gn()*.045*dk*(1.-op);`));
+
+/* fans of laser light in haze; whatever they cross turns to B */
+lit('laserscan','Club Lasers',2.,`
+ vec2 fan(vec2 q,vec2 O,float dir,float op,float sw){vec2 d=q-O;d.y*=dir;float r=length(d),an=atan(d.x,d.y),l=0.;
+  for(int i=0;i<7;i++){float f=(float(i)-3.)/3.,x=abs(an-(f*op+sw*sin(k*9.+float(i)*1.7)*(1.-abs(f))))*r;l+=exp(-x*230.)*1.1+exp(-x*34.)*.2;}
+  return vec2(l/(1.+r*.35),op-abs(an));}
+ void go(vec2 q,inout vec3 c){vec2 s=hs();float e=eio(rg(0.,.15,k)),fd=1.-eio(rg(.76,.97,k)),o1=1.72*pow(rg(.1,.8,k),2.1),o2=1.72*pow(rg(.3,.86,k),2.1);
+  vec2 f1=fan(q,vec2(0.,-s.y-.12),1.,o1,.13),f2=fan(q,vec2(0.,s.y+.12),-1.,o2,.1);
+  float on1=ss(.08,.13,k),on2=ss(.27,.32,k),md=max(f1.y+on1-1.,f2.y+on2-1.),m=ss(-.004,.006,md);
+  float hz=F(q*2.4+vec2(k*1.5,-k*.7)),hz2=.35+1.1*ss(.25,.75,hz);vec3 x=a(uv),y=b(uv);x=mix(x,x*vec3(.2,.25,.27),e);y*=mix(1.,.62,e*fd);
+  vec3 gr=vec3(.1,1.,.36);c=mix(x,y,m);float ls=(f1.x*on1+f2.x*on2)*fd;c+=gr*ls*hz2*.75+vec3(.75,1.,.85)*pow(min(ls,1.2),3.)*.35;
+  c+=gr*.55*exp(-abs(md)*22.)*fd*on1*hz2+vec3(.05,.12,.09)*hz*e*fd+gr*ls*mote(q,k*2.)*.9+gn()*.04*e*fd;}`);
+
+/* the lights die patch by patch, then the tubes come back row by row */
+lit('powercut','Power Cut',2.3,G(`
+ vec2 s=hs(),cs=vec2(s.x*2./max(2.,floor(s.x*2./.4+.5)),s.y*2./max(2.,floor(s.y*2./.4+.5))),g=(q+s)/cs,id=floor(g);vec3 x=a(uv),y=b(uv);
+ float br=0.,ws=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 z=id+vec2(i,j);float t0=.03+.29*h2(z+4.),e=(k-t0)/.075,v=e<0.?1.:e>1.?0.:e<.3?1.-e*2.2:e<.5?.34+(e-.3)*1.2:.58*(1.-(e-.5)*2.);vec2 d=g-z-.5;float w=exp(-dot(d,d)*4.5);br+=v*w;ws+=w;}
+ br/=ws;vec3 nt=x*vec3(.05,.075,.15)+vec3(.004,.007,.018);c=mix(nt,x*mix(vec3(1.,.78,.5),vec3(1.),br),br);
+ float n=max(3.,floor(s.y*2./.36+.5)),rh=s.y*2./n,rf=(q.y+s.y)/rh,fd=1.-eio(rg(.79,.93,k)),lt=0.;vec3 tube=vec3(0);
+ for(int i=0;i<9;i++){float fi=float(i);if(fi>=n)break;float t0=.42+.36*fi/(n-1.),e=(k-t0)/.07,v=e<0.?0.:e<.22?.5*e/.22:e<.5?mix(.5,.16,(e-.22)/.28):sat(mix(.16,1.,(e-.5)/.35));
+  float d=rf-fi-.5,w=1.-ss(0.,1.,abs(d));if(i==0&&d<0.)w=1.;if(fi>n-1.5&&d>0.)w=1.;lt+=v*w;
+  float dd=length(vec2(max(abs(q.x)-s.x*.56,0.),d*rh));tube+=v*(vec3(.93,1.,.98)*ss(.011,.007,dd)*1.1+vec3(.7,.95,1.)*(exp(-dd*32.)*.38+exp(-dd*9.)*.13));}
+ lt=sat(lt);vec3 fl=mix(vec3(1.),vec3(.88,1.04,1.02),fd);c=mix(c,y*fl*(.55+.45*lt),ss(.02,.7,lt));c+=tube*fd*ss(.38,.44,k);c+=gn()*.05*(1.-max(br,lt));`));
+
+/* a church window: lead lines, jewel colours, a sunbeam that crosses it */
+lit('stainedglass','Stained Glass',2.2,G(`
+ float g=eio(rg(.02,.27,k)),gb=eio(rg(.72,.98,k)),n=5.2;vec3 v=vor(q*n+3.7);vec2 ct=(v.yz+h22(v.yz)-3.7)/n;float id=h2(v.yz*1.7);
+ vec2 di=normalize(vec2(1.,.55));float W=dot(hs(),di),X=mix(-W-.35,W+.35,eio(rg(.24,.8,k))),on=ss(-.03,.1,X-dot(ct,di)),da=dot(q,di)-X;
+ vec3 fa=mix(textureLod(A,pu(ct),3.5).rgb,textureLod(A,uv,3.).rgb,.35),fb=mix(textureLod(B,pu(ct),3.5).rgb,textureLod(B,uv,3.).rgb,.35);
+ float rp=F(rot(id*3.)*q*vec2(7.,22.)+id*40.),bv=ss(0.,.12,v.x);vec2 su=q+vec2(.1,.35);float sun=.78+.5*exp(-dot(su,su)*1.8);vec3 jw=.86+.26*pal(id+.1);
+ fa=rich(fa*1.15+.03,2.3)*jw*(.72+.55*rp)*sun*(.7+.3*bv);fb=rich(fb*1.02+.02,1.75)*mix(jw,vec3(1.),.4)*(.78+.45*rp)*sun*(.7+.3*bv);
+ vec3 x=mix(a(uv),fa,g),y=mix(fb,b(uv),gb);float beam=exp(-da*da*26.)*ss(.2,.3,k)*(1.-gb);c=mix(x,y,on);c*=1.+beam*.42;c+=vec3(1.,.86,.55)*beam*(.13+.2*rp*bv);
+ float lw=.075*g*(1.-gb),le=ss(lw+.012,lw-.006,v.x)*ss(0.,.012,lw),ro=sqrt(sat(1.-pow(v.x/(lw+1e-4),2.)));
+ vec3 lead=vec3(.05,.052,.06)+vec3(.2,.21,.24)*pow(ro,3.)*(.6+.6*N(q*60.))+vec3(1.,.85,.55)*beam*.3*ro;c=mix(c,lead,le);
+ c+=vec3(1.,.85,.55)*exp(-abs(da)*5.)*.2*mote(q,k)*(1.-gb)*g;`));
 })();
