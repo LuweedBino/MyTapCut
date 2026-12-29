@@ -50,6 +50,7 @@ const FILES = new Set([
   "video-export.js",
   "video-frame.js",
   "video-pro.js",
+  "trans-cartoon.js",
   "video-pro-ui.js",
   "video-editmenu.js",
   "video-undo.js",

@@ -26,8 +26,11 @@ html body .pro-panel label.pro-c{display:flex;align-items:center;gap:8px;margin:
 html body .pro-panel label.pro-t{display:flex;align-items:center;gap:7px;margin:0;font-size:12.5px;font-weight:600;color:inherit;flex:none;min-height:34px;cursor:pointer}.pro-t input{width:20px;height:20px;margin:0;accent-color:var(--ts-pink,#e3125c)}
 .pro-note{font-size:12.5px;opacity:.75;margin:0;flex:none}
 html body .pro-panel button.pro-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px!important;border-radius:12px!important;width:92px;font-size:11px;font-weight:600;min-height:0}
+.pro-card span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pro-card canvas,.pro-card i{display:grid;place-items:center;width:82px;height:48px;border-radius:8px;background:#0003;font-style:normal;font-size:20px}
 html.ts body .pro-panel button.pro-card:not(#_):not(#_)[aria-pressed=true]{background:color-mix(in srgb,var(--ts-pink,#e3125c) 13%,transparent)!important;color:inherit!important;border-color:var(--ts-pink,#e3125c)!important;box-shadow:0 0 0 1px var(--ts-pink,#e3125c)!important}
+@media(pointer:fine){.pro-row.go.pro-trs.many{flex-wrap:wrap;max-height:250px;overflow-y:auto;scrollbar-width:thin}}
+html body .pro-panel input.pro-w{width:170px;min-height:34px;margin:0;padding:6px 10px;font-size:16px}html body .pro-panel input.pro-tc{width:44px;height:36px;margin:0;padding:2px;flex:none}
 .pro-lane{position:relative;height:34px;border-radius:9px;background:var(--ts-hover,#8882);flex:1;min-width:120px;cursor:pointer;touch-action:pan-y pinch-zoom}
 .pro-lane i{position:absolute;top:0;bottom:0;width:2px;background:var(--ts-pink,#e3125c);margin-left:-1px;pointer-events:none}
 .pro-dia{position:absolute;top:50%;width:14px;height:14px;transform:translate(-50%,-50%) rotate(45deg);background:#ffd84d;border:2px solid #0008;border-radius:3px;pointer-events:none}.pro-dia.on{background:var(--ts-pink,#e3125c);border-color:#fff}
@@ -70,25 +73,34 @@ function open(t){if(exporting)return;pause();const again=tool===t&&!panel.hidden
 function shut(){tool=null;picking=false;document.body.classList.remove('pro-picking');panel.hidden=true;host.classList.remove('pro-open');refreshAll();setTimeout(()=>dispatchEvent(new Event('resize')),0)}
 window.veMagic=open;window.veMagicClose=()=>{if(tool)shut()};
 
-function paint(){if(!tool)return;if(tool!=='trans'&&(!alive(item)))item=target();const keep=panel.querySelector('.pro-body')?.scrollTop||0,rows=[...panel.querySelectorAll('.pro-row.go')].map(r=>r.scrollLeft);
+function paint(){if(!tool)return;if(tool!=='trans'&&(!alive(item)))item=target();const keep=panel.querySelector('.pro-body')?.scrollTop||0,rows=[...panel.querySelectorAll('.pro-row.go')].map(r=>[r.scrollLeft,r.scrollTop]);
   const [ic,nm]=TOOLS[tool];panel.innerHTML=`<div class="pro-head"><b>${ic} ${nm}</b><small>${tool==='trans'?'':h(nameOf(item))}</small><button type="button" data-do="play" aria-label="Play or pause">${playing?'Ⅱ':'▶'}</button><button type="button" class="pro-done" data-do="done">✓ Done</button></div><div class="pro-body">${VIEWS[tool]()}</div>`;
-  panel.querySelector('.pro-body').scrollTop=keep;[...panel.querySelectorAll('.pro-row.go')].forEach((r,i)=>r.scrollLeft=rows[i]||0);AFTER[tool]?.()}
+  panel.querySelector('.pro-body').scrollTop=keep;[...panel.querySelectorAll('.pro-row.go')].forEach((r,i)=>[r.scrollLeft,r.scrollTop]=rows[i]||[0,0]);AFTER[tool]?.()}
 const none=`<p class="pro-note">Add a video first, then come back here.</p>`;
 
 // ---------- Views ----------
 const nearCut=()=>{const l=P.cuts();let b=0;l.forEach((x,i)=>{if(Math.abs(x.cut-playhead)<Math.abs(l[b].cut-playhead))b=i});return b};
-const CATS=[['all','All'],['smooth','Smooth'],['slide','Slide'],['wipe','Wipe'],['zoom','Zoom & spin'],['flashy','Flashy']];
+const CATS=[['all','All'],['smooth','Smooth'],['slide','Slide'],['wipe','Wipe'],['zoom','Zoom & spin'],['flashy','Flashy'],['cartoon','🎨 Cartoon']];
+// Going from one kind of transition to another also takes on its natural length, unless the length was changed by hand.
+const natural=id=>P.transInfo(id)?.dur||.6;
+const swapTo=(t,id)=>{const o={...t,type:id,dur:!t||Math.abs(t.dur-natural(t.type))<.01?natural(id):t.dur};delete o.col;delete o.txt;return o};
+let sub='all';const inCat=()=>P.TRANS.filter(q=>(cat==='all'||q[2]===cat)&&(cat!=='cartoon'||sub==='all'||q.info?.group===sub));
+function needPack(){for(const p of Object.values(P.PACKS))if(!p.asked){p.asked=true;P.packArt(p).then(()=>{if(tool==='trans'&&!armed)paint()},e=>{p.asked=false;p.failed=true;console.warn('Transitions:',e);if(tool==='trans'&&!armed)paint()})}}
 const BACK=()=>{if(!isMain())return `<p class="pro-note">This is a layer, so whatever is under it on the timeline shows through.</p>`;const b=item.bg,t=b?.type;
   return `<div class="pro-row go"><span class="pro-lab">Behind it</span>${chip('bg:','Nothing',!t)}${chip('bg:blur','Blurred copy',t==='blur')}${chip('bg:color','Colour',t==='color')}${chip('bg:fade','Two colours',t==='fade')}${chip('bg:image','🖼 Picture',t==='image')}</div>`
    +(t==='color'?`<div class="pro-row">${colour('bg.c1','Colour',b.c1)}</div>`:t==='fade'?`<div class="pro-row wrap">${colour('bg.c1','From',b.c1)}${colour('bg.c2','To',b.c2)}</div>`:t==='blur'?`<div class="pro-sl">${sl('Blur','bg.amount',0,1,.05,b.amount??.5)}</div>`:'')
    +`<p class="pro-note">Want a moving video behind you? Drag this clip up on the timeline to make it a layer, then put the other video on the main row.</p>`};
+// A graphic transition's own words and colours.
+const colsOf=t=>t.col||P.transInfo(t.type).colors,wordsOf=t=>String(t.txt??P.transInfo(t.type).text).split('|');
+const ownLook=t=>{const q=P.transInfo(t.type);if(!q)return '';return `<div class="pro-row wrap">${q.text?`<span class="pro-lab">Words</span>${wordsOf(t).map((w,i)=>`<input class="pro-w" type="text" maxlength="28" data-tw="${i}" value="${h(w)}" aria-label="Words on the transition${i?' 2':''}">`).join('')}`:''}<span class="pro-lab">Colors</span>${colsOf(t).map((c,i)=>`<input type="color" class="pro-tc" data-tc="${i}" value="${c}" aria-label="Color ${i+1}">`).join('')}${t.col||t.txt!=null?'<button type="button" data-do="plain">↺ As it was</button>':''}</div>`};
 const VIEWS={
  trans(){const l=P.cuts();if(!l.length)return `<p class="pro-note">A transition goes where two clips touch. Add another video, or split this one, and it’ll show up here.</p><div class="pro-row wrap"><button type="button" data-do="addvideo">📹 Add a video</button><button type="button" data-do="split">✂ Split at the playhead</button></div>`;
   cutK=P.clamp(cutK,0,l.length-1);const x=l[cutK],t=x.B.trans,max=Math.max(.2,Math.min(3,Math.min(P.lengthOf(x.A),P.lengthOf(x.B))*.96));
   return `<div class="pro-row"><button type="button" data-do="cut:-1" ${cutK?'':'disabled'} aria-label="Cut before">◀</button><b style="flex:1;text-align:center">Cut ${cutK+1} of ${l.length}</b><button type="button" data-do="cut:1" ${cutK<l.length-1?'':'disabled'} aria-label="Next cut">▶</button></div>
   <div class="pro-row go">${CATS.map(([k,n])=>chip('cat:'+k,n,cat===k)).join('')}</div>
-  <div class="pro-row go pro-trs">${card('tr:','<i>🚫</i>','None',!t)}${P.TRANS.filter(q=>cat==='all'||q[2]===cat).map(q=>card('tr:'+q[0],`<canvas width="82" height="48" data-tr="${q[0]}"></canvas>`,q[1],t?.type===q[0])).join('')}</div>`
-  +(t?`<div class="pro-sl">${sl('Length','dur',.1,Math.round(max*10)/10,.1,Math.min(t.dur,max),'s')}</div><div class="pro-row go"><span class="pro-lab">Feel</span>${[['smooth','Smooth'],['steady','Steady'],['snappy','Snappy']].map(([k,n])=>chip('feel:'+k,n,(t.feel||'smooth')===k)).join('')}${tick('sound','Blend the sound too',t.sound!==false)}</div>`:'')
+  ${cat==='cartoon'&&P.PACKS.toon.groups?`<div class="pro-row go">${[['all','All 100'],...P.PACKS.toon.groups].map(([k,n])=>chip('sub:'+k,h(n),sub===k)).join('')}</div>`:''}
+  <div class="pro-row go pro-trs ${cat==='cartoon'||cat==='all'?'many':''}">${card('tr:','<i>🚫</i>','None',!t)}${inCat().map(q=>card('tr:'+q[0],`<canvas width="82" height="48" data-tr="${q[0]}"></canvas>`,h(q[1]),t?.type===q[0])).join('')}${cat==='cartoon'&&!P.PACKS.toon.groups?`<p class="pro-note">${P.PACKS.toon.failed?'These couldn’t load. Check your internet, then open Transitions again.':'Getting them ready…'}</p>`:''}</div>`
+  +(t?`<div class="pro-sl">${sl('Length','dur',.1,Math.round(max*10)/10,.1,Math.min(t.dur,max),'s')}</div><div class="pro-row go"><span class="pro-lab">Feel</span>${[['smooth','Smooth'],['steady','Steady'],['snappy','Snappy']].map(([k,n])=>chip('feel:'+k,n,(t.feel||(P.transInfo(t.type)?'steady':'smooth'))===k)).join('')}${tick('sound','Blend the sound too',t.sound!==false)}</div>`+ownLook(t):'')
   +`<div class="pro-row go">${t?'<button type="button" data-do="again">▶ Watch it</button><button type="button" data-do="every">Use on every cut</button>':''}<button type="button" data-do="mixup">🎲 Surprise me on every cut</button><button type="button" data-do="clear">Remove all</button></div>`},
  keys(){if(!item)return none;const kf=item.kf||[],len=P.lengthOfItem(item),t=P.kfTime(item,playhead),here=kf.find(k=>Math.abs(k.t-t)<.05),kind=P.kindOf(item),v=P.valuesOf(item),before=kf.filter(k=>k.t<=t+.05).at(-1);
   const S={main:[['Left / right','px',-150,150,1,v.px*100,'%'],['Up / down','py',-150,150,1,v.py*100,'%'],['Size','zoom',5,500,1,v.zoom*100,'%'],['Turn','rot',-360,360,1,v.rot,'°'],['Visible','op',0,100,1,v.op*100,'%'],['Volume','volume',0,100,1,v.volume*100,'%']],
@@ -155,6 +167,8 @@ async function turnRound(){if(busyNow||!item||item.still)return;pause();const st
   catch(e){busyNow=null;paint();if(e.message!=='stopped'){console.warn('Reverse:',e);toast(e.message||'That didn’t work on this device.')}}}
 // Plays a short stretch so you see what you just did.
 let stopAt=null;async function watch(a,b){if(exporting)return;pause();await seekTimeline(Math.max(0,a));stopAt=b;if(!playing)togglePlay()}
+// Words and colours are judged on the transition itself, so the playhead goes there first.
+const showIt=()=>{const x=P.cuts()[cutK];if(Math.abs(playhead-x.cut)>=P.half(x)*.9)seekTimeline(x.cut);else draw()};
 const watchCut=x=>{const d=P.half(x);return watch(x.cut-d-.5,x.cut+d+.4)};
 
 // ---------- What each control does ----------
@@ -162,11 +176,11 @@ const PCT=new Set(['px','py','zoom','op','opacity','volume','strength']);
 const scaleOf=k=>k==='scale'?(P.kindOf(item)==='gfx'?100:1):PCT.has(k)?100:1;
 const put=(path,v)=>{const [a,b]=path.split('.');if(b)item[a]={...item[a],[b]:v};else item[a]=v};
 const ACT={done:shut,play(){stopAt=null;togglePlay()},addvideo(){shut();openVideoDialog()},async split(){await splitClip();paint()},
- cut(d){cutK+=+d;const x=P.cuts()[cutK];if(x)seekTimeline(x.cut);paint()},cat(k){cat=k;paint()},
- tr(id){const x=P.cuts()[cutK];if(!x)return;edit(()=>{if(id)x.B.trans={dur:.6,...x.B.trans,type:id};else delete x.B.trans});if(id)watchCut(P.cuts()[cutK])},
+ cut(d){cutK+=+d;const x=P.cuts()[cutK];if(x)seekTimeline(x.cut);paint()},cat(k){cat=k;sub='all';paint()},sub(k){sub=k;paint();const r=panel.querySelector('.pro-trs');r.scrollLeft=r.scrollTop=0},plain(){edit(()=>{const x=P.cuts()[cutK],t={...x.B.trans};delete t.col;delete t.txt;x.B.trans=t})},
+ tr(id){const x=P.cuts()[cutK];if(!x)return;edit(()=>{if(id)x.B.trans=swapTo(x.B.trans,id);else delete x.B.trans});if(id)watchCut(P.cuts()[cutK])},
  feel(k){const x=P.cuts()[cutK];edit(()=>{x.B.trans={...x.B.trans,feel:k}});watchCut(x)},again(){watchCut(P.cuts()[cutK])},
  every(){const l=P.cuts(),t=l[cutK].B.trans;edit(()=>l.forEach(x=>{x.B.trans={...t}}));toast(`On all ${l.length} cut${l.length>1?'s':''}.`)},
- mixup(){const l=P.cuts();let last='';edit(()=>l.forEach(x=>{let t;do t=P.TRANS[Math.floor(Math.random()*P.TRANS.length)][0];while(t===last);last=t;x.B.trans={dur:.6,...x.B.trans,type:t}}));watchCut(P.cuts()[cutK])},clear(){edit(()=>clips.forEach(c=>delete c.trans))},
+ mixup(){const l=P.cuts(),from=inCat();let last='';if(from.length<2)return;edit(()=>l.forEach(x=>{let t;do t=from[Math.floor(Math.random()*from.length)][0];while(t===last);last=t;x.B.trans=swapTo(x.B.trans,t)}));watchCut(P.cuts()[cutK])},clear(){edit(()=>clips.forEach(c=>delete c.trans))},
  kadd(){const s=P.startOfItem(item);if(playhead<s||playhead>s+P.lengthOfItem(item)){toast('Move the playhead onto this strip first.');return}edit(()=>P.putKf(item,P.kfTime(item,playhead),P.valuesOf(item)))},kdel(){const t=P.kfTime(item,playhead);edit(()=>{item.kf=item.kf.filter(k=>Math.abs(k.t-t)>=.05);if(!item.kf.length)delete item.kf;P.forget()})},
  kgo(d){const l=(item.kf||[]).map(k=>P.kfPlace(item,k.t)).sort((a,b)=>a-b),n=+d>0?l.find(t=>t>playhead+.03):l.filter(t=>t<playhead-.03).at(-1);if(n!=null)seekTimeline(n).then(paint)},
  kclear(){edit(()=>{delete item.kf;P.forget()})},ease(k){const t=P.kfTime(item,playhead),b=item.kf.filter(q=>q.t<=t+.05).at(-1);edit(()=>{item.kf=item.kf.map(q=>q===b?{...q,e:k}:q)})},
@@ -185,12 +199,14 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b&&!
 panel.addEventListener('input',e=>{const el=e.target;if(exporting||busyNow)return;const k=el.dataset.k;
   if(k){const v=+el.value,o=el.parentElement.querySelector('output');if(o)o.textContent=(k==='spd'?fmt(10**v)+'×':fmt(v)+(el.dataset.u||''));if(k==='fz'){hold=v;return}if(LATE.has(k))return;if(!armed){pause();snapshot();armed=true}
     if(k==='dur'){const x=P.cuts()[cutK];x.B.trans={...x.B.trans,dur:v}}else put(k,k.includes('.')?v:v/scaleOf(k));draw();return}
+  if(el.dataset.tc||el.dataset.tw){const x=P.cuts()[cutK];if(!x?.B.trans)return;if(!armed){pause();snapshot();armed=true}const t={...x.B.trans};
+    if(el.dataset.tc){t.col=colsOf(t).slice();t.col[+el.dataset.tc]=el.value}else{const w=wordsOf(t),q=P.transInfo(t.type).text.split('|');w[+el.dataset.tw]=el.value.replaceAll('|','')||q[+el.dataset.tw];t.txt=w.join('|')}x.B.trans=t;showIt();return}
   if(el.dataset.c){if(!armed){pause();snapshot();armed=true}put(el.dataset.c,el.value);draw();return}
   if('words' in el.dataset){if(!armed){pause();snapshot();armed=true}put('mask.text',el.value);draw()}});
 panel.addEventListener('change',e=>{const el=e.target,k=el.dataset.k;if(el.dataset.t){edit(()=>TICKS[el.dataset.t](el.checked));return}
   if(LATE.has(k)){edit(()=>k==='spd'?setSpeed(Math.abs(+el.value)<.02?1:Math.round(10**+el.value*100)/100):retime(()=>{item.hold=+el.value}));return}
   // While the colour picker is open, every colour tried is one change: the panel redraws and Undo gets its step when it closes.
-  if(el.dataset.c&&window.cpkSession)return;
+  if((el.dataset.c||el.dataset.tc)&&window.cpkSession)return;
   if(armed){armed=false;refreshAll();if(k==='dur')watchCut(P.cuts()[cutK]);paint()}});
 document.addEventListener('cpk-close',()=>{if(armed&&tool){armed=false;refreshAll();paint()}});
 P.onChange=()=>{armed=false;if(tool)setTimeout(paint)};P.onKf=()=>{if(tool==='keys')clearTimeout(P._t),P._t=setTimeout(()=>{if(!armed)paint()},120)};
@@ -221,7 +237,7 @@ const thumbs=new Map(),thumb=a=>{if(!a)return null;let i=thumbs.get(a.thumb);if(
 const demo=[P.newCanvas(82,48),P.newCanvas(82,48)];let demoFor='';
 function demos(){const x=P.cuts()[cutK];if(!x)return;const key=x.A.id+x.B.id+!!thumb(asset(x.A))+!!thumb(asset(x.B));if(key===demoFor)return;demoFor=key;const same=x.A.assetId===x.B.assetId;[x.A,x.B].forEach((c,i)=>{const g=demo[i].getContext('2d'),t=thumb(asset(c)),q=g.createLinearGradient(0,0,82,48);q.addColorStop(0,i?'#19c2ff':'#ff8a3d');q.addColorStop(1,i?'#5b5bff':'#d81b60');g.fillStyle=q;g.fillRect(0,0,82,48);if(t){g.globalAlpha=same?.45:1;g.drawImage(t,0,0,82,48);g.globalAlpha=1}})}
 let graph=null;const GY=v=>1-(Math.log10(v)+1)/2,GV=y=>10**(P.clamp(1-y,0,1)*2-1);
-const AFTER={trans(){demoFor='';lastDemo=0;demoDone=false;const on=panel.querySelector('.pro-trs [aria-pressed=true]'),r=on?.closest('.pro-row');if(r&&!r.scrollLeft&&on.offsetLeft>r.clientWidth-90)r.scrollLeft=on.offsetLeft-r.clientWidth/2},speed(){const c=panel.querySelector('[data-graph]');if(c)drawGraph(c)}};
+const AFTER={trans(){needPack();demoFor='';lastDemo=0;demoDone=false;const on=panel.querySelector('.pro-trs [aria-pressed=true]'),r=on?.closest('.pro-row');if(r&&!r.scrollLeft&&on.offsetLeft>r.clientWidth-90)r.scrollLeft=on.offsetLeft-r.clientWidth/2;if(r&&!r.scrollTop&&on.offsetTop-r.offsetTop>r.clientHeight-40)r.scrollTop=on.offsetTop-r.offsetTop-60},speed(){const c=panel.querySelector('[data-graph]');if(c)drawGraph(c)}};
 const pointsNow=()=>graph?.pts||item.ramp||[{x:0,v:item.speed||1},{x:.5,v:item.speed||1},{x:1,v:item.speed||1}];
 function drawGraph(c){const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),W=c.width=Math.round(r.width*d),H=c.height=Math.round(r.height*d),g=c.getContext('2d'),pts=pointsNow(),px=14*d,X=x=>px+x*(W-px*2),Y=v=>10*d+GY(v)*(H-20*d),txt=getComputedStyle(panel).color;g.font=`600 ${10*d}px system-ui`;g.textBaseline='bottom';
   for(const v of [.1,.3,1,3,10]){g.globalAlpha=v===1?.6:.22;g.strokeStyle=g.fillStyle=txt;g.lineWidth=d;g.beginPath();g.moveTo(0,Y(v));g.lineTo(W,Y(v));g.stroke();g.globalAlpha=.6;g.fillText(v+'×',3*d,Y(v)-1*d)}g.globalAlpha=1;
@@ -239,7 +255,7 @@ function loop(now){requestAnimationFrame(loop);if(stopAt!==null&&(!playing?false
   if(!tool||exporting)return;if(playing!==wasPlaying){wasPlaying=playing;const b=panel.querySelector('[data-do=play]');if(b)b.textContent=playing?'Ⅱ':'▶';if(!playing&&tool==='keys'&&!armed)paint()}
   if(tool==='keys'&&item&&shownAt!==playhead){shownAt=playhead;const i=panel.querySelector('.pro-lane i');if(i)i.style.left=P.clamp((playhead-P.startOfItem(item))/P.lengthOfItem(item)*100,0,100)+'%'}
   if(tool==='speed'&&playing){const c=panel.querySelector('[data-graph]');if(c)drawGraph(c)}
-  if(tool==='trans'&&!playing&&(calm?demoFor===''||!demoDone:now-lastDemo>55)){lastDemo=now;demos();const r=panel.querySelector('.pro-trs')?.getBoundingClientRect();if(!r)return;demoDone=!!thumb(asset(P.cuts()[cutK]?.A));const k=calm?.45:P.clamp((now%1900)/1200-.1,0,1);panel.querySelectorAll('canvas[data-tr]').forEach(c=>{const b=c.getBoundingClientRect();if(!calm&&(b.right<r.left||b.left>r.right))return;P.runTrans(c.getContext('2d'),c.dataset.tr,demo[0],demo[1],k,82,48,'smooth')})}}
+  if(tool==='trans'&&!playing&&(calm?demoFor===''||!demoDone:now-lastDemo>55)){lastDemo=now;demos();const r=panel.querySelector('.pro-trs')?.getBoundingClientRect();if(!r)return;demoDone=!!thumb(asset(P.cuts()[cutK]?.A));const k=calm?.45:P.clamp((now%1900)/1200-.1,0,1);panel.querySelectorAll('canvas[data-tr]').forEach(c=>{const b=c.getBoundingClientRect();if(!calm&&(b.right<r.left||b.left>r.right||b.bottom<r.top||b.top>r.bottom))return;const own=P.transInfo(c.dataset.tr);P.runTrans(c.getContext('2d'),c.dataset.tr,demo[0],demo[1],k,82,48,own?'steady':'smooth')})}}
 requestAnimationFrame(loop);
 
 // ---------- On the timeline: + on every cut, little diamonds, icons and shortcuts in each strip's menu ----------
