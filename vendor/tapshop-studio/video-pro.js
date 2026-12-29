@@ -202,19 +202,25 @@ const transById=new Map(TRANS.map(t=>[t[0],t]));
 // Graphic transitions: whole sets of drawings, each in a file of its own that's fetched the first time the Transitions panel
 // opens or a video needs one, so the editor opens as fast as before. Their ids start with the set's key ('toon:splat');
 // a clip's `trans` can also hold `col` (its colours) and `txt` (its words), replaced as a whole, never changed in place.
-const PACKS={toon:{file:'trans-cartoon.js',kit:()=>window.TG,cat:'cartoon'}};
+// `cat` is the set's own category. A `lazy` set has far too many pictures to fetch at once: each transition fetches its own.
+const PACKS={toon:{file:'trans-cartoon.js',kit:()=>window.TG,cat:'cartoon',name:'🎨 Cartoon',base:'/stickers/'},
+  real:{file:'trans-real.js',kit:()=>window.TR,cat:'real',name:'🔥 Realistic',base:'/transitions/',lazy:true}};
 const packOf=id=>PACKS[String(id).split(':')[0]],usedPacks=()=>[...new Set(clips.map(c=>c.trans&&packOf(c.trans.type)).filter(Boolean))];
-let packDraw=0;const packAgain=()=>{if(!packDraw)packDraw=setTimeout(()=>{packDraw=0;if(!playing&&!exporting&&usedPacks().length)draw()},80)};
+let packDraw=0;const packAgain=()=>{if(!packDraw)packDraw=setTimeout(()=>{packDraw=0;if(!playing&&!exporting&&usedPacks().length)draw();api.onArt?.()},80)};
 function loadPack(p){return p.ready||(p.ready=(async()=>{
-  if(!document.querySelector('link[href="sticker-fonts.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='sticker-fonts.css';document.head.appendChild(l)}
+  if(!p.lazy&&!document.querySelector('link[href="sticker-fonts.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='sticker-fonts.css';document.head.appendChild(l)}
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=p.file;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(p.file))};document.head.appendChild(s)});
-  const kit=p.kit(),key=Object.keys(PACKS).find(k=>PACKS[k]===p);kit.base='/stickers/';kit.onload=packAgain;p.groups=kit.GROUPS;
+  const kit=p.kit(),key=Object.keys(PACKS).find(k=>PACKS[k]===p);kit.base=p.base;kit.onload=packAgain;p.groups=kit.GROUPS.map(g=>Array.isArray(g)?g:[g,g]);
   for(const q of kit.LIST){const t=[key+':'+q.id,q.name,p.cat,(g,A,B,k,w,h,tr)=>kit.run(g,q.id,A,B,k,w,h,tr?.col,tr?.txt)];t.info=q;TRANS.push(t);transById.set(t[0],t)}
   packAgain()})().catch(e=>{p.ready=null;throw e}))}
 // Every picture and font a set draws with. The browser keeps them after the first time.
-const packArt=p=>p.art||(p.art=(async()=>{await loadPack(p);const kit=p.kit(),t0=performance.now();kit.need.forEach(kit.pic);while(kit.waiting&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,60));
+const packArt=p=>p.art||(p.art=(async()=>{await loadPack(p);if(p.lazy)return packAgain();const kit=p.kit(),t0=performance.now();kit.need.forEach(kit.pic);while(kit.waiting&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,60));
   if(kit.need.some(n=>!kit.pic(n)))throw new Error('pictures');await Promise.all(Object.values(kit.F).map(f=>document.fonts.load('700 40px '+f)));packAgain()})().catch(e=>{p.art=null;throw e}));
+// The pictures of the lazy transitions in this video, fetched ahead of the playhead so the first play already shows them.
+const lazyUsed=()=>clips.filter(c=>c.trans&&packOf(c.trans.type)?.lazy).map(c=>[packOf(c.trans.type),c.trans.type.split(':')[1]]);
+const warm=()=>{for(const [p,id] of lazyUsed()){if(!p.art)packArt(p).catch(()=>{});else if(p.kit())p.kit().need(id,Math.max(canvas.width,canvas.height)<=520).forEach(p.kit().pic)}};
 const transInfo=id=>transById.get(id)?.info||null;
+const coldTrans=id=>!!packOf(id)?.lazy&&packOf(id).kit().cold(id.split(':')[1],true);
 function runTrans(g,id,A,B,k,w,h,feel,tr){const t=transById.get(id),p=packOf(id);if(p&&!p.art)packArt(p).catch(()=>{});g.save();g.fillStyle='#000';g.fillRect(0,0,w,h);(t||TRANS[0])[3](g,A,B,(FEEL[feel]||(p?FEEL.steady:FEEL.smooth))(clamp(k,0,1)),w,h,tr);g.restore()}
 // Every cut between two main clips that touch: {i, A, B, cut}. i is B's place in clips.
 function cuts(){const st=startsOf(),o=clips.map((c,i)=>({c,i,a:st[i],b:st[i]+lengthOf(c)})).sort((x,y)=>x.a-y.a),out=[];for(let k=1;k<o.length;k++)if(Math.abs(o[k].a-o[k-1].b)<.06)out.push({i:o[k].i,A:o[k-1].c,aStart:o[k-1].a,B:o[k].c,cut:o[k].a});return out}
@@ -237,7 +243,7 @@ const bufs=[newCanvas(2,2),newCanvas(2,2)],bufFor=[null,null],slots=new Map();
 function sidePlayer(x,c,p,T){if(typeof veRendering!=='undefined'&&veRendering){const v=p.c===c?asset(c).video:slots.get(x.B.id+'>'+c.id);return v?._frame?v:null}
   const a=asset(c),src=sideTime(x,c,T);if(p.c===c){if(ready(a.video)&&(Math.abs(a.video.currentTime-src)<.25||c.still))return a.video;const s=spares.find(s=>s.id===c.id);return s&&ready(s.v)?s.v:null}
   if(asset(p.c)!==a)return ready(a.video)&&Math.abs(a.video.currentTime-src)<.4?a.video:null;const s=spare(c,true);return s&&ready(s.v)&&Math.abs(s.v.currentTime-src)<.4?s.v:null}
-function drawMain(p,w,h){const T=playhead,x=transAt(T);applyKf(p.c,T,exporting||x);
+function drawMain(p,w,h){const T=playhead,x=transAt(T);if(!exporting)warm();applyKf(p.c,T,exporting||x);
   if(!x){paintClip(ctx,p.c,asset(p.c).video,p.start,T,w,h);return true}
   const pair=[x.A,x.B];pair.forEach((c,i)=>{const v=sidePlayer(x,c,p,T);if(!v)return;const B=fit(bufs[i],w,h),g=B.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#111118';g.fillRect(0,0,w,h);
     const s=i?x.cut:x.aStart,t=clamp(T,s,s+lengthOf(c)-.001),keep=c===p.c?null:valuesOf(c);if(keep&&c.kf?.length)Object.assign(c,kfAt(c,kfTime(c,t)));paintClip(g,c,v,s,t,w,h);if(keep&&c.kf?.length)Object.assign(c,keep);bufFor[i]=c.id});
@@ -314,8 +320,8 @@ async function swapFile(t,file){const v=document.createElement('video');v.preloa
 {const base=exportVideo;exportVideo=async function(...a){if([...clips,...extraTracks].some(c=>c.cut?.on)&&!seg){toast('Getting the cut-out tool ready…');try{await loadCut()}catch{toast('Couldn’t load the cut-out tool, so the video wasn’t saved. Check your internet and try again.');return}}
   for(const c of clips)if(c.bg?.type==='image'&&!picture(c.bg.src))await new Promise(ok=>{const i=pics.get(c.bg.src);if(!i||i.complete)return ok();i.addEventListener('load',ok,{once:true});i.addEventListener('error',ok,{once:true});setTimeout(ok,5000)});
   // Graphic transitions need their drawings, pictures and fonts, or they'd be missing in the saved video.
-  const packs=usedPacks();if(packs.length)try{await Promise.all(packs.map(packArt))}catch{toast('The transitions couldn’t load, so the video wasn’t saved. Check your internet and try again.');return}
+  const packs=usedPacks();if(packs.length)try{await Promise.all(packs.map(packArt));for(const small of [false,true])for(const [p,id] of lazyUsed())if((await p.kit().ready(id,small)).includes(false))throw new Error('pictures')}catch{toast('The transitions couldn’t load, so the video wasn’t saved. Check your internet and try again.');return}
   steady.clear();return base.apply(this,a)}}
 
-const api={clamp,speedAt,avgSpeed,rampPart,lengthOf,srcOf,localOf,rateOf,span,EASES,ease,KEYS,kindOf,canKey,kfAt,kfTime,kfPlace,putKf,valuesOf,forget,startOfItem,lengthOfItem,FIELDS,carry,splitParts,TRANS,runTrans,PACKS,loadPack,packArt,transInfo,cuts,live,half,transAt,sideTime,fadeAt,slots,MASKS,FEEL,loadCut,cutReady:()=>!!seg,cutError:()=>segErr,glOk:glInit,reverse,stopReverse:()=>{stopRev=true},drawMain,drawLayer,covered,paint,newCanvas,fit,onChange:null,onKf:null};
+const api={clamp,speedAt,avgSpeed,rampPart,lengthOf,srcOf,localOf,rateOf,span,EASES,ease,KEYS,kindOf,canKey,kfAt,kfTime,kfPlace,putKf,valuesOf,forget,startOfItem,lengthOfItem,FIELDS,carry,splitParts,TRANS,runTrans,PACKS,loadPack,packArt,transInfo,coldTrans,cuts,live,half,transAt,sideTime,fadeAt,slots,MASKS,FEEL,loadCut,cutReady:()=>!!seg,cutError:()=>segErr,glOk:glInit,reverse,stopReverse:()=>{stopRev=true},drawMain,drawLayer,covered,paint,newCanvas,fit,onChange:null,onKf:null,onArt:null};
 return api})();
